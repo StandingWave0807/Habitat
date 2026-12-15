@@ -1,0 +1,5 @@
+codex-cli 0.177.4
+PASS. Writer conflict returned by local CLI. No turn, no model traffic, binding kept.
+PASS. Synthetic legacy history, one resume, no thread/start. Six scripted turns, one real inspect_code protocol round trip.
+Developer context verified at loopback: PAIR, EXPLAIN, WRITE, FEATURE, PAIR (test allowed), PAIR (test revoked).
+All responses were fixed test data. No real account, project files or online model used.

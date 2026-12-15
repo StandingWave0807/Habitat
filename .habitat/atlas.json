@@ -1,0 +1,674 @@
+{
+  "version": 1,
+  "nodes": [
+    {
+      "id": "point",
+      "title": "指着代码提问",
+      "description": "保留选区，先写问题\n\n在编辑器里打开问题。发送前再检查源文件，结对时可补充到正在进行的任务。\n\n设计题  1、4、15",
+      "x": 0,
+      "y": 0,
+      "state": 5,
+      "note": false,
+      "anchors": [
+        {
+          "label": "在当前位置打开讨论",
+          "path": "src/MapWindow.java",
+          "first": 33,
+          "last": 59,
+          "digest": "ccb438affa4349f87ddbe2b09d0816815a282a65ea6804b15990b7170414bc2d"
+        },
+        {
+          "label": "发出前核对问题所在的代码",
+          "path": "src/Conversations.java",
+          "first": 257,
+          "last": 297,
+          "digest": "b0a3333c8c396fd49b6c900f7c0a581ae9115a47e659fa56e40f37b3e79e436f"
+        },
+        {
+          "label": "提示将随问题发送的选区",
+          "path": "src/Workbench.java",
+          "first": 598,
+          "last": 643,
+          "digest": "60db58fc6825186327bdbaf6bc19fe2ecc80a392cd35a37c93b1ab33b0d8c530"
+        },
+        {
+          "label": "发送前再次取得真实选区",
+          "path": "src/MapWindow.java",
+          "first": 533,
+          "last": 543,
+          "digest": "dd644ba2c53af459aa0042ceb41ea66257f723a7f117f361a91d49cbd24d8ee4"
+        },
+        {
+          "label": "在地图里勾选本轮范围",
+          "path": "src/FeatureDeck.java",
+          "first": 118,
+          "last": 129,
+          "digest": "0f938ec6a0fa64d2c628f07dbc3f89c39818b9b0226acc431d622128213e0b66"
+        }
+      ]
+    },
+    {
+      "id": "scope",
+      "title": "选择提问范围",
+      "description": "只读提问按本轮附件核对\n\n点文件或重选，在本机筛选后附加到这次提问。普通追问不自动携带附件。删除要重新勾选并交给 IDE 确认。\n\n设计题  2、15、30",
+      "x": 248,
+      "y": 0,
+      "state": 5,
+      "note": false,
+      "anchors": [
+        {
+          "label": "从工程里找候选文件",
+          "path": "src/ProjectFiles.java",
+          "first": 68,
+          "last": 99,
+          "digest": "c52e9aca68abea689f797ca1fcb8611eaeeb9eabf4ea6221a93d9199304ff1f4"
+        },
+        {
+          "label": "复查勾选范围",
+          "path": "src/FileReview.java",
+          "first": 240,
+          "last": 268,
+          "digest": "c83b69f9f383c0d5d8e2e7f40e4ab22aaf7e7451e516a0abf56778add8c8be3a"
+        },
+        {
+          "label": "为本轮准备文件快照",
+          "path": "src/MapWindow.java",
+          "first": 549,
+          "last": 584,
+          "digest": "90a21bd495086a608c2ba55c6e01a5b5932f963e62e857d5dd55f546e9ac86cc"
+        },
+        {
+          "label": "发送前核对每段代码",
+          "path": "src/FeatureScope.java",
+          "first": 57,
+          "last": 143,
+          "digest": "a002387a608554e03cd2633357ac749bc0ff33eac97db71eedd3341a01537d7b"
+        }
+      ]
+    },
+    {
+      "id": "thread",
+      "title": "接续工程会话",
+      "description": "一个工程，沿用同一 ID\n\n先恢复原会话。其他窗口占用时保留草稿，等你接回。点击短 ID 时先释放本窗口的空闲连接，再打开桌面端。\n\n设计题  13、32",
+      "x": 496,
+      "y": 0,
+      "state": 5,
+      "note": false,
+      "anchors": [
+        {
+          "label": "建立或恢复工程绑定",
+          "path": "src/Session.java",
+          "first": 257,
+          "last": 283,
+          "digest": "590bdc0552064e29958f3ba9ba6279f75bcbf3cedc14b78e0013f99dcd6d5e03"
+        },
+        {
+          "label": "在原会话中换话题",
+          "path": "src/Conversations.java",
+          "first": 117,
+          "last": 121,
+          "digest": "167365d9c22a81234535069679f36e726bc9987a63a0cc45c7c89d666b284420"
+        },
+        {
+          "label": "按完整 ID 打开对话",
+          "path": "src/ThreadBar.java",
+          "first": 80,
+          "last": 84,
+          "digest": "ae7b0a003db2ae195d7ce01097aaedbffaf1973a682880690b3e28ad77ecd5fc"
+        },
+        {
+          "label": "把绑定保存在本机",
+          "path": "src/MapWindow.java",
+          "first": 472,
+          "last": 474,
+          "digest": "0d1c74c43804ba40545b6491bdf57fc27eb3d2d2bea22c24c36efd8fb6c22aad"
+        },
+        {
+          "label": "在同一轮处理多个位置",
+          "path": "src/Session.java",
+          "first": 448,
+          "last": 450,
+          "digest": "addfc0dcad2ad03fef7f086e0ae4fdf4909f93915c76cfeb125974e614687e6f"
+        }
+      ]
+    },
+    {
+      "id": "read",
+      "title": "跟着 Codex 读",
+      "description": "从实际读取跳回源码\n\n按行读取会产生可点击的来源。主动离开时停止跟随，文件已经改变时跳过旧坐标。\n\n设计题  2、8、9",
+      "x": 496,
+      "y": 144,
+      "state": 5,
+      "note": false,
+      "anchors": [
+        {
+          "label": "检查文件和行号",
+          "path": "src/Session.java",
+          "first": 361,
+          "last": 381,
+          "digest": "6735f4f8e67bf2c0f4adeed569e6e761a9fc0e3efccb347c1ef66e0c601d7c78"
+        },
+        {
+          "label": "跟随到有效的来源",
+          "path": "src/MapWindow.java",
+          "first": 496,
+          "last": 503,
+          "digest": "6524d00692e5d11a1f69c18a384cea7ae035f7ccd96e09235eff2a301b4ef9d6"
+        },
+        {
+          "label": "在编辑器标出读取范围",
+          "path": "src/Presence.java",
+          "first": 277,
+          "last": 279,
+          "digest": "f1b0676f7840b9e1244703c5d6cadd5b2c3c3b1039ceaa00908f5a1a6addbc6e"
+        },
+        {
+          "label": "取出核对过的原文",
+          "path": "src/FeatureTask.java",
+          "first": 46,
+          "last": 55,
+          "digest": "83b72c29cab2aa9aa2ccd82e9c104d7e40cd5cbf126d42ba71d20d5ffe82186b"
+        }
+      ]
+    },
+    {
+      "id": "clarify",
+      "title": "原地讨论逻辑",
+      "description": "看见分支，遇到疑问再停\n\n逻辑图属于编辑器的虚拟说明。需要做决定时，在写作位置等你回答，保留回到原文件的入口。\n\n设计题  5、7.2、16–21",
+      "x": 248,
+      "y": 144,
+      "state": 5,
+      "note": false,
+      "anchors": [
+        {
+          "label": "把步骤和分支画在代码上方",
+          "path": "src/Presence.java",
+          "first": 311,
+          "last": 328,
+          "digest": "55fbffa5dbaf55a6c239fbb1c77874412494d0fa54ce921a2eca9abb7d61f265"
+        },
+        {
+          "label": "在实现位置提出问题",
+          "path": "src/MapWindow.java",
+          "first": 258,
+          "last": 277,
+          "digest": "f88d74fa602774cdbbc45768750be05943a4b3c9e009428437f347fb1dbd2225"
+        },
+        {
+          "label": "回到提问前的位置",
+          "path": "src/Presence.java",
+          "first": 258,
+          "last": 274,
+          "digest": "7303470f5947479e2ecf17f2c763dd3fe10fe465cfe2f15962b765ed020f310d"
+        },
+        {
+          "label": "校验分步计划和顺序",
+          "path": "src/FeatureTask.java",
+          "first": 98,
+          "last": 121,
+          "digest": "dc052f436f858164aebf60e5892e60ef7433b523facf78861dea4f667d8a09c7"
+        }
+      ]
+    },
+    {
+      "id": "write",
+      "title": "边写边看",
+      "description": "增量直接进入原生文档\n\n选区改写只写选中的部分，工程结对由 Codex 通过 IDE 工具定位。收到可识别的代码片段就更新目标选区，同时检查用户是否改动了同一位置。\n\n设计题  1、10、17",
+      "x": 0,
+      "y": 144,
+      "state": 5,
+      "note": false,
+      "anchors": [
+        {
+          "label": "接收真实输出片段",
+          "path": "src/MapWindow.java",
+          "first": 686,
+          "last": 694,
+          "digest": "bd31c74589c8429b6c0cd9618455e742e54c520be41a64c2812d5f4307b06d14"
+        },
+        {
+          "label": "解码并追加有效代码",
+          "path": "src/LiveEdit.java",
+          "first": 74,
+          "last": 93,
+          "digest": "4df2b0b7530f68fcede1a5525fec6acb5083177d31c3e7b65dbd5d1e2847fef4"
+        },
+        {
+          "label": "通过 IDE 写命令落笔",
+          "path": "src/LiveEdit.java",
+          "first": 137,
+          "last": 173,
+          "digest": "10f776dc64a837e5673a857c7955ecab5857d20c0414df9cb5c53a35220e0072"
+        },
+        {
+          "label": "逐段处理增量与边界",
+          "path": "src/FeatureTask.java",
+          "first": 122,
+          "last": 173,
+          "digest": "4878b6e688889936291220afb9fd64c5dc87a7691a41b11b712ab3a05c10d5ed"
+        }
+      ]
+    },
+    {
+      "id": "stop",
+      "title": "叫停与还原",
+      "description": "停笔后由你决定何时继续\n\n点击写作光标或停止键可以打断本轮。无冲突时还原原文，有重叠时保留当前文档和候选。\n\n设计题  3、6、7.2、11、33",
+      "x": 0,
+      "y": 288,
+      "state": 5,
+      "note": false,
+      "anchors": [
+        {
+          "label": "在光标位置打断",
+          "path": "src/MapWindow.java",
+          "first": 352,
+          "last": 396,
+          "digest": "a7263e5f85549d99e079636e8a272cde489dacbe4cb52da25633df5501970e28"
+        },
+        {
+          "label": "同步停止文档写入",
+          "path": "src/MapWindow.java",
+          "first": 475,
+          "last": 495,
+          "digest": "1e1c0baca956192130ea08eb95e72251872460ce20c4cfb8284c395c796873da"
+        },
+        {
+          "label": "核对是否可以还原",
+          "path": "src/LiveEdit.java",
+          "first": 107,
+          "last": 115,
+          "digest": "c92f9fb12281166f95e0ae512446da7275a80c4aa447553cd61f913b9e178be4"
+        },
+        {
+          "label": "按相反顺序回退整项任务",
+          "path": "src/FeatureFlow.java",
+          "first": 223,
+          "last": 242,
+          "digest": "65222fd5ae92236c94afac7b8efa0fc8f92b099f65d2d5a88a74f3620b3e8504"
+        },
+        {
+          "label": "识别口语叫停",
+          "path": "src/IdeTool.java",
+          "first": 127,
+          "last": 132,
+          "digest": "7ab0154bb236489ba327a477a4c56cacb9ba6eca524113672ed4184f8801f319"
+        }
+      ]
+    },
+    {
+      "id": "memory",
+      "title": "记住任务进度",
+      "description": "区分完成、叫停和待核验\n\n任务记录留在本机，保存目标位置和状态。继续上次任务只会准备提问草稿，避免在重开时自动执行。\n\n设计题  13、29、32",
+      "x": 248,
+      "y": 288,
+      "state": 5,
+      "note": false,
+      "anchors": [
+        {
+          "label": "记录本轮任务和目标",
+          "path": "src/TaskMemory.java",
+          "first": 107,
+          "last": 114,
+          "digest": "3d6813c0f7708bd0b96c1b356d461f6e1d8e7f8f4f703cade5191c1bf2886ef6"
+        },
+        {
+          "label": "更新结果与代码位置",
+          "path": "src/MapWindow.java",
+          "first": 172,
+          "last": 179,
+          "digest": "20b8455b43d9d43d7ae650c5cc62bef3b4b8c08f75d9d2a6aacafaddd2e70811"
+        },
+        {
+          "label": "从上次位置继续",
+          "path": "src/Workbench.java",
+          "first": 240,
+          "last": 250,
+          "digest": "2c791f7d8dd690fa0c2a333319ae5fe6884873ec324d27aad244005577c4527e"
+        },
+        {
+          "label": "显示任务和剩余位置",
+          "path": "src/FeatureFlow.java",
+          "first": 71,
+          "last": 88,
+          "digest": "390d7000c979efcfc7b3bc5833baf25ed31e2c992c05da65c0a67ed7b6ee0049"
+        }
+      ]
+    },
+    {
+      "id": "map",
+      "title": "回到工程地图",
+      "description": "从功能到代码，再反查功能\n\n全图按功能组织。源码关联使用相对路径、行范围和摘要。原位置失效后只跟随同一文件里唯一匹配的整段内容。\n\n设计题  21–25、29、30",
+      "x": 496,
+      "y": 288,
+      "state": 5,
+      "note": false,
+      "anchors": [
+        {
+          "label": "用选区反查功能",
+          "path": "src/Atlas.java",
+          "first": 321,
+          "last": 376,
+          "digest": "de5e9571adeaeab731b1f7932f9ba4a499043bfb6b59a7e6a1ddcadc5f2a457d"
+        },
+        {
+          "label": "核对移动后的代码块",
+          "path": "src/SourceIndex.java",
+          "first": 27,
+          "last": 47,
+          "digest": "830e143f912bf24bee28e2cf4ed56e5727830f8641a91cdd10c3f10f2b13a99e"
+        },
+        {
+          "label": "定位并选中源码",
+          "path": "src/Atlas.java",
+          "first": 404,
+          "last": 445,
+          "digest": "fc2fdf8ec4b9b7d83a6db3a801f81bb38323270fab93a9e32a5fff0b998788da"
+        },
+        {
+          "label": "从原生编辑器回到地图",
+          "path": "src/MapWindow.java",
+          "first": 72,
+          "last": 88,
+          "digest": "58d2889bc528af0066175685157ec6ad0856abbca5b98297cff8e42a491ddae2"
+        }
+      ]
+    },
+    {
+      "id": "pair",
+      "title": "工程结对",
+      "description": "直接说目标，无需预先选文件\n\n会话按本轮模式启用工程工具。先查看功能关系，再从目标或指定文件出发查找相关代码。修改前核对已读范围和文档版本。\n\n设计题  2、15、22、27、35",
+      "x": 496,
+      "y": 432,
+      "state": 5,
+      "note": false,
+      "anchors": [
+        {
+          "label": "从一个目标开始",
+          "path": "src/ProjectBridge.java",
+          "first": 92,
+          "last": 125,
+          "digest": "3b14eab4b60275c087f744f25dc13baa027ac5a5a984126443e4af856c5c4a85"
+        },
+        {
+          "label": "按模式选择工程工具入口",
+          "path": "src/Session.java",
+          "first": 234,
+          "last": 255,
+          "digest": "bce6bb2223fde39f5ae70c03bd915f154b52c8a11e56f3d609bb837d97526d4c"
+        },
+        {
+          "label": "查看功能关系",
+          "path": "src/ProjectBridge.java",
+          "first": 269,
+          "last": 284,
+          "digest": "234b7c9d6f31284ad4f41e10a303e32e2921c932aaab09ab8b3175f90aaf40a5"
+        },
+        {
+          "label": "核对文档和行范围",
+          "path": "src/ProjectBridge.java",
+          "first": 349,
+          "last": 356,
+          "digest": "3af77ee9f24df0ac091cbd25ccc1673755cc0fce96e7a8fcbb51199d449a5c01"
+        }
+      ]
+    },
+    {
+      "id": "trace",
+      "title": "跨文件追踪",
+      "description": "从引用找到定义和调用方\n\n在当前工程内按文件名或原文搜索，沿引用逐段读取源码，优先使用编辑器中的未保存内容。结果有下一页时按文件和行位置继续。扫描不完整时保留提示。\n\n设计题  2、15、22",
+      "x": 248,
+      "y": 432,
+      "state": 5,
+      "note": false,
+      "anchors": [
+        {
+          "label": "过滤敏感路径和不支持的文件",
+          "path": "src/ProjectFiles.java",
+          "first": 33,
+          "last": 41,
+          "digest": "e7ddbf464a5faa5acad56088213e066cc6d480dedfda734136d59c6368037fb1"
+        },
+        {
+          "label": "检索工程并返回续查位置",
+          "path": "src/ProjectBridge.java",
+          "first": 218,
+          "last": 268,
+          "digest": "2caa3d6bf0340ed1e35069999b023070ee20635af9e6f660de86a41931d59924"
+        },
+        {
+          "label": "拒绝链接和越界路径",
+          "path": "src/ProjectBridge.java",
+          "first": 193,
+          "last": 209,
+          "digest": "a7c7e276642edda8852791c614b53e5e3e90197c3c233ce50e365c7c21ac9ced"
+        },
+        {
+          "label": "按行读取并记录文档版本",
+          "path": "src/ProjectBridge.java",
+          "first": 321,
+          "last": 342,
+          "digest": "ef980dae50bbff8810b12a59fb8d222b4e9784ae799f5534acb101bfb3b8842b"
+        }
+      ]
+    },
+    {
+      "id": "tools",
+      "title": "工具和中途干预",
+      "description": "在同一会话内操作与追问\n\n按工具实际传入的片段写入。收到明确叫停时取消操作，保留完成的代码段和冲突候选。\n\n设计题  1、3、6、10、34",
+      "x": 0,
+      "y": 432,
+      "state": 5,
+      "note": false,
+      "anchors": [
+        {
+          "label": "分发工程操作",
+          "path": "src/ProjectBridge.java",
+          "first": 285,
+          "last": 314,
+          "digest": "e3c0081964e74d4bcaaa9720950bd760c3c5cf73fb0d85387ad5645643cc33f8"
+        },
+        {
+          "label": "写入片段与提交",
+          "path": "src/ProjectBridge.java",
+          "first": 486,
+          "last": 529,
+          "digest": "001cce9053137eb3e24cbc3eed67b1488ae68e8095bd73d26caad6bd5c31a40a"
+        },
+        {
+          "label": "语法检查",
+          "path": "src/ProjectBridge.java",
+          "first": 410,
+          "last": 427,
+          "digest": "5b360f5cfffcdc0ef0d392b024d08b73580853124545d3e585df8532458b7fe5"
+        },
+        {
+          "label": "补充到本轮",
+          "path": "src/Session.java",
+          "first": 521,
+          "last": 536,
+          "digest": "8838145c9016cddc44b1b6f2d53920237d7fc78cde2faaa525b0b26e4b9547af"
+        }
+      ]
+    },
+    {
+      "id": "notes",
+      "title": "浮现说明",
+      "description": "说明随工程，显示在代码上方\n\n保存注释、逻辑与位置摘要。重开时核实原文，无法唯一匹配时隐藏旧说明。\n\n设计题  16、17、18、29、32",
+      "x": 0,
+      "y": 576,
+      "state": 5,
+      "note": false,
+      "anchors": [
+        {
+          "label": "添加或修改说明",
+          "path": "src/NoteLayer.java",
+          "first": 575,
+          "last": 578,
+          "digest": "e7e975840124b80b2692072253cbc9e6449ed0e962855faa1119c4bb69e66cd8"
+        },
+        {
+          "label": "预览之后再保存",
+          "path": "src/GuideDesk.java",
+          "first": 177,
+          "last": 185,
+          "digest": "89693ba841a4bc2e9cb0c89a95440ba2d3616d8cc96ff45782d74d73044e24b5"
+        },
+        {
+          "label": "核对依据行",
+          "path": "src/GuideDraft.java",
+          "first": 29,
+          "last": 48,
+          "digest": "911f7ce83ad141bf24250f2f8296aafd2912db0371d0bedd3dbc0a74fc915a15"
+        },
+        {
+          "label": "找回说明时复核位置",
+          "path": "src/GuideDraft.java",
+          "first": 70,
+          "last": 82,
+          "digest": "84763fe57f28cb489c7e4a854c5f2751e716595ff3afe23ddf781777ba057074"
+        },
+        {
+          "label": "过滤套话与重复分支",
+          "path": "src/GuidePolicy.java",
+          "first": 29,
+          "last": 46,
+          "digest": "e2b121e56d2bb6d1525cefa11b6672cf79806c1b3893d04bf933ca5338e8e741"
+        },
+        {
+          "label": "保护人工修改",
+          "path": "src/ProjectNotes.java",
+          "first": 277,
+          "last": 283,
+          "digest": "85b52fa78784818757d2b99c1851d34bbd3d6980f6bf5121cb6316c1e469d9a7"
+        },
+        {
+          "label": "写入独立文件",
+          "path": "src/ProjectNotes.java",
+          "first": 285,
+          "last": 296,
+          "digest": "76c1e5c0e6ef086e65549cb634cc53803191592baab9ff7eddd412acb8a3d1d3"
+        },
+        {
+          "label": "查找唯一位置",
+          "path": "src/ProjectNotes.java",
+          "first": 348,
+          "last": 359,
+          "digest": "6057e2b2a2b060da33b47440aaed72f74c3e8a7dd6df96bde55993cee6e3d246"
+        },
+        {
+          "label": "切换文件时恢复说明",
+          "path": "src/NoteLayer.java",
+          "first": 431,
+          "last": 504,
+          "digest": "5e781a6727c87cac589b4813b5e8b15b9c991bdff150ff94e0dc4784d49d0d47"
+        }
+      ]
+    },
+    {
+      "id": "verification",
+      "title": "工程验证",
+      "description": "一次选择，按本轮授权运行\n\n只允许本轮已选的 IDE 配置。结合退出码、有限输出及文档版本，把真实失败交回原轮修正。\n\n设计题  3、34–36",
+      "x": 248,
+      "y": 576,
+      "state": 5,
+      "note": false,
+      "anchors": [
+        {
+          "label": "授权本轮测试",
+          "path": "src/Workbench.java",
+          "first": 466,
+          "last": 482,
+          "digest": "37ebb8c6bcf3268fa29f4c74c208c9d73509c6795edfd50235182a18b9b5dca6"
+        },
+        {
+          "label": "确认配置未被替换",
+          "path": "src/Verification.java",
+          "first": 44,
+          "last": 48,
+          "digest": "fb3a5032be5e6d499d23c310c6e227d11a89124566a08bcb218a4f22d489ff47"
+        },
+        {
+          "label": "执行并返回结果",
+          "path": "src/Verification.java",
+          "first": 90,
+          "last": 129,
+          "digest": "aafca9b14a887c633fa0b266cb841078bfc02200e20d71c402fb835d48eabb39"
+        },
+        {
+          "label": "监听当前运行",
+          "path": "src/Verification.java",
+          "first": 177,
+          "last": 189,
+          "digest": "9cc3238b30ebd4eb0b285b5b40779bfa1ee769b526b4be75d5083bd6382f8d32"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "point",
+      "to": "scope",
+      "inferred": false
+    },
+    {
+      "from": "scope",
+      "to": "thread",
+      "inferred": false
+    },
+    {
+      "from": "thread",
+      "to": "read",
+      "inferred": false
+    },
+    {
+      "from": "read",
+      "to": "clarify",
+      "inferred": false
+    },
+    {
+      "from": "clarify",
+      "to": "write",
+      "inferred": false
+    },
+    {
+      "from": "write",
+      "to": "stop",
+      "inferred": false
+    },
+    {
+      "from": "stop",
+      "to": "memory",
+      "inferred": false
+    },
+    {
+      "from": "memory",
+      "to": "map",
+      "inferred": false
+    },
+    {
+      "from": "map",
+      "to": "pair",
+      "inferred": false
+    },
+    {
+      "from": "pair",
+      "to": "trace",
+      "inferred": false
+    },
+    {
+      "from": "trace",
+      "to": "tools",
+      "inferred": false
+    },
+    {
+      "from": "tools",
+      "to": "notes",
+      "inferred": false
+    },
+    {
+      "from": "notes",
+      "to": "verification",
+      "inferred": false
+    }
+  ]
+}

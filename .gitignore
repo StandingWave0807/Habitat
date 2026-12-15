@@ -1,0 +1,26 @@
+# IDE state and local experiments
+.idea/
+*.iml
+/untitled/
+/Habitat.html
+/Habitat-04.html
+
+# Compiler, Python and offline IDE sandboxes
+build/
+out/
+__pycache__/
+*.pyc
+.venv/
+.cache/
+*.class
+*.jar
+*.log
+
+# Keep only shared Habitat project data
+**/.habitat/*
+!**/.habitat/atlas.json
+!**/.habitat/project.hab
+*.bak
+*.tmp
+.env
+.env.*

@@ -1,0 +1,7 @@
+project reopened
+restored shared map and 4 tasks incl. stopped and restored, with source link
+last task restored selection and draft; no auto-send
+saved binding found; asking without files or selection
+sameId=true status=completed recall=满 5 件整单减 2 元。
+6 件最终总价为 6 × 7 − 2 = 40 元。
+PASS

@@ -1,0 +1,5 @@
+Isolated test project opened. In-memory transport only.
+Tool window mounted
+Luma opened from disk. Four graph nodes, twelve notes. Native editor displayed four storage notes, three loader notes and both flow diagrams. No thread or turn.
+PASS
+Class files identical to final JAR. Atlas and notes unchanged. All four offline cache tests passed.

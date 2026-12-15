@@ -1,0 +1,43 @@
+Synthetic Codex transport. Isolated IDE. No model or account used by the plugin.
+Isolated test project opened. In-memory transport only.
+Tool window mounted
+Empty and unsaved source hints updated without sidecar writes or thread creation.
+Beginning source comment conversion.
+Comment moved. Native undo and redo restored both source and notes.
+Selected range extended without touching code. Original comment restored exactly after reload.
+Reimported with no selection. Both lines recovered. Undo restored the embedded comment.
+Edited a local reply and embedded it directly from the same popup. No session.
+Only selected lines sent. One synthetic turn. First file complete, second document visibly partial.
+Explicit interruption restored only the unfinished block. Task restored from local metadata.
+Resumed remaining entry only. Both files complete. Reverse-order rollback restored both originals.
+Overlapping edit retained; complete candidate available. No extra request.
+Explicit candidate adoption restored the manual version on rollback. Panel reopen retained task and did not invoke the transport.
+Received through 506 / Partial document updated. Continue using append on price.py
+Cursor measurement requires no offset during attachment. Live position matches the partial edit.
+Received through 512 / Partial document updated. Continue using append on main.py
+Project tools reached two real documents with no selection. A partial edit, steer from another file and matching turn ID verified.
+Received through 522 / Error 文件已存在，不能覆盖
+Unread edit rejected. New nested source created. Real PSI diagnosed deliberately broken syntax then accepted the correction. Overwrite rejected.
+Restored map status follows the latest multi-file write even when the last file is outside that node.
+Native inlays survived a reading-mode toggle and panel reconstruction. No model request on reload.
+Received through 525 / price.py  lines=3
+2:     return count * 7 - (2 if count >= 5 else 0) # unsaved-101
+
+Received through 526 / 不叠加
+Unsaved text read and searched. Decision opened on the source, answer returned via tool, bookmark restored original editor selection.
+Received through 527 / Error 文档在读取后发生变化，请重新读取
+Received through 529 / Partial document updated. Continue using append on main.py
+Received through 530 / Error 检测到冲突，保留现场，需用户处理
+Late append after cancellation refused. Stale receipt rejected. Concurrent manual edit and model candidate both retained.
+Received through 534 / Partial document updated. Continue using append on main.py
+Empty source returned an explicit empty result. Multi-file history links are visible.
+Explicit stop in the composer restored the partial block synchronously. One synthetic thread, seven scripted turns.
+Reselected after a follow-up. Back, filters, attach and mode changes kept the draft local. Only the final file was shared once.
+Empty selection sent no editor text or open files. Delete started unchecked. One synthetic thread, ten scripted turns before resume.
+Writer occupied twice. Draft and task history unchanged. Manual reconnect sent nothing. One explicit send on the original ID.
+Changed draft during resume. No delayed send.
+Resumed the same synthetic ID once with only inspect_code, show_plan and ask_decision. Zero new threads, one additional scripted turn.
+Legacy gateway listed files, read the map, searched and followed two sources. Unread edit refused, then one checked edit reached the IDE. Ungranted verify refused.
+PAIR arrived as application context. Ordinary questions restored their own restricted scope. No transport instructions in the user question.
+PASS
+Class files identical to final JAR. Entry = 33. Quantities 4, 5, 6 -> 28, 33, 40.

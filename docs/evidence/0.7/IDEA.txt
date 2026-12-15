@@ -1,0 +1,18 @@
+0ms project loaded
+9524ms editor ready=true visible=true active=true
+9732ms input focus=true theme=true visible=true active=true tool=true indexing=true
+9921ms asked from Main.java selection
+34520ms answer 已回答 [Main.java   ·   L1–6, Price.java   ·   L1–6] chunks=98 follow=true highlight=true inlay=true
+38885ms native question visible with return bookmark
+47150ms free read [Main.java   ·   L1–6, Price.java   ·   L1–6] follow=false
+47158ms restored pre-question file and selection
+59875ms extra fixture decision: 五件打九折后为 31.5，返回 int 时应如何取整？可选四舍五入（32）、向下取整（31）或向上取整（32）。
+69413ms stop at updates=5 pointer=true busy=true
+69413ms live plan and inline cursor verified
+69436ms cursor visible=127/127
+69486ms dispatched mouse press and release at native inline bounds
+69647ms cancel restored; changing requirement
+83319ms write 已写入，支持还原 chunks=50 updates=44
+83325ms project thread retained; one-step restore OK; pending review -> reverted
+84969ms map tab, source jump, reverse mapping and saved selection OK
+84969ms PASS

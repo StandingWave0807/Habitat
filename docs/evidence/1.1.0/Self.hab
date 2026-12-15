@@ -1,0 +1,38 @@
+{
+  "format": "habitat.notes",
+  "version": 1,
+  "notes": [
+    {
+      "anchor": {
+        "path": "src/IdeTool.java",
+        "first": 98,
+        "last": 101,
+        "digest": "d91d637b584faa06d1b409f3b026337d0d57aee3c56e0dea8690a51410727b90",
+        "label": ""
+      },
+      "text": "只识别独立的叫停短语，避免变量名和普通问句触发取消",
+      "logic": [
+        "去掉首尾空白，匹配句首指令",
+        "识别中文语气词和英文短语",
+        "├─ 指令结束或接标点 → 叫停",
+        "└─ 普通问题或标识符 → 继续"
+      ]
+    },
+    {
+      "anchor": {
+        "path": "tests/PairTest.java",
+        "first": 60,
+        "last": 67,
+        "digest": "f2062192fa927504de4076cc94664e1d63af5e171d9e62ef0a4e9fbb6a733d0c",
+        "label": ""
+      },
+      "text": "覆盖口语叫停、英文大小写及不应中断的提问和代码",
+      "logic": [
+        "去掉首尾空白，匹配句首指令",
+        "识别中文语气词和英文短语",
+        "├─ 指令结束或接标点 → 叫停",
+        "└─ 普通问题或标识符 → 继续"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+def total(count):
+    amount = count * 7
+    if count >= 5:
+        amount -= 2
+    return amount

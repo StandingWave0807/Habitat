@@ -1,0 +1,2307 @@
+{
+  "format": "habitat.notes",
+  "version": 1,
+  "notes": [
+    {
+      "anchor": {
+        "label": "点了发送，谁来接？",
+        "path": "src/Workbench.java",
+        "first": 585,
+        "last": 597,
+        "digest": "d7b125a591de4c413eabf1fdc1115170d3b2b2239eb7bb13ebebc708d1d517c7"
+      },
+      "text": "Codex 正写到一半，你补充一句「也要支持空文件」，会打断它吗？",
+      "logic": [
+        "发送前先看有没有正在进行的任务",
+        "├─ 正在结对 → 把补充送进这一轮，接着写",
+        "└─ 当前空闲 → 按你选的模式开始工作"
+      ]
+    },
+    {
+      "anchor": {
+        "label": "代码是怎样写进去的？",
+        "path": "src/ProjectBridge.java",
+        "first": 456,
+        "last": 485,
+        "digest": "2d433e2f851fd3392eac0f29cec1feda3e25363e125a45a11f6b5bb270fbaf4e"
+      },
+      "text": "如果你刚刚改过这里，Codex 还能接着写吗？",
+      "logic": [
+        "先把编辑器里的内容和上次读到的版本对一遍",
+        "├─ 你动过这份文件 → 停下来重读",
+        "└─ 内容没变 → 在原处逐段写入",
+        "写完后，把这段代码的用途单独记下来"
+      ]
+    },
+    {
+      "anchor": {
+        "label": "说明从哪里来？",
+        "path": "src/NoteLayer.java",
+        "first": 431,
+        "last": 504,
+        "digest": "5e781a6727c87cac589b4813b5e8b15b9c991bdff150ff94e0dc4784d49d0d47"
+      },
+      "text": "为什么切换文件时，上一页的说明不会跟过来？",
+      "logic": [
+        "打开一个文件，就按眼前的代码找说明",
+        "等结果回来，再看你是否还在读同一版代码",
+        "├─ 还在读 → 把说明放回对应段落",
+        "└─ 已经改过或切走 → 丢弃这次结果"
+      ]
+    },
+    {
+      "anchor": {
+        "path": "src/GuideDesk.java",
+        "first": 1,
+        "last": 19,
+        "digest": "079c725366a9d3c266fd0412b4a70f7e83652462b3d8262ef2d1f967cd214781",
+        "label": ""
+      },
+      "text": "写说明时，哪一步会动到文件？",
+      "logic": [
+        "生成时只把选区交给 Codex",
+        "├─ 保留为说明 → 跟着工程走，不改源码",
+        "└─ 嵌入源码 → 转成文件中的真实注释"
+      ]
+    },
+    {
+      "anchor": {
+        "path": "src/GuideDraft.java",
+        "first": 1,
+        "last": 9,
+        "digest": "6d6725d08bc1b81f6de2266079482204f27a6dc4f940b429d7bb7cb3409d8842",
+        "label": ""
+      },
+      "text": "一条看起来通顺的说明，怎样回到代码里核对？",
+      "logic": [
+        "每一句都要指出选区中的依据行",
+        "指向空行或跑到选区外，先停在草稿",
+        "行号对得上，还要核对实际行为"
+      ]
+    },
+    {
+      "anchor": {
+        "path": "src/Conversations.java",
+        "first": 1,
+        "last": 17,
+        "digest": "54d1a05724092a4bbc239f1a2d69e790f389fb792e33062ac16fba79571d91b0",
+        "label": ""
+      },
+      "text": "重新打开工程，怎样接着上次那一段聊？",
+      "logic": [
+        "按工程找回本机保存的问答",
+        "├─ 原代码只出现一次 → 在那一段上方放回讨论入口",
+        "└─ 改过或重复出现 → 在侧栏查历史，不猜代码位置"
+      ]
+    },
+    {
+      "anchor": {
+        "path": "src/GuidePolicy.java",
+        "first": 1,
+        "last": 8,
+        "digest": "b17f73c831b0866dd567883dc9e086d812a33873bf83387394a0db8b66d76ddd",
+        "label": ""
+      },
+      "text": "自己改好的说明，下次结对时会不会又被覆盖？",
+      "logic": [
+        "新生成的说明会记住原文的摘要",
+        "├─ 人改过文字或分支 → 保留人的版本",
+        "└─ 仍是原来的机器说明 → 允许更新，再检查长度、重复和套话"
+      ]
+    },
+    {
+      "anchor": {
+        "path": "src/Workbench.java",
+        "first": 1,
+        "last": 16,
+        "digest": "4ca522ac4f33d8828306c7d4c5303c36361802790506f9e41f766a9447ccec2f",
+        "label": ""
+      },
+      "text": "想让 Codex 接着写，还是只解释眼前这段？",
+      "logic": [
+        "提问 → 保留源码，只回答问题",
+        "改写 → 只动你选中的那一段",
+        "结对 → 围绕同一件事跨文件修改"
+      ]
+    },
+    {
+      "anchor": {
+        "path": "src/MapWindow.java",
+        "first": 1,
+        "last": 23,
+        "digest": "0898bbd0861b9e80595c2c6a7d8a555c12b7a5e1c8c5ab26e33925e335483ffa",
+        "label": ""
+      },
+      "text": "同时开两个工程，问题会发到哪一个？",
+      "logic": [
+        "只带上当前工程的选区和会话",
+        "关掉侧栏面板时，结束它还在进行的任务"
+      ]
+    },
+    {
+      "anchor": {
+        "path": "src/ProjectBridge.java",
+        "first": 1,
+        "last": 23,
+        "digest": "90e3628661a4744c79cbd094f300547d9ef78495934e3bedc11f09878fafd7bc",
+        "label": ""
+      },
+      "text": "Codex 写到一半，你改了同一段代码怎么办？",
+      "logic": [
+        "落笔前，先核对刚才读到的内容",
+        "├─ 你已经改过 → 先重读，再决定怎么改",
+        "└─ 还在写时发生冲突 → 保住你的改动，等你选择"
+      ]
+    },
+    {
+      "anchor": {
+        "path": "src/Session.java",
+        "first": 1,
+        "last": 13,
+        "digest": "2bb6159dd229cc89c3d862fdf66826a154f250353a76ae590b6733f03b90fc0c",
+        "label": ""
+      },
+      "text": "明天再打开这个工程，还能接着今天的话题聊吗？",
+      "logic": [
+        "先看这个工程有没有用过的会话",
+        "├─ 第一次用 → 等你发送时再创建",
+        "└─ 已经聊过 → 尝试接回原来的会话",
+        "│  └─ 别处还在用 → 保留草稿，等你接回"
+      ]
+    },
+    {
+      "anchor": {
+        "path": "src/IdeTool.java",
+        "first": 1,
+        "last": 8,
+        "digest": "8ddb427f7188b3e7021e0ba062ac093231c7a02e12c06e98cf5c5677c86119b8",
+        "label": ""
+      },
+      "text": "这里定义 Codex 能向 IDE 请求哪些操作，也识别你说的「先等等」。",
+      "logic": [
+        "新会话可以直接调用工程工具",
+        "恢复旧会话时用已有的 inspect_code",
+        "两种入口交给同一个 ProjectBridge 核对"
+      ]
+    },
+    {
+      "anchor": {
+        "path": "src/ThreadBar.java",
+        "first": 1,
+        "last": 12,
+        "digest": "0091ff00500da69d36c068cf9943c18ff76e3ef957e02aac395ca33e63c42be6",
+        "label": ""
+      },
+      "text": "侧栏显示的会话标识从这里来。它帮助你核对正在和哪条会话交流。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/LiveEdit.java",
+        "first": 1,
+        "last": 21,
+        "digest": "abfe11686da08ba0c92ff59146378dd7fe551f4687fd55a689349e0a0bfecaf1",
+        "label": ""
+      },
+      "text": "编辑器里的代码是在这里逐段写进去的。手改过的位置会受到保护。",
+      "logic": [
+        "从收到的片段里取出代码",
+        "核对目标文档是否变化",
+        "├─ 没有冲突 → 用 IDE 写命令更新",
+        "└─ 有冲突 → 保留现场和候选"
+      ]
+    },
+    {
+      "anchor": {
+        "path": "src/EditorEvents.java",
+        "first": 1,
+        "last": 8,
+        "digest": "ed59d6ef2f07981fc126f9a60b6b0b32cb0dc0bdc467f09b6f63f813f7a5677d",
+        "label": ""
+      },
+      "text": "切换文件时 IDE 可能再次处理界面事件。这里让上一个回调先结束，避免两段写入乱序。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/Presence.java",
+        "first": 1,
+        "last": 20,
+        "digest": "20c1fd348914c08ae3ed74ecd0305d592c904a3abf31697d1e84efb9635a91ff",
+        "label": ""
+      },
+      "text": "跟着 Codex 看了一半，想自己翻回去看看？",
+      "logic": [
+        "跟随时带你看正在处理的代码",
+        "主动离开时保留你的阅读位置",
+        "需要决策时记住来处，回答后可以返回"
+      ]
+    },
+    {
+      "anchor": {
+        "path": "src/ProjectNotes.java",
+        "first": 1,
+        "last": 13,
+        "digest": "f1bada509f2105735785a5cf17fe2ff66ef71c434f80604d326dd8d4cad27605",
+        "label": ""
+      },
+      "text": "把代码挪到别处，说明还会跟着走吗？",
+      "logic": [
+        "在同一个文件里找原来那段代码",
+        "├─ 只找到一处 → 说明跟着移动",
+        "└─ 内容改了或有两份 → 先收起，避免指错地方"
+      ]
+    },
+    {
+      "anchor": {
+        "path": "src/NoteLayer.java",
+        "first": 1,
+        "last": 20,
+        "digest": "3e4d3cec1f7137d04f5318f59de156c7035ffab5c15ef25b55c752e5d113c4d4",
+        "label": ""
+      },
+      "text": "说明只跟着你正在看的那一版代码。",
+      "logic": [
+        "你打开文件时，后台开始找对应的说明",
+        "├─ 还在原处 → 就地显示，复制代码时不会带走",
+        "└─ 已经切走或改过代码 → 丢弃旧结果"
+      ]
+    },
+    {
+      "anchor": {
+        "path": "src/NoteConversion.java",
+        "first": 1,
+        "last": 25,
+        "digest": "29d7553f549a9ea62d8080f4b725673733c1d54c6dfdd133b74ddf2ad9791dea",
+        "label": ""
+      },
+      "text": "同一条说明，想让拿到源文件的人也能读，就把它嵌入源码。",
+      "logic": [
+        "先核对选区和当前文件",
+        "移到浮现层 → 复制代码时不带走说明",
+        "嵌入源码 → 把文字和步骤放回文件",
+        "撤销时，代码和说明一起恢复"
+      ]
+    },
+    {
+      "anchor": {
+        "path": "src/Verification.java",
+        "first": 1,
+        "last": 24,
+        "digest": "40b91181793c72fd1bbf655932d5bfc77e4465cb5f8ec882053580e7c9fd9bf2",
+        "label": ""
+      },
+      "text": "收到验证请求时，只运行你在这一轮授权的配置。",
+      "logic": [
+        "检查授权和当前运行配置",
+        "启动 IDE 中选好的测试",
+        "把输出和退出码交回当前轮"
+      ]
+    },
+    {
+      "anchor": {
+        "path": "src/Atlas.java",
+        "first": 1,
+        "last": 22,
+        "digest": "365638104802f49586461b1bd5bbcf12b2ba433972523cc918e4bdc856019881",
+        "label": ""
+      },
+      "text": "工程图和源码在这里相互定位。小图与完整画布共用同一份节点。",
+      "logic": [
+        "点功能 → 按关联位置打开代码",
+        "选代码 → 找覆盖选区的功能",
+        "内容变了 → 重新核对位置"
+      ]
+    },
+    {
+      "anchor": {
+        "path": "src/AtlasData.java",
+        "first": 1,
+        "last": 15,
+        "digest": "381dd60fa5f08f80634189ad3edf6553e03edd618bb8e522f7f2110767805f1a",
+        "label": ""
+      },
+      "text": "这里保存功能、连线和代码位置。自动发现的文件关系会标为推测。",
+      "logic": [
+        "先找工程共享的地图",
+        "找不到时尝试恢复本机记录",
+        "都没有才扫描源码生成草图"
+      ]
+    },
+    {
+      "anchor": {
+        "path": "src/AtlasEditorProvider.java",
+        "first": 1,
+        "last": 11,
+        "digest": "c9f4d78861749314182754f8ee9745f79c379587fda9f628cbaf955329e070ed",
+        "label": ""
+      },
+      "text": "让工程图像一个文件一样在 IDE 标签页打开。图和侧栏共享数据。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/SourceIndex.java",
+        "first": 1,
+        "last": 8,
+        "digest": "476f01fe3cb9d02ae31a319385cf3c6258ce9a7a34132496fdc2b73d769a3a16",
+        "label": ""
+      },
+      "text": "代码移到别处时，用内容重新找行号。出现多个相同片段时避免猜错位置。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/NodeDetails.java",
+        "first": 1,
+        "last": 11,
+        "digest": "8efc4de521e7159dce735dcfec33bc0cff4267c37f8e0881dcd2ad8144dceeec",
+        "label": ""
+      },
+      "text": "点开地图节点后，功能说明和能跳转的代码位置都在这里排列。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/TaskMemory.java",
+        "first": 1,
+        "last": 7,
+        "digest": "a9d95b73f53799bd1b0aa8fd2f774231d971a41d22460107948f637e034a8973",
+        "label": ""
+      },
+      "text": "这里记住上次做到哪一步。回看记录不会自动再执行一次。",
+      "logic": [
+        "记录目标和当前阶段",
+        "记下相关位置与验证结果",
+        "重开工程后恢复最近的任务"
+      ]
+    },
+    {
+      "anchor": {
+        "path": "src/ProjectFiles.java",
+        "first": 1,
+        "last": 12,
+        "digest": "1cbfb5382e052c494be710e1aa71e60b413ccd6e5655496d1575657c1cb6ab36",
+        "label": ""
+      },
+      "text": "当你只说「这个工程」时，这里先找可能相关的文件，跳过依赖和敏感路径。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/FileReview.java",
+        "first": 1,
+        "last": 22,
+        "digest": "7a47da95296b30bc3b1ec82f02cdeb30d7bff057635232a78b5f13b868e9046f",
+        "label": ""
+      },
+      "text": "重选记住路径，附加只影响这次提问。源码要等发送时才会交给 Codex。",
+      "logic": [
+        "点重选 → 按路径重新查找",
+        "点附加 → 回到当前草稿",
+        "发送前核对文件是否变化",
+        "删除始终重新勾选"
+      ]
+    },
+    {
+      "anchor": {
+        "path": "src/FeatureDeck.java",
+        "first": 1,
+        "last": 12,
+        "digest": "92603f8be92a099be95722ee8d7d2640a399efb7f11dc7e4c0ac5e1db8e58c27",
+        "label": ""
+      },
+      "text": "从图上选中一个功能后，在这里勾选本轮想讨论或修改的实现。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/FeatureScope.java",
+        "first": 1,
+        "last": 16,
+        "digest": "9b802c3bd14008ec33bcace6f1f546c128e442c0ac34b918f72780b5e3361336",
+        "label": ""
+      },
+      "text": "地图上的关联可能已经过期，发送前要把每一段和编辑器里的文字再对一遍。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/FeatureTask.java",
+        "first": 1,
+        "last": 8,
+        "digest": "8f9f3fa2c995b4e8ca103f1c660207c98f4fa755d4014806f4aa689e51dbe85b",
+        "label": ""
+      },
+      "text": "把勾选的代码块编成有顺序的任务，防止同一段代码被重复覆盖。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/FeatureFlow.java",
+        "first": 1,
+        "last": 12,
+        "digest": "d4a5997d0440ee31f3f932b5733f3ffc576be3f2a5d9d15be57704c9fd8e44dc",
+        "label": ""
+      },
+      "text": "协调一次涉及多个文件的地图任务。叫停时保留已经完成的段落。",
+      "logic": [
+        "按计划依次定位和写入",
+        "记下每一段的结果",
+        "选择还原时按相反顺序处理"
+      ]
+    },
+    {
+      "anchor": {
+        "path": "src/Ink.java",
+        "first": 1,
+        "last": 17,
+        "digest": "077cce0a21f95880490917834160ffa1845ecc171fc8e5a4696506580697ad6c",
+        "label": ""
+      },
+      "text": "侧栏和浮窗共用的颜色、图标和输入框。想调整外观可以先看这里。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "tests/ReadingTest.java",
+        "first": 1,
+        "last": 7,
+        "digest": "c68669529e0035da08a6ce10ec49f6f0c2a36dd98fe71fa7c8f4e9908a9ad799",
+        "label": ""
+      },
+      "text": "检查人改过的说明能否保住、范例会不会误发，以及话题过多时还剩下哪些记录。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "tests/OfflineProject.java",
+        "first": 1,
+        "last": 19,
+        "digest": "6d8d3efacc20018fc8716f219eeb84432018d4ed0abb42ff691ff25ccdb3cc9f",
+        "label": ""
+      },
+      "text": "在隔离 IDE 中模拟操作，检查打开文件、跟随、叫停和说明恢复。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "tests/OfflineChannel.java",
+        "first": 1,
+        "last": 12,
+        "digest": "7d5c2cda8c9002b29bf5d7de6da231435ef07cceab8e515f8ef86fad20da5757",
+        "label": ""
+      },
+      "text": "用本地脚本替代模型消息，让离线测试不消耗真实会话。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "tests/ModeProbe.java",
+        "first": 1,
+        "last": 10,
+        "digest": "8b8cb4da697c43aa2311cbc903653b892bd5aaa0325599afc8558ad64f2e4e63",
+        "label": ""
+      },
+      "text": "用插件本身发送六轮合成测试消息，检查恢复旧会话后各个模式如何切换。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "tests/Capture.java",
+        "first": 1,
+        "last": 11,
+        "digest": "492704978b8b841e55574038e7b69ac85dcc66e216d5ca8b03f807b00c7f1113",
+        "label": ""
+      },
+      "text": "把真实 IDE 组件绘制成测试截图，用来核对布局。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "tests/Studio.java",
+        "first": 1,
+        "last": 23,
+        "digest": "48cfe0abd21e6ddc7cff523f3591be1a27a0b5eaf89a7872f1857efbfcaa92dd",
+        "label": ""
+      },
+      "text": "在隔离工程中检查工具能否运行选定的验证配置。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "tests/StudioChannel.java",
+        "first": 1,
+        "last": 9,
+        "digest": "7bcfca6d65a71c1d3745d6396236269fd2c050b74fd7a9dbf7852956f438312e",
+        "label": ""
+      },
+      "text": "限制验收任务的会话与轮次，防止失败后重复发送。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "tests/StudioBudgetTest.java",
+        "first": 1,
+        "last": 7,
+        "digest": "f5c0998ead248028c40f4f74b2c78da00a27310e76baaa6d78400b62edac7c54",
+        "label": ""
+      },
+      "text": "验证重复启动、重开和切换阶段都不能突破联调次数。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "tests/MapLinksTest.java",
+        "first": 1,
+        "last": 14,
+        "digest": "5311757061112e65b301a714d5039ff6234c2cd6b337e75b405cb77baf732fc6",
+        "label": ""
+      },
+      "text": "检查图上的位置和浮现说明能否找到对应代码。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "tests/PairTest.java",
+        "first": 1,
+        "last": 9,
+        "digest": "716d190de5eab89a7e2a6c5d65b3d4b05ad4ec5332cda05680fdb42b3afcf367",
+        "label": ""
+      },
+      "text": "用具体例子验证插话、口语叫停和说明保存。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "tests/StreamTest.java",
+        "first": 1,
+        "last": 4,
+        "digest": "f546cf45f9eda2aa84c31c61ae971ef3a660c44f0fde4bb4c372774e58ba3baa",
+        "label": ""
+      },
+      "text": "把真实格式的片段从不同位置切开，检查解码会不会丢字。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "tests/FollowTest.java",
+        "first": 1,
+        "last": 2,
+        "digest": "85e825100a3a569a42a29acd5d561943725c3179c2f11ece990a59bced2e902a",
+        "label": ""
+      },
+      "text": "检查什么时候跟随，什么时候把阅读位置留给你。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "tests/AtlasTest.java",
+        "first": 1,
+        "last": 7,
+        "digest": "e90284bc312becadf9fca51378982da57945e27ecac7a71704e32bd7427fcf3a",
+        "label": ""
+      },
+      "text": "检查生成地图、保存和恢复时能否保留原有内容。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "tests/ProjectFilesTest.java",
+        "first": 1,
+        "last": 8,
+        "digest": "a76aecd7093af0169747f4bf1329aac074c3ef57a83627736ee2248c7586b5bd",
+        "label": ""
+      },
+      "text": "检查查找范围和文件过滤，确保不越过工程边界。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "tests/DecisionTest.java",
+        "first": 1,
+        "last": 7,
+        "digest": "597a1cadc168c627285e8c88139cf4188b9c89004f56eaa32ce69f97268f278f",
+        "label": ""
+      },
+      "text": "检查提问、等待答复与继续执行的顺序。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "tests/FeatureTest.java",
+        "first": 1,
+        "last": 8,
+        "digest": "93956cc6ad5d5c57b12cf57abbad81ad6536b085dbebecf0cfe65497cb167185",
+        "label": ""
+      },
+      "text": "验证多段任务的边界、检查点与叫停行为。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "tests/IdentityTest.java",
+        "first": 1,
+        "last": 13,
+        "digest": "68ac598677bfc62338968fc49741f1b803ba2db3f17f05814f6fe30fb7ccf446",
+        "label": ""
+      },
+      "text": "用离线消息核对会话标识和侧栏状态。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "tests/SessionTest.java",
+        "first": 1,
+        "last": 6,
+        "digest": "feb32aead88253e681762110a177ca32288917d71e49260f0b7b0ec4ce3ef712",
+        "label": ""
+      },
+      "text": "真实会话测试入口，运行会消耗额度，需要单独授权。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "tests/Lab.java",
+        "first": 1,
+        "last": 17,
+        "digest": "3bde0f343e64f75dc2f9af6f0c0717f473a6673037a831173969c3f91db42646",
+        "label": ""
+      },
+      "text": "早期隔离 IDE 验收工具。日常测试看 OfflineProject。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "tests/Reopen.java",
+        "first": 1,
+        "last": 13,
+        "digest": "c7c7a297ac15bc40ae563ea65773c5104121bfa9db9c7b4f26c7f38f4e4330eb",
+        "label": ""
+      },
+      "text": "早期会话重开实验。日常离线检查无需运行它。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "tests/ScopeLab.java",
+        "first": 1,
+        "last": 18,
+        "digest": "34e77ad568a86f8c6c71e9953685453abc21c1a548f5293b9c0f3c9c7dc68549",
+        "label": ""
+      },
+      "text": "早期跨文件验收实验。日常离线检查无需运行它。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "build.ps1",
+        "first": 1,
+        "last": 1,
+        "digest": "16e401b38d05dd4dd7a5ba910558d43201af32248b6ea867f33234ad01afbd45",
+        "label": ""
+      },
+      "text": "先用两套 IDE 编译，通过后才替换 build/Habitat.jar。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "test.ps1",
+        "first": 1,
+        "last": 1,
+        "digest": "f2ccc663c5be94f60fb3f42a759693826166b49f183a93f6231cd5f196c6564e",
+        "label": ""
+      },
+      "text": "用两套 IDE 的运行环境逐个检查插件，默认不连接模型。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "smoke.ps1",
+        "first": 1,
+        "last": 1,
+        "digest": "861351ec2d7b23db8536b1b69bd095bc460a4c727e6380212a563cc33accc0fd",
+        "label": ""
+      },
+      "text": "先跑离线检查，只有单独授权的真实测试才需要额外开关。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "scripts/Invoke-BuildStage.ps1",
+        "first": 1,
+        "last": 1,
+        "digest": "591c8104f1969171f37e662287648f1128b2519e33d9a773caf943c6a14943af",
+        "label": ""
+      },
+      "text": "给每次构建分配临时目录，结束后只清理本轮的文件。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "docs/architecture.py",
+        "first": 1,
+        "last": 1,
+        "digest": "c01e03293128bcdbfc3109eb636a708e06a2c254c24e3430004f6affd455f522",
+        "label": ""
+      },
+      "text": "把功能和真实源码位置连起来，生成供分发的地图。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "docs/reading.py",
+        "first": 1,
+        "last": 1,
+        "digest": "48ff7e2b2243bb0584ec608464f2148228d1609b62f5e64359c52d4507781ffa",
+        "label": ""
+      },
+      "text": "这里维护你正在看的工程导读，每条说明都要和一段真实源码对应。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "docs/render.py",
+        "first": 1,
+        "last": 1,
+        "digest": "daeb080ecffdaa78c54b948fc31191b811e42fcdfc8c5048f9247b6e6173c2a2",
+        "label": ""
+      },
+      "text": "把目标、37 道题、技术文档和实测结果合成离线阅读页。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "docs/showcase.py",
+        "first": 1,
+        "last": 1,
+        "digest": "cf880d66cd627754e9034b5ca72402f53cf2be5086e0e758bff35b3081dffae5",
+        "label": ""
+      },
+      "text": "把两套 IDE 的验收截图整理成可浏览的页面。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "docs/preview.py",
+        "first": 1,
+        "last": 1,
+        "digest": "185057354667b26c1838dee411140a95bb6b41e864c1938a9aeccf5f17bc63cc",
+        "label": ""
+      },
+      "text": "生成早期版本的预览材料，当前功能以插件实测为准。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "tests/OfflineProject.ps1",
+        "first": 1,
+        "last": 1,
+        "digest": "b03538057275dbf36d62cc3c9f2020710754928924860778efa2199b22f703d4",
+        "label": ""
+      },
+      "text": "启动独立的 IDE 测试副本，使用内存消息核对实际编辑行为。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "tests/ModeContext.ps1",
+        "first": 1,
+        "last": 1,
+        "digest": "38adb84e8a60ece591cc98beaac9d32fd6dc765e72200c78bb77600c597d8b8e",
+        "label": ""
+      },
+      "text": "在一次性目录中启动协议检查，结束后清理临时文件。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "tests/ModeContext.py",
+        "first": 1,
+        "last": 1,
+        "digest": "045f8575162ac4e14349b3908e39f287253a86f79aeae39482642c18ef9be7c0",
+        "label": ""
+      },
+      "text": "在本机模拟模型响应，检查 App Server 发出的模式规则和工具请求。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "tests/CheckOffline.py",
+        "first": 1,
+        "last": 1,
+        "digest": "efbb6bf2f908e11456786278d72801dbab71dba00113d7b7fa14d7330d9001a0",
+        "label": ""
+      },
+      "text": "核对测试日志和构建版本，再运行样例检查结果。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "tests/Studio.ps1",
+        "first": 1,
+        "last": 1,
+        "digest": "b7c4244d79ea5b328f94ede74ab60848fcbca9e33018bdf88c2a0cf11fe002a7",
+        "label": ""
+      },
+      "text": "给验收工程准备隔离环境，默认走离线流程。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "tests/StudioVerify.py",
+        "first": 1,
+        "last": 1,
+        "digest": "4c108f480f4bf05069cb8e567c0f21277e6b91515c489c6091309231460d12f5",
+        "label": ""
+      },
+      "text": "从验收工程外部核对 Luma 缓存行为和 Habitat 叫停识别。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "example/main.py",
+        "first": 1,
+        "last": 1,
+        "digest": "826444c8a6832502eaa1c49a68bffb7cbd8c8a63dda295e3287604371b604850",
+        "label": ""
+      },
+      "text": "计价样例从这里开始。把件数传给 price.py，打印总价。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "example/price.py",
+        "first": 1,
+        "last": 1,
+        "digest": "6aedcbfac3b0b29d5546a8b760c59b4e3fa5096aa94957e5640b98f9670c5859",
+        "label": ""
+      },
+      "text": "根据数量算总价。修改优惠规则时从这里看。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "example-java/Main.java",
+        "first": 1,
+        "last": 1,
+        "digest": "245e5e4861732326655699df5c70afc4be5f877f66805dcebf40429b4fb622a3",
+        "label": ""
+      },
+      "text": "Java 计价样例入口。把件数传给 Price，打印总价。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "example-java/Price.java",
+        "first": 1,
+        "last": 1,
+        "digest": "740f929bca1ede77c1d0307f361cefed683ad62296b95a17a54ce5ac7b21ae1e",
+        "label": ""
+      },
+      "text": "根据数量算总价。修改优惠规则时从这里看。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/MapWindow.java",
+        "first": 33,
+        "last": 59,
+        "digest": "ccb438affa4349f87ddbe2b09d0816815a282a65ea6804b15990b7170414bc2d"
+      },
+      "text": "右键选中源码或把光标停在一行，问题就开在旁边。只有按发送才会联系 Codex。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/Conversations.java",
+        "first": 257,
+        "last": 297,
+        "digest": "b0a3333c8c396fd49b6c900f7c0a581ae9115a47e659fa56e40f37b3e79e436f"
+      },
+      "text": "写问题时若换了文件或改过这段代码，先保留草稿，避免把问题发到另一段上。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/Workbench.java",
+        "first": 598,
+        "last": 643,
+        "digest": "60db58fc6825186327bdbaf6bc19fe2ecc80a392cd35a37c93b1ab33b0d8c530"
+      },
+      "text": "输入框上方显示本轮范围。手动附加文件时，改为只显示附件，避免把当前选区一起发出去。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/MapWindow.java",
+        "first": 533,
+        "last": 543,
+        "digest": "dd644ba2c53af459aa0042ceb41ea66257f723a7f117f361a91d49cbd24d8ee4"
+      },
+      "text": "你可能在写问题时换了文件，所以这里重新读取当前选区。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/FeatureDeck.java",
+        "first": 118,
+        "last": 129,
+        "digest": "0f938ec6a0fa64d2c628f07dbc3f89c39818b9b0226acc431d622128213e0b66"
+      },
+      "text": "同一功能可能分散在多个文件。先列出相关位置，等你勾选。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/ProjectFiles.java",
+        "first": 68,
+        "last": 99,
+        "digest": "c52e9aca68abea689f797ca1fcb8611eaeeb9eabf4ea6221a93d9199304ff1f4"
+      },
+      "text": "按问题和文件名筛选候选，优先考虑你正在看的文件。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/FileReview.java",
+        "first": 240,
+        "last": 268,
+        "digest": "c83b69f9f383c0d5d8e2e7f40e4ab22aaf7e7451e516a0abf56778add8c8be3a"
+      },
+      "text": "核对你勾选的文件，避免把选择之后发生变化的旧内容发出去。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/MapWindow.java",
+        "first": 549,
+        "last": 584,
+        "digest": "90a21bd495086a608c2ba55c6e01a5b5932f963e62e857d5dd55f546e9ac86cc"
+      },
+      "text": "整理本轮允许读取的正文。编辑器里还没保存的内容也算当前版本。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/FeatureScope.java",
+        "first": 57,
+        "last": 143,
+        "digest": "a002387a608554e03cd2633357ac749bc0ff33eac97db71eedd3341a01537d7b"
+      },
+      "text": "逐段确认原文和范围，防止旧地图把修改带到别处。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/Session.java",
+        "first": 257,
+        "last": 283,
+        "digest": "590bdc0552064e29958f3ba9ba6279f75bcbf3cedc14b78e0013f99dcd6d5e03"
+      },
+      "text": "恢复前核对原 ID。遇到写入占用就停在发送之前，保留同一个工程会话。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/Conversations.java",
+        "first": 117,
+        "last": 121,
+        "digest": "167365d9c22a81234535069679f36e726bc9987a63a0cc45c7c89d666b284420"
+      },
+      "text": "新话题只把本机的问答分开。同一工程仍共用一个模型会话，所以先前讨论的内容可能影响回答。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/ThreadBar.java",
+        "first": 80,
+        "last": 84,
+        "digest": "ae7b0a003db2ae195d7ce01097aaedbffaf1973a682880690b3e28ad77ecd5fc"
+      },
+      "text": "点击短编号，先释放 Habitat 自己的空闲连接，再用完整编号打开桌面上的同一条对话。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/MapWindow.java",
+        "first": 472,
+        "last": 474,
+        "digest": "0d1c74c43804ba40545b6491bdf57fc27eb3d2d2bea22c24c36efd8fb6c22aad"
+      },
+      "text": "记住工程与会话的对应关系，下一次打开时用它接着聊。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/Session.java",
+        "first": 448,
+        "last": 450,
+        "digest": "addfc0dcad2ad03fef7f086e0ae4fdf4909f93915c76cfeb125974e614687e6f"
+      },
+      "text": "把本次勾选的多段实现放进同一轮，保留上下文。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/Session.java",
+        "first": 361,
+        "last": 381,
+        "digest": "6735f4f8e67bf2c0f4adeed569e6e761a9fc0e3efccb347c1ef66e0c601d7c78"
+      },
+      "text": "只从这次提供的内容里取需要的行，顺便告诉编辑器正在看哪里。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/MapWindow.java",
+        "first": 496,
+        "last": 503,
+        "digest": "6524d00692e5d11a1f69c18a384cea7ae035f7ccd96e09235eff2a301b4ef9d6"
+      },
+      "text": "跳转前核对文档版本，避免把你带到已经变化的内容。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/Presence.java",
+        "first": 277,
+        "last": 279,
+        "digest": "f1b0676f7840b9e1244703c5d6cadd5b2c3c3b1039ceaa00908f5a1a6addbc6e"
+      },
+      "text": "用临时高亮标出正在读的范围，文件里不会多出注释。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/FeatureTask.java",
+        "first": 46,
+        "last": 55,
+        "digest": "83b72c29cab2aa9aa2ccd82e9c104d7e40cd5cbf126d42ba71d20d5ffe82186b"
+      },
+      "text": "根据摘要找到这一段，代码移动后也能重新定位。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/Presence.java",
+        "first": 311,
+        "last": 328,
+        "digest": "55fbffa5dbaf55a6c239fbb1c77874412494d0fa54ce921a2eca9abb7d61f265"
+      },
+      "text": "把计划画到对应的代码上方，点某一步就能围绕它追问。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/MapWindow.java",
+        "first": 258,
+        "last": 277,
+        "digest": "f88d74fa602774cdbbc45768750be05943a4b3c9e009428437f347fb1dbd2225"
+      },
+      "text": "暂停当前操作，把需要你决定的问题放到相关代码旁边。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/Presence.java",
+        "first": 258,
+        "last": 274,
+        "digest": "7303470f5947479e2ecf17f2c763dd3fe10fe465cfe2f15962b765ed020f310d"
+      },
+      "text": "讨论结束后，用之前保存的位置找回你刚才的选区。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/FeatureTask.java",
+        "first": 98,
+        "last": 121,
+        "digest": "dc052f436f858164aebf60e5892e60ef7433b523facf78861dea4f667d8a09c7"
+      },
+      "text": "检查计划是否覆盖本轮选择的代码，防止重复或遗漏。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/MapWindow.java",
+        "first": 686,
+        "last": 694,
+        "digest": "bd31c74589c8429b6c0cd9618455e742e54c520be41a64c2812d5f4307b06d14"
+      },
+      "text": "文字进入回答区，代码片段交给相应的写入流程。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/LiveEdit.java",
+        "first": 74,
+        "last": 93,
+        "digest": "4df2b0b7530f68fcede1a5525fec6acb5083177d31c3e7b65dbd5d1e2847fef4"
+      },
+      "text": "一条回复会分几次送达，先辨认代码边界，再交给编辑器。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/LiveEdit.java",
+        "first": 137,
+        "last": 173,
+        "digest": "10f776dc64a837e5673a857c7955ecab5857d20c0414df9cb5c53a35220e0072"
+      },
+      "text": "写入前再次检查目标，发现你也在改这一段就暂停覆盖。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/FeatureTask.java",
+        "first": 122,
+        "last": 173,
+        "digest": "4878b6e688889936291220afb9fd64c5dc87a7691a41b11b712ab3a05c10d5ed"
+      },
+      "text": "识别这一段从哪里开始、何时结束，再切换到下一个文件。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/MapWindow.java",
+        "first": 352,
+        "last": 396,
+        "digest": "a7263e5f85549d99e079636e8a272cde489dacbe4cb52da25633df5501970e28"
+      },
+      "text": "点正在写的标记即可打断，在这个位置说你想怎么改。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/MapWindow.java",
+        "first": 475,
+        "last": 495,
+        "digest": "1e1c0baca956192130ea08eb95e72251872460ce20c4cfb8284c395c796873da"
+      },
+      "text": "先让后续写入失效，再中断当前任务，等你明确继续。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/LiveEdit.java",
+        "first": 107,
+        "last": 115,
+        "digest": "c92f9fb12281166f95e0ae512446da7275a80c4aa447553cd61f913b9e178be4"
+      },
+      "text": "只在目标仍然符合预期时还原，避免把你的手改一起抹掉。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/FeatureFlow.java",
+        "first": 223,
+        "last": 242,
+        "digest": "65222fd5ae92236c94afac7b8efa0fc8f92b099f65d2d5a88a74f3620b3e8504"
+      },
+      "text": "从最后一次修改开始撤回，防止前面的行号先发生偏移。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/TaskMemory.java",
+        "first": 107,
+        "last": 114,
+        "digest": "3d6813c0f7708bd0b96c1b356d461f6e1d8e7f8f4f703cade5191c1bf2886ef6"
+      },
+      "text": "把这轮请求的首行缩成任务标题，连同位置留在工程记录里。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/MapWindow.java",
+        "first": 172,
+        "last": 179,
+        "digest": "20b8455b43d9d43d7ae650c5cc62bef3b4b8c08f75d9d2a6aacafaddd2e70811"
+      },
+      "text": "记录这轮完成、叫停或冲突的状态，方便回来继续。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/Workbench.java",
+        "first": 240,
+        "last": 250,
+        "digest": "2c791f7d8dd690fa0c2a333319ae5fe6884873ec324d27aad244005577c4527e"
+      },
+      "text": "先打开原位置并准备追问，等你决定是否发送。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/FeatureFlow.java",
+        "first": 71,
+        "last": 88,
+        "digest": "390d7000c979efcfc7b3bc5833baf25ed31e2c992c05da65c0a67ed7b6ee0049"
+      },
+      "text": "区分已做和未做的部分，方便只继续剩下的工作。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/Atlas.java",
+        "first": 321,
+        "last": 376,
+        "digest": "de5e9571adeaeab731b1f7932f9ba4a499043bfb6b59a7e6a1ddcadc5f2a457d"
+      },
+      "text": "用文件、选区和代码摘要找对应功能。命中多个时让你选择。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/SourceIndex.java",
+        "first": 27,
+        "last": 47,
+        "digest": "830e143f912bf24bee28e2cf4ed56e5727830f8641a91cdd10c3f10f2b13a99e"
+      },
+      "text": "行号对不上时查找原文。找到多份相同代码就不猜位置。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/Atlas.java",
+        "first": 404,
+        "last": 445,
+        "digest": "fc2fdf8ec4b9b7d83a6db3a801f81bb38323270fab93a9e32a5fff0b998788da"
+      },
+      "text": "跳转前重新核对编辑器里的文字，阅读入口只移动光标。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/MapWindow.java",
+        "first": 72,
+        "last": 88,
+        "digest": "58d2889bc528af0066175685157ec6ad0856abbca5b98297cff8e42a491ddae2"
+      },
+      "text": "记下当前选区，打开地图后再找它对应的功能。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/ProjectBridge.java",
+        "first": 92,
+        "last": 125,
+        "digest": "3b14eab4b60275c087f744f25dc13baa027ac5a5a984126443e4af856c5c4a85"
+      },
+      "text": "建立本轮任务，把你的目标和当前指向的位置交给同一工程会话。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/Session.java",
+        "first": 234,
+        "last": 255,
+        "digest": "bce6bb2223fde39f5ae70c03bd915f154b52c8a11e56f3d609bb837d97526d4c"
+      },
+      "text": "结对时按会话绑定选择工程工具或兼容入口。只读提问仍遵守本轮范围。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/ProjectBridge.java",
+        "first": 269,
+        "last": 284,
+        "digest": "234b7c9d6f31284ad4f41e10a303e32e2921c932aaab09ab8b3175f90aaf40a5"
+      },
+      "text": "把图里的功能、连线和代码位置提供给 Codex，保留推测标记。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/ProjectBridge.java",
+        "first": 349,
+        "last": 356,
+        "digest": "3af77ee9f24df0ac091cbd25ccc1673755cc0fce96e7a8fcbb51199d449a5c01"
+      },
+      "text": "写完问题之后你可能改了代码。版本不一致时必须重新读取。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/ProjectFiles.java",
+        "first": 33,
+        "last": 41,
+        "digest": "e7ddbf464a5faa5acad56088213e066cc6d480dedfda734136d59c6368037fb1"
+      },
+      "text": "先检查相对路径，排除敏感文件、忽略目录和不支持的文件类型。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/ProjectBridge.java",
+        "first": 218,
+        "last": 268,
+        "digest": "2caa3d6bf0340ed1e35069999b023070ee20635af9e6f660de86a41931d59924"
+      },
+      "text": "按文件名或原文搜索，优先读取未保存的文档。达到单页上限时返回下次续查的位置。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/ProjectBridge.java",
+        "first": 193,
+        "last": 209,
+        "digest": "a7c7e276642edda8852791c614b53e5e3e90197c3c233ce50e365c7c21ac9ced"
+      },
+      "text": "从工程根目录逐层核对真实路径，拒绝符号链接和越界访问。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/ProjectBridge.java",
+        "first": 321,
+        "last": 342,
+        "digest": "ef980dae50bbff8810b12a59fb8d222b4e9784ae799f5534acb101bfb3b8842b"
+      },
+      "text": "读取指定行，记下文档版本和范围，供后续修改前核对。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/ProjectBridge.java",
+        "first": 285,
+        "last": 314,
+        "digest": "e3c0081964e74d4bcaaa9720950bd760c3c5cf73fb0d85387ad5645643cc33f8"
+      },
+      "text": "已经叫停时，晚到的请求也必须停下，不能再改你的文件。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/ProjectBridge.java",
+        "first": 486,
+        "last": 529,
+        "digest": "001cce9053137eb3e24cbc3eed67b1488ae68e8095bd73d26caad6bd5c31a40a"
+      },
+      "text": "写到一半叫停，当前这段会尝试恢复。写完整的部分才留下说明，仍要核验结果。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/ProjectBridge.java",
+        "first": 410,
+        "last": 427,
+        "digest": "5b360f5cfffcdc0ef0d392b024d08b73580853124545d3e585df8532458b7fe5"
+      },
+      "text": "用 IDE 的解析结果指出语法问题。功能是否正确还要跑测试。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/Session.java",
+        "first": 521,
+        "last": 536,
+        "digest": "8838145c9016cddc44b1b6f2d53920237d7fc78cde2faaa525b0b26e4b9547af"
+      },
+      "text": "你中途发来的补充会带上当前任务编号，避免送到下一轮。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/NoteLayer.java",
+        "first": 575,
+        "last": 578,
+        "digest": "e7e975840124b80b2692072253cbc9e6449ed0e962855faa1119c4bb69e66cd8"
+      },
+      "text": "取你选中的整行作为定位依据，说明可以单独编辑。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/GuideDesk.java",
+        "first": 177,
+        "last": 185,
+        "digest": "89693ba841a4bc2e9cb0c89a95440ba2d3616d8cc96ff45782d74d73044e24b5"
+      },
+      "text": "草稿出来以后仍能修改。代码若已变化，先重新选择，以免把旧说明写到新位置。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/GuideDraft.java",
+        "first": 29,
+        "last": 48,
+        "digest": "911f7ce83ad141bf24250f2f8296aafd2912db0371d0bedd3dbc0a74fc915a15"
+      },
+      "text": "说明引用到选区外的行，或只指向空白行，就不能直接保存。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/GuideDraft.java",
+        "first": 70,
+        "last": 82,
+        "digest": "84763fe57f28cb489c7e4a854c5f2751e716595ff3afe23ddf781777ba057074"
+      },
+      "text": "旧位置仍然有效、选区不唯一或已有说明时，保留原文。只有确认位置无冲突，才把说明移过来。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/GuidePolicy.java",
+        "first": 29,
+        "last": 46,
+        "digest": "e2b121e56d2bb6d1525cefa11b6672cf79806c1b3893d04bf933ca5338e8e741"
+      },
+      "text": "保存前先看这句话有没有具体信息。能筛出函数清单和套话，数字和边界仍要回到代码里核实。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/ProjectNotes.java",
+        "first": 277,
+        "last": 283,
+        "digest": "85b52fa78784818757d2b99c1851d34bbd3d6980f6bf5121cb6316c1e469d9a7"
+      },
+      "text": "收到机器说明后再核对一次原文。若你在等待期间改过说明，保留你的版本。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/ProjectNotes.java",
+        "first": 285,
+        "last": 296,
+        "digest": "76c1e5c0e6ef086e65549cb634cc53803191592baab9ff7eddd412acb8a3d1d3"
+      },
+      "text": "如果别人刚改过说明文件，这次保存会停下来，免得盖掉对方的文字。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "只找到一处 → 说明跟着移动",
+        "path": "src/ProjectNotes.java",
+        "first": 348,
+        "last": 359,
+        "digest": "6057e2b2a2b060da33b47440aaed72f74c3e8a7dd6df96bde55993cee6e3d246"
+      },
+      "text": "复制一份相同代码后，旧行号也不再可靠。要重新关联，可以多选一行能区分两处的内容。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/Workbench.java",
+        "first": 466,
+        "last": 482,
+        "digest": "37ebb8c6bcf3268fa29f4c74c208c9d73509c6795edfd50235182a18b9b5dca6"
+      },
+      "text": "你选好本地运行配置后，才能把这一次运行权限交给当前任务。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/Verification.java",
+        "first": 44,
+        "last": 48,
+        "digest": "fb3a5032be5e6d499d23c310c6e227d11a89124566a08bcb218a4f22d489ff47"
+      },
+      "text": "核对 IDE 顶栏的选择。切换配置后需要重新授权。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/Verification.java",
+        "first": 90,
+        "last": 129,
+        "digest": "aafca9b14a887c633fa0b266cb841078bfc02200e20d71c402fb835d48eabb39"
+      },
+      "text": "把实际退出码和末尾输出送回当前轮，供 Codex 判断下一步。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/Verification.java",
+        "first": 177,
+        "last": 189,
+        "digest": "9cc3238b30ebd4eb0b285b5b40779bfa1ee769b526b4be75d5083bd6382f8d32"
+      },
+      "text": "只接收本次启动的进程事件，避免把另一项测试的结果算进来。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/IdeTool.java",
+        "first": 128,
+        "last": 131,
+        "digest": "d91d637b584faa06d1b409f3b026337d0d57aee3c56e0dea8690a51410727b90",
+        "label": ""
+      },
+      "text": "只识别独立的叫停短语，避免变量名和普通问句触发取消",
+      "logic": [
+        "去掉首尾空白，匹配句首指令",
+        "识别中文语气词和英文短语",
+        "├─ 指令结束或接标点 → 叫停",
+        "└─ 普通问题或标识符 → 继续"
+      ]
+    },
+    {
+      "anchor": {
+        "path": "tests/PairTest.java",
+        "first": 204,
+        "last": 211,
+        "digest": "f2062192fa927504de4076cc94664e1d63af5e171d9e62ef0a4e9fbb6a733d0c",
+        "label": ""
+      },
+      "text": "覆盖口语叫停、英文大小写及不应中断的提问和代码",
+      "logic": [
+        "去掉首尾空白，匹配句首指令",
+        "识别中文语气词和英文短语",
+        "├─ 指令结束或接标点 → 叫停",
+        "└─ 普通问题或标识符 → 继续"
+      ]
+    },
+    {
+      "anchor": {
+        "path": "example-luma/app.py",
+        "first": 6,
+        "last": 9,
+        "digest": "35b7f34003a8fb60ea79cfe21ebf98452e03c21fa1bfd94ab53b92e0568c95c5"
+      },
+      "text": "相册只表达是否需要新图，缓存策略交给加载器。",
+      "logic": [
+        "接收图片地址和刷新要求",
+        "加载成功后显示图片"
+      ]
+    },
+    {
+      "anchor": {
+        "path": "example-luma/images/loader.py",
+        "first": 10,
+        "last": 19,
+        "digest": "cc9a8983a34afbc0833a1f3457c51435c6fda2505ce48254408e7fb88e89d048"
+      },
+      "text": "再打开同一张图，还要重新下载吗？",
+      "logic": [
+        "平时先看本地有没有这张图",
+        "├─ 有 → 直接用，不用联网",
+        "└─ 没有，或你点了刷新 → 重新下载",
+        "│  ├─ 成功 → 存好新图，再交给相册",
+        "│  └─ 失败 → 告诉相册出错了，旧图还在"
+      ]
+    },
+    {
+      "anchor": {
+        "path": "example-luma/images/loader.py",
+        "first": 12,
+        "last": 15,
+        "digest": "e965f31ac8633f5eb1a21ffdbe84ddb748a8a72f8f1dfc9ba2f8df44d75e3485",
+        "label": "平时先看本地有没有这张图"
+      },
+      "text": "点了刷新就跳过本地副本。平时只有读到 None，才说明本地没有这张图。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "example-luma/images/loader.py",
+        "first": 17,
+        "last": 19,
+        "digest": "2adb802370cf211f4dc95a2046bbc05027627f09e4fb10bf11f2bdf605b5c54b",
+        "label": "没有，或你点了刷新 → 重新下载"
+      },
+      "text": "下载成功才会覆盖旧图，所以中途断网也不会丢掉上次存的那张。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "example-luma/storage.py",
+        "first": 5,
+        "last": 19,
+        "digest": "cd466c8066efd7a7b4685bdd18e06d6786d1e45a7e9fbadda0a919d755d0e449"
+      },
+      "text": "把文件路径和读写规则放在一起，其他模块也能用。",
+      "logic": [
+        "按地址生成文件名",
+        "读取本地文件或保存内容"
+      ]
+    },
+    {
+      "anchor": {
+        "path": "example-luma/storage.py",
+        "first": 9,
+        "last": 11,
+        "digest": "9d82775b26281e035b0ba3284e3b676dc2e0195c43e585a48e85aa72829d0859"
+      },
+      "text": "把地址转换成固定长度的文件名，避免路径里的斜杠影响目录结构。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "example-luma/storage.py",
+        "first": 13,
+        "last": 15,
+        "digest": "a48e0eb3b8f495670f5b9af89175acbd9fb0b07365894740ee787de6f6d31967"
+      },
+      "text": "文件不存在时返回 None，由加载器决定要不要下载。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "example-luma/storage.py",
+        "first": 17,
+        "last": 19,
+        "digest": "98ca4b7fb67b4f46ca5193024f9acb54ba2f70a423726f4d2fc1c605308bd520"
+      },
+      "text": "只在需要保存时创建目录。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "example-luma/images/network.py",
+        "first": 6,
+        "last": 9,
+        "digest": "ee39c17595c526e7e6608c25ee4322aca5e963b3e61979ea33ba59970cd4750a"
+      },
+      "text": "给请求设置超时，避免无限等待。",
+      "logic": [
+        "请求远端资源",
+        "读取图片字节"
+      ]
+    },
+    {
+      "anchor": {
+        "path": "example-luma/test_loader.py",
+        "first": 12,
+        "last": 20,
+        "digest": "702b66e5a1aafda9510596932dee40a9506eec4ed348f6bac6af52a7417a1102"
+      },
+      "text": "连续看两次同一张图片，应该只下载一次。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "example-luma/test_loader.py",
+        "first": 32,
+        "last": 43,
+        "digest": "63ac1cad17b3c4835f356735f868ea7d147caf322ef49f77b50697d038cf5ec0"
+      },
+      "text": "刷新成功后，再次查看同一地址应该直接得到新图。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "example-luma/test_loader.py",
+        "first": 45,
+        "last": 59,
+        "digest": "0646ef3c0371066400cc09f0e645916d5302fb84367565e2b2546ff90981188b"
+      },
+      "text": "下载失败要报告错误，下一次普通读取仍然能找到旧图。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/Atlas.java",
+        "first": 170,
+        "last": 171,
+        "digest": "5faee3d1378cd280d89978633961472a59dd108f665d9749e7cf9bc62ad3b6be",
+        "label": ""
+      },
+      "text": "地图变化后先刷新画布和详情，再把当前快照交给后台保存。若磁盘内容已变化，状态栏会提示未保存。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/AtlasData.java",
+        "first": 61,
+        "last": 62,
+        "digest": "fd1b4e3fa30c97aecd7a96aefb6e56c370f0a2be8e5969b70c37d19f653d7af7",
+        "label": ""
+      },
+      "text": "给已有功能补充源码，或把新功能标为推测。重复关联不会再添加，原有标题、说明和位置保持不变。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/AtlasData.java",
+        "first": 196,
+        "last": 197,
+        "digest": "eefad4146b4cafe4473037b7bcfd9962afad3f0e5a9a97a17a475b4baeb54673",
+        "label": ""
+      },
+      "text": "优先读取工程地图。没有共享文件时尝试恢复本机草稿，两者都没有才根据源码推测结构。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/AtlasData.java",
+        "first": 210,
+        "last": 211,
+        "digest": "54ae2af386e33bdd79366727262ec6f7025e1b4bf7d6ec98a4e1808584d54fde",
+        "label": ""
+      },
+      "text": "写入前比较磁盘内容和上次加载的版本，避免覆盖其他窗口刚保存的地图。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/AtlasEditorProvider.java",
+        "first": 19,
+        "last": 19,
+        "digest": "c6ac5ea0e25880ed93a9084d93f59f46ea0864e409fa1b6942d3836b540c58ac",
+        "label": ""
+      },
+      "text": "把工程地图作为编辑器标签页打开。大画布和侧栏小图使用同一份地图数据。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/EditorEvents.java",
+        "first": 13,
+        "last": 14,
+        "digest": "1d49b81e1dc752418734166daa5febd61018b4070149ffd7fd5c9faafa712920",
+        "label": ""
+      },
+      "text": "文件切换时可能同时收到多个界面请求。先按到达顺序排队，逐个执行，避免后来的操作抢先改变编辑器。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/FeatureDeck.java",
+        "first": 77,
+        "last": 78,
+        "digest": "2395a8669d984304085db383ccbe63b51d1f5206b97ddeaf804f654f9dbef263",
+        "label": ""
+      },
+      "text": "每个关联位置显示为一张卡片。卡片标出当前进度，并根据位置是否可用决定能否勾选。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/FeatureFlow.java",
+        "first": 176,
+        "last": 177,
+        "digest": "7a15d9fbe851bbcd1cd157e4e3ae26a9408c35b9f85c13c7e034553c0e5759c3",
+        "label": ""
+      },
+      "text": "多段修改会让后面的行号移动。任务结束前重新计算每段代码的位置，冲突片段留给用户检查。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/FeatureScope.java",
+        "first": 48,
+        "last": 49,
+        "digest": "db502ce2799c2cab74c1603b5fccac87a14e1410306ea1da9607beda80c05c29",
+        "label": ""
+      },
+      "text": "发送前检查关联文件是否仍在工程内且允许读取。路径不合规则停止准备这段源码。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/FeatureTask.java",
+        "first": 77,
+        "last": 78,
+        "digest": "ef94b6b3f9796d4f86340464c485d5bd84a65a7178614c0b0fb1390a1b232959",
+        "label": ""
+      },
+      "text": "按输出中的分段标记识别当前目标，即使标记被拆在多次回复中，也要先拼完整再交给写入流程。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/FileReview.java",
+        "first": 148,
+        "last": 149,
+        "digest": "542c74142cda80174d73eb798aa73857b802c051f1b4fdf9f6335ca5ad920b3e",
+        "label": ""
+      },
+      "text": "打开文件选择器时，根据问题查找候选文件。重选时沿用之前的选择，方便增减本轮范围。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/IdeTool.java",
+        "first": 87,
+        "last": 88,
+        "digest": "4c88d7680923719e9fa9f163fca7ba80a870357034aacfe2a78bbc929d2e6321",
+        "label": ""
+      },
+      "text": "将直接调用和旧会话发来的读取请求转换为相同的操作参数，后续统一执行路径和权限检查。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/IdeTool.java",
+        "first": 151,
+        "last": 152,
+        "digest": "ec1c793f4dea783e1f8a11449bf5be7a6c947d5a1ed12feb69717d6bd1b3106c",
+        "label": ""
+      },
+      "text": "旧会话通过虚拟资源请求文件列表、搜索或语法检查。这里先解析操作，真正的读写由工程桥接层执行。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/Ink.java",
+        "first": 64,
+        "last": 65,
+        "digest": "888eb9130d0112049a6d188a1c140543430be02d5cfd1de11207816d760efcec",
+        "label": ""
+      },
+      "text": "常驻说明与临时说明共用排版。先按字体宽度拆行，再用同一组行计算高度和绘制，防止文字被下方代码遮住。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/Ink.java",
+        "first": 145,
+        "last": 146,
+        "digest": "07f18091f3135238c57182f685c513b6af3a94bb549339e46810599b32b7adef",
+        "label": ""
+      },
+      "text": "根据图标名称和界面缩放比例绘制按钮符号，颜色由使用图标的控件传入。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/LiveEdit.java",
+        "first": 67,
+        "last": 68,
+        "digest": "e52060e81ad9d1cfa2b7ccc651b0ae01c87505d8974c868850b504b9377251a8",
+        "label": ""
+      },
+      "text": "用户在目标之前编辑时，写入位置随之移动。目标之后的改动不影响写入，重叠时交给冲突处理。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/LiveEdit.java",
+        "first": 121,
+        "last": 122,
+        "digest": "993ae97824a319f2e6c790e11e7c2dae06868e16ae0795db12f6dbaa189a43b9",
+        "label": ""
+      },
+      "text": "落笔前确认文档和目标文本仍与预期一致，防止流式输出覆盖刚刚手动修改的代码。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/MapWindow.java",
+        "first": 24,
+        "last": 25,
+        "digest": "62983f50f0fa345b3afc7feb0529430098b3e612aa38aab52ebd5321e8ed9487",
+        "label": ""
+      },
+      "text": "IDE 创建工具窗口时在这里装入工程面板，后续提问、结对和地图操作都从这个面板进入。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/MapWindow.java",
+        "first": 61,
+        "last": 62,
+        "digest": "04f839f6bda3f6ea67578b8ec05c9e64c1ff1cfb0a9ec51882acc3d5c1216fb3",
+        "label": ""
+      },
+      "text": "把编辑器选区交给浮现层，让你为这段代码添加说明，原文保持不变。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/NodeDetails.java",
+        "first": 65,
+        "last": 66,
+        "digest": "3624336bbf74bfed83e80643e33a7ea711201de5552f5ac86028aa91fcc1ba2d",
+        "label": ""
+      },
+      "text": "选中节点后更新标题、状态、说明和源码列表。内容未变时保留当前位置，取消选择时收起详情。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/NodeDetails.java",
+        "first": 80,
+        "last": 81,
+        "digest": "cc160726b6b4a4a649efe20824c3ab0b98032b522d4a6b9c0945bc29f6ad5d22",
+        "label": ""
+      },
+      "text": "把源码位置做成可点击的卡片，显示文件名和行号。点击后交给 IDE 打开原文件。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/NoteLayer.java",
+        "first": 405,
+        "last": 405,
+        "digest": "25ae4086436d5ba5edf134f3b5128e95f37fab8969705480a12f29f2cac0a4a2",
+        "label": ""
+      },
+      "text": "编辑器负责找位置。没有人写过用途的地方，保留代码原貌。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/NoteLayer.java",
+        "first": 505,
+        "last": 505,
+        "digest": "bec4766fd981acd8d168fbff3f13b33296711c43c8aa09dd93edae91c1e457cf",
+        "label": ""
+      },
+      "text": "你看到的是这段代码要保证的行为。点带行号的那一步，就能核对实际处理。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/NoteLayer.java",
+        "first": 528,
+        "last": 528,
+        "digest": "48ac09c9c7837aa4471ee2f5d0a2e50f7e90b197664d9b46f6cdf13db6fa54a4",
+        "label": ""
+      },
+      "text": "点击步骤时展开目标位置。你亲手收起的说明会保持折叠。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/NoteLayer.java",
+        "first": 416,
+        "last": 417,
+        "digest": "9aa4e188bf83053d1dadc73d8c59a58e2128c051c2119dcc46522c7747f6d514",
+        "label": ""
+      },
+      "text": "离开文件时只撤下浮现层，源码里的文字留在原处。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/NoteLayer.java",
+        "first": 631,
+        "last": 632,
+        "digest": "b485bf25f2c749d9c1e13eb90448574c2d76dc352bdac4f35325bdd6f62430ad",
+        "label": ""
+      },
+      "text": "普通说明按宽度换行，模块逻辑可展开查看步骤。分支向右缩进，便于辨认条件和处理顺序。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/Presence.java",
+        "first": 430,
+        "last": 431,
+        "digest": "f452726ea0c317de780df93edc8cbf2d46ba79d2523ff249ee647996c1ccd3b2",
+        "label": ""
+      },
+      "text": "临时说明使用与常驻说明相同的排版，单独绘制后直接返回，避免叠上计划栏的背景。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/Presence.java",
+        "first": 450,
+        "last": 451,
+        "digest": "225bfba46deb4f338a9248750cb57c706b565f6312075cc050dd5330c3032842",
+        "label": ""
+      },
+      "text": "AI 光标旁显示当前状态和暂停标记。写入时圆点明暗变化，点击标记可以请求叫停任务。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/Presence.java",
+        "first": 464,
+        "last": 465,
+        "digest": "f544bb693617f875ba7f1ab518fccee88d8e921602c66111ceb0a6b8914bf6d7",
+        "label": ""
+      },
+      "text": "侧栏挤窄编辑区时，优先让你看清这一轮打算做什么。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/Presence.java",
+        "first": 474,
+        "last": 475,
+        "digest": "9a2260b58e5037afe2e6d909a89b325579708d0a122f2d73847007067a1c5d44",
+        "label": ""
+      },
+      "text": "逐行绘制执行步骤。分支按层级缩进，鼠标悬停时突出当前行，点击即可围绕这一步讨论。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/Presence.java",
+        "first": 663,
+        "last": 664,
+        "digest": "1a7c334f5f3aaaa7fa1672430bc04ca871d03359d97d15f556445a92cb5c271b",
+        "label": ""
+      },
+      "text": "写入完成后启动视觉回放。同一编辑器只保留最近一次改动，回放不会再次修改文档。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/Presence.java",
+        "first": 721,
+        "last": 722,
+        "digest": "0ef2690a7ecf4ea92b3abb3660c8fe59797d74095ef6fb26df4fcef1249196c3",
+        "label": ""
+      },
+      "text": "点击控制条可暂停、继续、变速、重播或关闭。暂停只冻结画面，AI 仍可继续工作。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/Presence.java",
+        "first": 736,
+        "last": 737,
+        "digest": "60e0680fe9ebf94072646cb71675ef0829d00a25818beb9406d5fd908884afc1",
+        "label": ""
+      },
+      "text": "按实际经过的时间推进高亮。短段逐行显示，长段最多分成 48 组。切走时暂停，源码变化时结束旧回放。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/Presence.java",
+        "first": 772,
+        "last": 773,
+        "digest": "00a0a1bd6b953c1c86834e8476d05a830d7bbb02e7626a992de14832b2c4c44e",
+        "label": ""
+      },
+      "text": "控制条按编辑器行高计算高度，把播放操作、修改行号和进度条放在同一区域。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/ProjectBridge.java",
+        "first": 357,
+        "last": 358,
+        "digest": "bffbcb8b7b94af8478e845c3b56c674822dce95ead87f4eddca8170c6ac6c68d",
+        "label": ""
+      },
+      "text": "只要目标完整落在本轮同一版本的一次读取范围内，就可以复用该记录。两段之间没读过的代码不能一起修改。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/ProjectBridge.java",
+        "first": 368,
+        "last": 369,
+        "digest": "0561f2df53e153c4b14c8666914e615cf7e079bcf12ffcb5d101bb846471b8cf",
+        "label": ""
+      },
+      "text": "将已核对的源码范围关联到地图。已有节点只补充关联，新节点标为推测，保存结果由地图状态栏反馈。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/ProjectFiles.java",
+        "first": 43,
+        "last": 44,
+        "digest": "2b1eca6c0575dc6d6440731b2254064b5a3618de59bee1f8aaa0a6014fbe5ccc",
+        "label": ""
+      },
+      "text": "根据文件名、问题和已打开的文件计算候选顺序，让更相关的文件优先出现在选择器中。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/ProjectFiles.java",
+        "first": 101,
+        "last": 102,
+        "digest": "2346d144a3ef3b076492ab057f5ddc58eae2f93578212c90cc9855ce15814e45",
+        "label": ""
+      },
+      "text": "真正读取前重新核对文件身份和路径，避免扫描后被替换的文件沿用之前的检查结果。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/NoteConversion.java",
+        "first": 135,
+        "last": 135,
+        "digest": "acb33c44b6f2248000c15a49b817ef9c0f6a6b946d3867c92460976b14da6734",
+        "label": ""
+      },
+      "text": "网址里的双斜杠看起来像注释。只有 IDE 确认这里真是注释，我们才移动它。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/NoteConversion.java",
+        "first": 432,
+        "last": 432,
+        "digest": "d09c64c779512e329ac47fe920c3ed61e662eb846e5e615ba28d5ed48429ae01",
+        "label": ""
+      },
+      "text": "按一次撤销，源码和说明会一起回到转换前的状态。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/ProjectNotes.java",
+        "first": 34,
+        "last": 34,
+        "digest": "8fb8eda8899e8c01b5253114f23f10f199600f1f6235f24b41786ec36c0f7f8f",
+        "label": ""
+      },
+      "text": "说明里只留作者写下的步骤。改了方法名，也不应该凭空多出一条操作。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/ProjectNotes.java",
+        "first": 100,
+        "last": 101,
+        "digest": "46e1cc8b8ee571d9f2c62d5376af13241076d060711dbc51ded19d7f78c86ea0",
+        "label": ""
+      },
+      "text": "同一行有几条说明时，只展开一份步骤，其他文字仍然可以单独编辑。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/ProjectNotes.java",
+        "first": 137,
+        "last": 138,
+        "digest": "b5f231ae0335d745842888cb28897429682f6a48a9733373e5a665409f334181",
+        "label": ""
+      },
+      "text": "两个步骤都叫「保存」时，点它可以追问。只有一个匹配位置才会直接跳过去。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/ProjectNotes.java",
+        "first": 186,
+        "last": 187,
+        "digest": "ed614a0290c70da54e519e0cb478f66ace34bfd18de9001d03075f3ecbc56c0d",
+        "label": ""
+      },
+      "text": "缺少说明时，可以先问改动会影响谁。只有你按发送，问题才会交给 Codex。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/ProjectNotes.java",
+        "first": 259,
+        "last": 260,
+        "digest": "3d56e8c2cbdec7c414a59ab3692a8f8cdf23c47be18fa0156a512822289d3dd0",
+        "label": ""
+      },
+      "text": "每次打开工程，都会从 .habitat/project.hab 找回上次写的说明。文件读不懂时会保留原件。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/Session.java",
+        "first": 307,
+        "last": 308,
+        "digest": "0435330ada9c631adc6a1f31f8c1430ea9a2ecaa0da75838ba5af4d4d4ccd347",
+        "label": ""
+      },
+      "text": "收到工具请求后先区分当前任务模式。工程操作交给结对接口，普通提问按本轮快照处理。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/SourceIndex.java",
+        "first": 87,
+        "last": 88,
+        "digest": "aec2ec8a3a2e1d99956f0f8c2c6a92dd34759834092ccd037afc7c4543b7fade",
+        "label": ""
+      },
+      "text": "反查功能时优先使用已核实的代码范围。找不到具体片段时，才返回整个文件关联的功能。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/TaskMemory.java",
+        "first": 115,
+        "last": 116,
+        "digest": "3f5e294c69a420e246b0ec646a55cdef41a9ec0f205d04cf4f25f2710cdc53e2",
+        "label": ""
+      },
+      "text": "从最近的写入记录找回某个功能更新后的源码位置，避免沿用修改前的行号。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/ThreadBar.java",
+        "first": 86,
+        "last": 87,
+        "digest": "c6e20d56c249978a1ef6701a4402936f0a9bb2f08d54ae1cf66d6481e10f3402",
+        "label": ""
+      },
+      "text": "复制完整会话标识，方便核对当前工程绑定的对话。复制本身不会启动新的会话。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "src/Verification.java",
+        "first": 89,
+        "last": 89,
+        "digest": "810830d5fca366600171b918b606c4bee39ceb80ececb570caf2ff8a8f370f58",
+        "label": ""
+      },
+      "text": "只有测试正常退出、结果未过期且此后没有新改动，才把本轮标为验证通过。",
+      "logic": []
+    }
+  ]
+}

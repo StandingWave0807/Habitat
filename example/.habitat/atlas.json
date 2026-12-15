@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "nodes": [
+    {
+      "id": "checkout",
+      "title": "整单优惠",
+      "description": "在计价函数里决定金额，入口只负责显示。",
+      "x": 0,
+      "y": 0,
+      "state": 3,
+      "note": false,
+      "anchors": [
+        {
+          "path": "main.py",
+          "label": "入口显示",
+          "first": 2,
+          "last": 2,
+          "digest": "c55a8bebcbee8a3bc44af1a24f69bd504fde3731d70acae5ab316338a9b6ff00"
+        },
+        {
+          "path": "price.py",
+          "label": "价格规则",
+          "first": 2,
+          "last": 2,
+          "digest": "458d0d33fbbe38183282b228f672dd60656978b72dc8656376879dc781d6ec77"
+        }
+      ]
+    }
+  ],
+  "edges": []
+}

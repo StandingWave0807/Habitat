@@ -1,0 +1,47 @@
+<idea-plugin>
+ <id>local.habitat.map</id><name>Habitat</name><version>2.0.0</version>
+ <vendor>Habitat</vendor>
+ <description>Pair with Codex through native JetBrains tools, persistent code notes and a shared project graph.</description>
+ <idea-version since-build="262" until-build="262.*"/>
+ <depends>com.intellij.modules.platform</depends>
+ <depends>com.intellij.modules.lang</depends>
+ <extensions defaultExtensionNs="com.intellij">
+  <toolWindow id="Habitat" anchor="right" factoryClass="habitat.MapWindow"/>
+  <fileEditorProvider implementation="habitat.AtlasEditorProvider"/>
+  <projectService serviceImplementation="habitat.NoteLayer"/>
+ </extensions>
+ <projectListeners>
+  <listener class="habitat.NoteLayer$Files" topic="com.intellij.openapi.fileEditor.FileEditorManagerListener"/>
+ </projectListeners>
+ <actions>
+  <action id="Habitat.AskHere" class="habitat.MapWindow$AskHere" text="在 Habitat 中问 Codex" description="将选区带到输入框，确认发送后再提问">
+   <add-to-group group-id="EditorPopupMenu" anchor="last"/>
+  </action>
+  <action id="Habitat.DraftGuide" class="habitat.GuideDesk$Draft" text="请 Codex 写说明…" description="按选区生成带行号依据的草稿，确认后保存">
+   <add-to-group group-id="EditorPopupMenu" anchor="after" relative-to-action="Habitat.AskHere"/>
+  </action>
+  <action id="Habitat.RecoverGuide" class="habitat.GuideDesk$Recover" text="找回本文件的说明…" description="在本机将失去关联的旧说明移到选区">
+   <add-to-group group-id="EditorPopupMenu" anchor="after" relative-to-action="Habitat.DraftGuide"/>
+  </action>
+  <action id="Habitat.FindOnMap" class="habitat.MapWindow$FindOnMap" text="在 Habitat 地图中定位" description="从光标或选区查找对应的功能">
+   <add-to-group group-id="EditorPopupMenu" anchor="after" relative-to-action="Habitat.AskHere"/>
+  </action>
+  <action id="Habitat.PinNote" class="habitat.MapWindow$PinNote" text="添加或编辑说明…" description="在代码上方显示，保存到 .habitat/project.hab">
+   <add-to-group group-id="EditorPopupMenu" anchor="after" relative-to-action="Habitat.FindOnMap"/>
+  </action>
+  <action id="Habitat.ImportNote" class="habitat.NoteConversion$Import" text="移到浮现层" description="把这条源码注释移到代码上方，保存到 .hab 文件">
+   <add-to-group group-id="EditorPopupMenu" anchor="after" relative-to-action="Habitat.PinNote"/>
+  </action>
+  <action id="Habitat.ExportNote" class="habitat.NoteConversion$Export" text="嵌入源码" description="把浮现说明写入当前文件，成为普通注释">
+   <add-to-group group-id="EditorPopupMenu" anchor="after" relative-to-action="Habitat.ImportNote"/>
+  </action>
+  <action id="Habitat.ExtendNote" class="habitat.NoteConversion$Extend" text="扩展说明到选区" description="把选中的代码行纳入已有说明">
+   <add-to-group group-id="EditorPopupMenu" anchor="after" relative-to-action="Habitat.ExportNote"/>
+  </action>
+ </actions>
+</idea-plugin>
+
+
+
+
+

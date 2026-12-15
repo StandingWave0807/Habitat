@@ -1,0 +1,7 @@
+0ms PyCharm isolated project
+3632ms no editor, no sharing; 4 candidates incl. example and test; no preselection or turn
+3860ms deletion review dismissed, no changes, no turn
+4006ms only checked files supplied to Codex
+23359ms real inspect_code read both closed files, source followed; files unchanged
+23574ms review reopened without deletion selection; draft intact
+23574ms PASS

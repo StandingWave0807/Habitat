@@ -1,0 +1,6 @@
+Isolated test project opened. In-memory transport only.
+Tool window mounted
+Editor widened from 334 to 791. All guide widths matched.
+Luma opened from disk. Four graph nodes, twelve notes. Native editor displayed four storage notes, three loader notes and both flow diagrams. Fold, unfold and draft from the last branch verified. No thread or turn.
+PASS
+Class files identical to final JAR. Atlas and notes unchanged. All four offline cache tests passed.

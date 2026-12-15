@@ -1,0 +1,4 @@
+In-memory protocol. Two controlled regressions in an isolated project.
+Two real test failures (exit 1), followed by two successful checks (exit 0).
+Configuration substitution and ungranted verification rejected. Explicit stop terminated a running verification.
+Shipping classes matched. Clean IDE shutdown.

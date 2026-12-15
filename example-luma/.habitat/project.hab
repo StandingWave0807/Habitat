@@ -1,0 +1,143 @@
+{
+  "format": "habitat.notes",
+  "version": 1,
+  "notes": [
+    {
+      "anchor": {
+        "path": "app.py",
+        "first": 6,
+        "last": 9,
+        "digest": "35b7f34003a8fb60ea79cfe21ebf98452e03c21fa1bfd94ab53b92e0568c95c5"
+      },
+      "text": "相册只表达是否需要新图，缓存策略交给加载器。",
+      "logic": [
+        "接收图片地址和刷新要求",
+        "加载成功后显示图片"
+      ]
+    },
+    {
+      "anchor": {
+        "path": "images/loader.py",
+        "first": 10,
+        "last": 19,
+        "digest": "cc9a8983a34afbc0833a1f3457c51435c6fda2505ce48254408e7fb88e89d048"
+      },
+      "text": "再打开同一张图，还要重新下载吗？",
+      "logic": [
+        "平时先看本地有没有这张图",
+        "├─ 有 → 直接用，不用联网",
+        "└─ 没有，或你点了刷新 → 重新下载",
+        "│  ├─ 成功 → 存好新图，再交给相册",
+        "│  └─ 失败 → 告诉相册出错了，旧图还在"
+      ]
+    },
+    {
+      "anchor": {
+        "path": "images/loader.py",
+        "first": 12,
+        "last": 15,
+        "digest": "e965f31ac8633f5eb1a21ffdbe84ddb748a8a72f8f1dfc9ba2f8df44d75e3485",
+        "label": "平时先看本地有没有这张图"
+      },
+      "text": "点了刷新就跳过本地副本。平时只有读到 None，才说明本地没有这张图。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "images/loader.py",
+        "first": 17,
+        "last": 19,
+        "digest": "2adb802370cf211f4dc95a2046bbc05027627f09e4fb10bf11f2bdf605b5c54b",
+        "label": "没有，或你点了刷新 → 重新下载"
+      },
+      "text": "下载成功才会覆盖旧图，所以中途断网也不会丢掉上次存的那张。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "storage.py",
+        "first": 5,
+        "last": 19,
+        "digest": "cd466c8066efd7a7b4685bdd18e06d6786d1e45a7e9fbadda0a919d755d0e449"
+      },
+      "text": "把文件路径和读写规则放在一起，其他模块也能用。",
+      "logic": [
+        "按地址生成文件名",
+        "读取本地文件或保存内容"
+      ]
+    },
+    {
+      "anchor": {
+        "path": "storage.py",
+        "first": 9,
+        "last": 11,
+        "digest": "9d82775b26281e035b0ba3284e3b676dc2e0195c43e585a48e85aa72829d0859"
+      },
+      "text": "把地址转换成固定长度的文件名，避免路径里的斜杠影响目录结构。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "storage.py",
+        "first": 13,
+        "last": 15,
+        "digest": "a48e0eb3b8f495670f5b9af89175acbd9fb0b07365894740ee787de6f6d31967"
+      },
+      "text": "文件不存在时返回 None，由加载器决定要不要下载。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "storage.py",
+        "first": 17,
+        "last": 19,
+        "digest": "98ca4b7fb67b4f46ca5193024f9acb54ba2f70a423726f4d2fc1c605308bd520"
+      },
+      "text": "只在需要保存时创建目录。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "images/network.py",
+        "first": 6,
+        "last": 9,
+        "digest": "ee39c17595c526e7e6608c25ee4322aca5e963b3e61979ea33ba59970cd4750a"
+      },
+      "text": "给请求设置超时，避免无限等待。",
+      "logic": [
+        "请求远端资源",
+        "读取图片字节"
+      ]
+    },
+    {
+      "anchor": {
+        "path": "test_loader.py",
+        "first": 12,
+        "last": 20,
+        "digest": "702b66e5a1aafda9510596932dee40a9506eec4ed348f6bac6af52a7417a1102"
+      },
+      "text": "连续看两次同一张图片，应该只下载一次。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "test_loader.py",
+        "first": 32,
+        "last": 43,
+        "digest": "63ac1cad17b3c4835f356735f868ea7d147caf322ef49f77b50697d038cf5ec0"
+      },
+      "text": "刷新成功后，再次查看同一地址应该直接得到新图。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "path": "test_loader.py",
+        "first": 45,
+        "last": 59,
+        "digest": "0646ef3c0371066400cc09f0e645916d5302fb84367565e2b2546ff90981188b"
+      },
+      "text": "下载失败要报告错误，下一次普通读取仍然能找到旧图。",
+      "logic": []
+    }
+  ]
+}

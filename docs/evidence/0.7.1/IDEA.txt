@@ -1,0 +1,7 @@
+0ms IDEA isolated project
+3685ms no editor, no sharing; 4 candidates incl. example and test; no preselection or turn
+3932ms deletion review dismissed, no changes, no turn
+4077ms only checked files supplied to Codex
+23265ms real inspect_code read both closed files, source followed; files unchanged
+23489ms review reopened without deletion selection; draft intact
+23489ms PASS

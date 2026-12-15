@@ -1,0 +1,11 @@
+Live acceptance on the isolated IntelliJ IDEA host. Product class files matched Habitat 1.0.2.
+One thread, two turns. No retries. Normal IDE shutdown. No chat text, thread ID or account metadata included.
+Phase 1 / Luma: 4 writes over 3 files. Baseline exit 1, repeat checks exit 0 and 0.
+Phase 2 / Habitat: 2 writes over 2 files. Baseline exit 1, repeat check exit 0.
+Extra observation: reading the empty Python initializer was refused. Addressed after this run.
+Source file checksums after applying the reviewed changes:
+622117c973931d8ea4ea952a5f1b7dd2f5c74baa7cc5222e7ea9eeac93408d84  example-luma/app.py
+642eb2ee2560ae455fe9d19620c25cf41b30066cbee40654b4f33fa5a93e23da  example-luma/images/loader.py
+40801e44d290ffd283da9856b916c4bb9f02f6a733c5235d672a999dfb254d60  example-luma/test_loader.py
+5374de7d4f500e5b728217ab1bccd9178d115375e6ac693a3a788db3a0aadc32  src/IdeTool.java
+0f67c62e74b69d72f8ce8cf2bb49b3add3919cbd48098ee5ef31bfc6de485ba8  tests/PairTest.java

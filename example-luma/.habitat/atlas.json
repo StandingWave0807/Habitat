@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "nodes": [
+    {
+      "id": "album",
+      "title": "相册界面",
+      "description": "接收图片地址和可选的刷新要求，把加载结果交给界面。",
+      "x": 170,
+      "y": 0,
+      "state": 3,
+      "note": false,
+      "anchors": [
+        {
+          "path": "app.py",
+          "first": 6,
+          "last": 9,
+          "digest": "35b7f34003a8fb60ea79cfe21ebf98452e03c21fa1bfd94ab53b92e0568c95c5"
+        }
+      ]
+    },
+    {
+      "id": "load",
+      "title": "图片加载",
+      "description": "普通请求优先读取缓存。强制刷新跳过旧图，下载成功才更新，下载失败保留旧图并抛出错误。",
+      "x": 170,
+      "y": 145,
+      "state": 3,
+      "note": false,
+      "anchors": [
+        {
+          "path": "images/loader.py",
+          "first": 10,
+          "last": 19,
+          "digest": "cc9a8983a34afbc0833a1f3457c51435c6fda2505ce48254408e7fb88e89d048"
+        }
+      ]
+    },
+    {
+      "id": "local",
+      "title": "本地缓存",
+      "description": "复用 DiskStore 管理键名与读写，保持不同地址的内容独立。",
+      "x": 0,
+      "y": 290,
+      "state": 3,
+      "note": false,
+      "anchors": [
+        {
+          "path": "storage.py",
+          "first": 5,
+          "last": 19,
+          "digest": "cd466c8066efd7a7b4685bdd18e06d6786d1e45a7e9fbadda0a919d755d0e449"
+        }
+      ]
+    },
+    {
+      "id": "request",
+      "title": "网络请求",
+      "description": "按地址获取原始图片，超时交由调用者处理。",
+      "x": 340,
+      "y": 290,
+      "state": 3,
+      "note": false,
+      "anchors": [
+        {
+          "path": "images/network.py",
+          "first": 6,
+          "last": 9,
+          "digest": "ee39c17595c526e7e6608c25ee4322aca5e963b3e61979ea33ba59970cd4750a"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "album",
+      "to": "load",
+      "inferred": false
+    },
+    {
+      "from": "load",
+      "to": "local",
+      "inferred": false
+    },
+    {
+      "from": "load",
+      "to": "request",
+      "inferred": false
+    }
+  ]
+}

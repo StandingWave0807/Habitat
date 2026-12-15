@@ -1,0 +1,8 @@
+Isolated test project opened. In-memory transport only.
+Tool window mounted
+Editor widened from 334 to 791. All guide widths matched.
+Module to function to code block and two returns preserved the starting selection.
+Confirmed Graph edge opened storage.py at its verified class and returned to loader.py.
+Luma opened from disk. Native editor displayed both diagrams. Fold, unfold and discussion from branch verified. No thread or turn.
+PASS
+Class files identical to final JAR. Atlas and notes unchanged. All four offline cache tests passed.
