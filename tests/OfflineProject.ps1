@@ -31,6 +31,8 @@ if($Reading){
     New-Item -ItemType Directory "$root/sample/src" | Out-Null
     Copy-Item -LiteralPath "build/map/.habitat/atlas.json","build/map/.habitat/project.hab" -Destination "$root/sample/.habitat"
     Copy-Item src/*.java -Exclude Pair.java -Destination "$root/sample/src/"
+    New-Item -ItemType Directory "$root/sample/tests" | Out-Null
+    Copy-Item -LiteralPath tests/AtlasTest.java -Destination "$root/sample/tests/"
 }elseif($Luma){
     New-Item -ItemType Directory "$root/sample/images" | Out-Null
     Copy-Item -LiteralPath "example-luma/.habitat/atlas.json","example-luma/.habitat/project.hab" -Destination "$root/sample/.habitat"

@@ -16,6 +16,7 @@ import static habitat.Ink.*;
 final class Workbench extends JPanel {
     final MapWindow.Panel ui;
     final Conversations chats;
+    final ModelPicker models;
     final ThreadBar threadBar=new ThreadBar(this::openDesktop);
     final Key reconnect;
     final JPanel recovery;
@@ -24,11 +25,24 @@ final class Workbench extends JPanel {
     final FeatureFlow flow;
     final Key reopenFiles,detach;
     final Atlas atlas;
-    final JPanel map,route,top,controls;
+    final ProjectBook library;
+    final Key browse,options,timeline;
+    final JPanel header=clear(new BorderLayout());
+    final JPanel map,route,top,controls,tools,connection;
+    private boolean compactStart;
     final Ink.Frame box;
-    final Key history,send,askMode,writeMode,scope,fold,follow,book,back,undo,copy,pair,steerStop;
+    final Key history,send,access,scope,fold,follow,back,undo,copy,steerStop;
     private JDialog replayWindow;
-    boolean pairing,chatFolded;
+    boolean pairing,chatFolded,askOnly;
+    final Key allow,justAsk;
+    final JPanel consent;
+    final JLabel clarify=label("",12,sub,false);
+    private SendContext proposal;
+    private Intent proposed;
+    private MapWindow.Selection pausedRange;
+    private final java.util.Deque<String> toolLog=new java.util.ArrayDeque<>();
+    private boolean queued;
+
     final Key chatToggle,run;
     Verification.Grant nextRun;
     final JLabel hint=label("",12,sub,false);
@@ -36,13 +50,15 @@ final class Workbench extends JPanel {
     final JTextArea response=area(), user=area();
     final JPanel body;
     final JScrollPane feed;
+    boolean revealLatest;
     final Timer timer;
-    final JPanel welcome,exchange;
+    final JPanel welcome;
+    final Exchange exchange=new Exchange(user,response);
     final JPanel tour=clear(null);
-    boolean compose, collapsed;
+    boolean compose,collapsed,smallMap;
     int routeCount=-1;
     final JLabel topic=label("",12,sub,false);
-    final Key decide,conflict;
+    final Key decide,conflict,delivery;
     final Key trailBtn;
     final JScrollPane reads;
 
@@ -70,73 +86,97 @@ final class Workbench extends JPanel {
         map=clear(new BorderLayout());
         map.add(atlas.mini());
         JPanel mapTitle=row();mapTitle.setBorder(pad(5,8,5,8));
-        fold=new Key("Graph","fold","收起或展开工程地图",28,()->{collapsed=!collapsed;layoutMap();});
-        fold.setFont(font(13,true));
+        fold=new Key("工程图","fold","展开或收起工程图",28,this::toggleMap);
+        fold.heading=true;fold.setFont(font(12,false));
         mapTitle.add(fold);mapTitle.add(Box.createHorizontalGlue());
-        topic.setText(ui.project.getName());mapTitle.add(topic);
-        mapTitle.add(Box.createHorizontalStrut(s(5)));
-        mapTitle.add(key("expand","在编辑器中打开完整画布",atlas::expand));
+        topic.setText(ui.project.getName());topic.setToolTipText(ui.project.getName());
+        topic.setMinimumSize(new Dimension());mapTitle.add(topic);
+        library=new ProjectBook(this);
+        atlas.explore=library::explore;
+        atlas.bookChanged=library::changed;
+        browse=key("stack","工程簿 · 工程设计、开发任务与代码讨论",library::open);
+        mapTitle.add(Box.createHorizontalStrut(s(4)));mapTitle.add(browse);
+        mapTitle.add(key("expand","在编辑器中打开工程图",atlas::expand));
+        options=key("more","更多",this::showOptions);
+        mapTitle.add(options);
         top.add(mapTitle,BorderLayout.NORTH);
         top.add(map);
-        var tools=row();tools.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createMatteBorder(s(1),0,0,0,line),pad(7,15,1,10)));
-        chatToggle=new Key("Chat","fold","折叠或展开本轮对话，保留输入框",27,()->foldChat(!chatFolded));
-        chatToggle.setFont(font(13,true));tools.add(chatToggle);
-        tools.add(Box.createHorizontalGlue());
-        history=key("history","任务历史、修改回看与工具记录",this::historyMenu);
+        var bar=clear(new BorderLayout());
+        bar.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createMatteBorder(s(1),0,0,0,line),pad(4,8,2,8)));
+        chatToggle=new Key("Codex","fold","折叠或展开对话",28,()->foldChat(!chatFolded));
+        chatToggle.heading=true;bar.add(chatToggle);
+        history=new Key("任务",null,"任务历史、变更记录与工具调用",26,this::historyMenu);
         back=key("undo","返回上一个阅读位置",()->{if(ui.presence.goBack()){ui.follow.setSelected(false);sync();}});
-        follow=key("target","跟随 Codex · 再点一次自由浏览",()->{
+        follow=key("target","切换 Codex 跟随模式",()->{
             if(ui.follow.isSelected())ui.follow.doClick(0);
             else {ui.follow.setSelected(true);if(ui.back.isEnabled())ui.back.doClick(0);}
             sync();
         });
-        book=key("book","显示或隐藏浮现说明",()->{ui.readMode.doClick(0);sync();});
-        copy=key("copy","复制本轮回答",()->{
+        copy=key("copy","复制本轮答复",()->{
             Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(response.getText()),null);
             copyMark();
         });
-        for(Key k:new Key[]{back,history,follow,book,copy}){tools.add(k);tools.add(Box.createHorizontalStrut(s(3)));}
-        var header=clear(new BorderLayout());
-        header.add(tools,BorderLayout.NORTH);
         chats=new Conversations(this);
-        header.add(threadBar);header.add(chats.strip,BorderLayout.SOUTH);
+        timeline=key("history","会话、话题与任务历史",this::toggleTimeline);
+        var actions=row();
+        for(Key k:new Key[]{back,follow,copy,timeline})actions.add(k);
+        follow.quiet=timeline.quiet=true;
+        bar.add(actions,BorderLayout.EAST);
+        header.add(bar,BorderLayout.NORTH);
+        models=new ModelPicker(this);
+        connection=clear(new BorderLayout(s(3),0));
+        connection.setBorder(pad(0,0,0,9));connection.add(threadBar);
+        connection.add(history,BorderLayout.EAST);
+        header.add(connection);header.add(chats.strip,BorderLayout.SOUTH);
         top.add(header,BorderLayout.SOUTH);add(top,BorderLayout.NORTH);
 
-        // Selection-aware quick prompts disappear once the first question has been sent.
+        // Only project-specific reading links and unfinished work need room above the draft.
         welcome=clear(null);welcome.setLayout(new BoxLayout(welcome,BoxLayout.Y_AXIS));
         welcome.setBorder(pad(6,3,2,3));
-        JLabel greeting=label(ui.session.id()==null?"想一起做什么？":"接着上次的工程",16,text,true);
-        greeting.setAlignmentX(0);welcome.add(greeting);welcome.add(Box.createVerticalStrut(s(8)));
-        var tip=label("选「结对」说目标，或指着代码提问。",12,sub,false);tip.setAlignmentX(0);welcome.add(tip);
-        welcome.add(Box.createVerticalStrut(s(15)));
+
         tour.setLayout(new BoxLayout(tour,BoxLayout.Y_AXIS));
         tour.setAlignmentX(0);tour.setVisible(false);welcome.add(tour);
         var last=ui.memory.last();
         if(last!=null){
-            var info=label("上次任务  ·  "+last.phase,12,tint,true);info.setAlignmentX(0);welcome.add(info);
+            var info=label("上次任务  ·  "+TaskMemory.phaseLabel(last.phase),12,tint,true);info.setAlignmentX(0);welcome.add(info);
             var title=area();title.setText(last.title);title.setFont(font(13,false));title.setAlignmentX(0);
             title.setSize(s(200),Short.MAX_VALUE);title.setBorder(pad(4,0,5,0));
             title.setMaximumSize(new Dimension(Short.MAX_VALUE,s(103)));welcome.add(title);
-            var here=new Key(last.target==null?"查看任务记录":"回到上次任务","history",last.label(),33,
+            var here=new Key(last.target==null?"查看任务记录":"定位上次任务","history",last.label(),33,
                 ()->{if(last.target==null)historyMenu();else recall(last);});
             here.setAlignmentX(0);welcome.add(here);welcome.add(Box.createVerticalStrut(s(8)));
         }
-        Key beginPair=new Key("从工程目标开始","spark","进入工程结对 · 可读写源码",34,this::pairMode);
-        beginPair.setAlignmentX(0);welcome.add(beginPair);
-        welcome.add(prompt("branch","带我看这段逻辑","从这里开始，按功能带我看清这段逻辑。"));
-        welcome.add(prompt("code","检查边界情况","这里有哪些容易漏掉的边界情况？"));
-        welcome.add(prompt("map","打开工程地图",null));
+        welcomeText();
 
-        exchange=clear(new BorderLayout(0,s(12)));
-        var wrap=clear(new BorderLayout());
-        var bubble=new Round(12,tone(0xEBEFFB,0x303541),null,new BorderLayout());
-        bubble.setBorder(pad(9,12,9,12));bubble.add(user);
-        user.setFont(font(13,false));
-        wrap.add(bubble);wrap.setBorder(pad(2,24,0,0));
-        exchange.add(wrap,BorderLayout.NORTH);
-        exchange.add(response);
-        body=new ThreadColumn();body.setBorder(pad(0,15,10,15));body.add(welcome,BorderLayout.NORTH);
+        body=new ThreadColumn();body.setBorder(pad(5,15,10,15));body.add(welcome,BorderLayout.NORTH);
         feed=scroll(body);add(feed);
+        // Reflow can change the height of every previous reply. Keep the bottom anchored only
+        // while reading there, or on an explicit topic change / new user turn.
+        var view=feed.getViewport();
+        var layout=new ViewportLayout(){
+            boolean pinned=true,layingOut;
+            int width,height,content;
+            void scrolled(){
+                // Swing clamps the old scroll offset while resizing, before rewrapping text.
+                if(!layingOut&&view.getWidth()==width&&view.getHeight()==height&&body.getHeight()==content)
+                    pinned=view.getViewPosition().y+height>=content-s(8);
+            }
+            @Override public void layoutContainer(Container parent){
+                layingOut=true;
+                try{
+                    super.layoutContainer(parent);
+                    width=view.getWidth();height=view.getHeight();content=body.getHeight();
+                    if((pinned||revealLatest)&&exchange.getParent()==body&&height>0){
+                        pinned=true;revealLatest=false;
+                        int bottom=Math.max(0,content-height);
+                        if(view.getViewPosition().y!=bottom)view.setViewPosition(new Point(0,bottom));
+                    }
+                }finally{layingOut=false;}
+            }
+        };
+        view.setLayout(layout);
+        view.addChangeListener(event->layout.scrolled());
         picker=new FileReview(this);
         flow=new FeatureFlow(this);atlas.feature=node->{
             if((pairing||ui.agentActive())&&!picker.visible&&!flow.visible){
@@ -151,55 +191,62 @@ final class Workbench extends JPanel {
         status.add(hint);
         var end=row();
         undo=key("undo","还原上次写入",()->ui.undo.doClick(0));
-        conflict=new Key("冲突","branch","保留现场或采用候选",25,ui::singleChoice);
-        decide=new Key("回答","ask","回到 Codex 的问题",25,ui::reopenDecision);
+        conflict=new Key("冲突","branch","保留当前内容或应用候选修改",25,ui::singleChoice);
+        delivery=new Key("验收","target","查看本轮变更与验收结果",25,()->library.receipt(ui.task));
+        decide=new Key("答复","ask","查看待答复的问题",25,ui::reopenDecision);
         trailBtn=new Key("来源","fold","展开本轮读取位置",25,()->toggleRoutes());
-        reopenFiles=new Key("重选删除项",null,"回看上次删除要求，需重新勾选",25,()->{
+        reopenFiles=new Key("重选文件",null,"重新选择待删除的文件",25,()->{
             if(!ui.question.getText().isBlank()||picker.deletionQuestion.isEmpty()||ui.busy)return;
             ui.question.setText(picker.deletionQuestion);
             picker.showFiles(picker.deletionQuestion);
         });
-        end.add(reopenFiles);end.add(decide);end.add(conflict);end.add(undo);end.add(trailBtn);status.add(end,BorderLayout.EAST);
+        end.add(reopenFiles);end.add(delivery);end.add(decide);end.add(conflict);end.add(undo);end.add(trailBtn);status.add(end,BorderLayout.EAST);
         status.setPreferredSize(new Dimension(s(120),s(36)));
         recovery=clear(new BorderLayout(s(4),0));
         recovery.setBorder(pad(3,4,0,2));
-        var help=label("先在另一端离开此会话",12,sub,false);
-        help.setToolTipText("先在 Codex 桌面端切到别的对话，或关闭占用会话的其他工程窗口。等释放后再接回。");
-        reconnect=new Key("接回会话",null,"仅恢复原连接，保留草稿，不发消息",27,()->deferForResume(null));
+        var help=label("会话已被占用",12,sub,false);
+        help.setToolTipText("请在 Codex 桌面端切换会话，或关闭占用该会话的工程窗口，然后重新连接。");
+        reconnect=new Key("重新连接",null,"恢复原会话，保留草稿且不发送",27,()->deferForResume(null));
         reconnect.on(true);
         recovery.add(help);recovery.add(reconnect,BorderLayout.EAST);recovery.setVisible(false);
         var info=clear(new BorderLayout());
         info.add(recovery,BorderLayout.NORTH);info.add(status);
         activity.add(info,BorderLayout.NORTH);
+        consent=new Round(10,Ink.bubble,null,new BorderLayout(0,s(3)));
+        consent.setBorder(pad(7,7,6,7));consent.setVisible(false);
+        consent.add(clarify,BorderLayout.NORTH);
+        var choicesRow=row();
+        justAsk=new Key("仅讨论",null,"仅发送问题，保留只读权限",26,()->accept(false));
+        allow=new Key("",null,"确认本轮范围并发送",26,()->accept(true));allow.on(true);
+        choicesRow.add(justAsk);choicesRow.add(Box.createHorizontalGlue());choicesRow.add(allow);
+        consent.add(choicesRow);activity.add(consent,BorderLayout.SOUTH);
         route=clear(null);route.setLayout(new BoxLayout(route,BoxLayout.Y_AXIS));
         reads=scroll(route);reads.setVisible(false);activity.add(reads);
         lower.add(activity,BorderLayout.NORTH);
 
         controls=clear(new BorderLayout(0,0));
-        var modes=row();
-        askMode=new Key("提问","ask","提问 · 不修改代码",28,()->{if(pairing||compose)mode(false);});
-        writeMode=new Key("改写","edit","改写选区 · 直接写入源文件",28,()->mode(true));
-        pair=new Key("结对","spark","Codex 可查找、读取、修改与新建工程源码，包含未保存内容",28,this::pairMode);
-        modes.add(pair);modes.add(Box.createHorizontalStrut(s(2)));
-        modes.add(askMode);modes.add(Box.createHorizontalStrut(s(2)));modes.add(writeMode);
-        controls.add(modes,BorderLayout.WEST);
+        access=new Key("只读","fold","本轮权限 · 默认只读",28,this::chooseAccess);
+        access.dropdown=true;access.quiet=true;
+        tools=row();tools.add(access);tools.add(models.button);
+        controls.add(tools,BorderLayout.WEST);
         var aux=row();
-        scope=key("stack","选择源码范围",this::toggleFiles);
-        steerStop=key("stop","立即叫停 · Esc",ui::cancel);
+        scope=key("attach","选择源码范围",this::toggleFiles);
+        steerStop=key("stop","停止任务 · Esc",ui::cancel);
         steerStop.danger=true;aux.add(steerStop);
         run=key("play","本轮验证 · 使用 IDE 选中的运行配置",this::authorizeRun);
         aux.add(run);
         aux.add(scope);aux.add(Box.createHorizontalStrut(s(6)));
         send=new Key("","send","发送 · Enter",32,this::send);send.primary=true;
         aux.add(send);controls.add(aux,BorderLayout.EAST);
-        box=new Ink.Frame(ui.question,controls);
+        box=new Ink.Frame(ui.question,controls,true);
         var reference=clear(new BorderLayout());
         detach=new Key("×",null,"移除本轮附件，保留重选记录",22,()->{
             picker.attached=java.util.List.of();ui.state.setText("已移除附件");sync();ui.question.requestFocusInWindow();
         });
         reference.add(box.context);reference.add(detach,BorderLayout.EAST);
         box.add(reference,BorderLayout.NORTH);
-        lower.add(box,BorderLayout.CENTER);add(lower,BorderLayout.SOUTH);
+        lower.add(box,BorderLayout.CENTER);
+        add(lower,BorderLayout.SOUTH);
         box.addMouseListener(new MouseAdapter(){
             @Override public void mousePressed(MouseEvent e){ui.question.requestFocusInWindow();}
         });
@@ -208,7 +255,15 @@ final class Workbench extends JPanel {
             else if(IdeTool.stopWords(ui.question.getText()))ui.cancel();
         });
         bind(ui.question,"ESCAPE",()->{if(ui.busy)ui.cancel();else if(flow.visible)flow.hide();else if(picker.visible)picker.hideFiles();else mode(false);});
-        ui.question.setToolTipText("Enter 发送，Shift + Enter 换行，Esc 叫停");
+        ui.question.setToolTipText("Enter 发送，Shift+Enter 换行，Esc 停止");
+        ui.question.getDocument().addDocumentListener(new DocumentListener(){
+            public void insertUpdate(DocumentEvent e){changed();}
+            public void removeUpdate(DocumentEvent e){changed();}
+            public void changedUpdate(DocumentEvent e){}
+            private void changed(){
+                if(!queued){queued=true;SwingUtilities.invokeLater(()->{queued=false;sync();});}
+            }
+        });
         ui.answer.getDocument().addDocumentListener(new DocumentListener(){
             public void insertUpdate(DocumentEvent e){updateAnswer();}
             public void removeUpdate(DocumentEvent e){updateAnswer();}
@@ -220,11 +275,52 @@ final class Workbench extends JPanel {
         timer.start();chats.showSaved();layoutMap();sync();
     }
 
+    boolean pro(){return ui.session.experience==Experience.PRO;}
+    private void showOptions(){
+        var menu=optionsMenu();
+        menu.show(options,options.getWidth()-menu.getPreferredSize().width,options.getHeight());
+    }
+    JPopupMenu optionsMenu(){
+        var menu=new JPopupMenu();
+        var e=ui.session.experience;
+        if(!pro()&&!ui.busy&&!flow.visible&&!picker.visible&&!pairing&&!compose&&picker.attached.isEmpty()){
+            var prompts=new JMenu("提问示例");
+            prompts.add("讨论工程设计").addActionListener(event->discuss("请分析当前工程的设计目标、模块边界和关键依赖。"));
+            prompts.add("分析选区").addActionListener(event->discuss(e.question()));
+            prompts.add("排查问题").addActionListener(event->discuss(e.debug()));
+            menu.add(prompts);
+        }
+        if(history.isVisible())menu.add("任务与工具记录").addActionListener(event->historyMenu());
+        if(!copy.isVisible()&&!response.getText().isBlank()&&!flow.visible)
+            menu.add("复制答复").addActionListener(event->copy.doClick(0));
+        if(menu.getComponentCount()>0)menu.addSeparator();
+        var tracking=new JCheckBoxMenuItem("跟随 Codex",ui.follow.isSelected());
+        tracking.addActionListener(event->follow.doClick(0));menu.add(tracking);
+        var notes=new JCheckBoxMenuItem("显示代码说明",ui.readMode.isSelected());
+        notes.addActionListener(event->{ui.readMode.doClick(0);sync();});menu.add(notes);
+        menu.addSeparator();ui.notes.styles(menu);
+        return menu;
+    }
+    private void toggleTimeline(){
+        boolean open=!chats.listOpen()||chatFolded;
+        if(chatFolded)foldChat(false);
+        chats.toggle(open);
+    }
+    private void welcomeText(){
+        String label="更多 · "+ui.session.experience.tag+" · 说明与工作方式";
+        options.setToolTipText(label);options.getAccessibleContext().setAccessibleName(label);
+        welcome.setVisible(!pro());
+    }
+    void adapt(){
+        welcomeText();readingLinks(ui.notes.book.all());
+        library.changed();layoutMap();sync();revalidate();repaint();
+    }
     void readingLinks(java.util.List<ProjectNotes.Note> notes){
         tour.removeAll();
+        if(pro()){tour.setVisible(false);return;}
         var links=ProjectNotes.entrances(notes).stream().limit(3).toList();
         if(!links.isEmpty()){
-            var title=label("从这里读起",12,tint,true);title.setAlignmentX(0);tour.add(title);
+            var title=label("源码导读",12,tint,true);title.setAlignmentX(0);tour.add(title);
             for(var a:links){
                 var link=new Key(a.label(),"alias","打开 "+a.range(),30,()->atlas.readOnly(a));
                 link.setAlignmentX(0);tour.add(link);
@@ -233,10 +329,6 @@ final class Workbench extends JPanel {
         }
         tour.setVisible(!links.isEmpty());welcome.revalidate();welcome.repaint();
     }
-    Key prompt(String glyph,String title,String q){
-        Key btn=new Key(title,glyph,title,34,()->{if(q==null)atlas.expand();else discuss(q);});
-        btn.setAlignmentX(0);return btn;
-    }
     void recall(TaskMemory.Task task){
         if(!task.nodeId.isEmpty()){
             if(!ui.busy)flow.record(task);
@@ -244,7 +336,7 @@ final class Workbench extends JPanel {
         }
         if(task.target!=null)atlas.revisit(task.target);
         if(!task.title.isBlank()){
-            String draft="关于上次的任务「"+task.title+"」（"+task.phase+"），";
+            String draft="任务「"+task.title+"」（"+TaskMemory.phaseLabel(task.phase)+"）。";
             if(!ui.question.getText().contains(draft))discuss(draft);
         }
     }
@@ -254,9 +346,9 @@ final class Workbench extends JPanel {
             String name=item.title.codePointCount(0,item.title.length())>20?
                 item.title.substring(0,item.title.offsetByCodePoints(0,20))+"…":item.title;
             if(item.nodeId.isEmpty()&&!item.changes.isEmpty()){
-                var group=new JMenu(item.phase+"   "+name);group.setToolTipText(item.label());menu.add(group);
-                if(!item.verification.isBlank())group.add("当时的验证 · "+item.verification).setEnabled(false);
-                group.add("接着讨论…").addActionListener(e->recall(item));
+                var group=new JMenu(TaskMemory.phaseLabel(item.phase)+"   "+name);group.setToolTipText(item.label());menu.add(group);
+                if(!item.verification.isBlank())group.add("历史验证 · "+item.verification).setEnabled(false);
+                group.add("继续讨论…").addActionListener(e->recall(item));
                 group.addSeparator();
                 for(int i=item.changes.size()-1;i>=0;i--){
                     var spot=item.changes.get(i);
@@ -270,12 +362,12 @@ final class Workbench extends JPanel {
                     for(String choice:item.decisions){
                         String compact=choice.codePointCount(0,choice.length())>24?
                                 choice.substring(0,choice.offsetByCodePoints(0,24))+"…":choice;
-                        var entry=group.add("已答 · "+compact);entry.setToolTipText("已答 · "+choice);entry.setEnabled(false);
+                        var entry=group.add("已答复 · "+compact);entry.setToolTipText("已答复 · "+choice);entry.setEnabled(false);
                     }
                 }
                 continue;
             }
-            var b=menu.add(item.phase+"   "+name);
+            var b=menu.add(TaskMemory.phaseLabel(item.phase)+"   "+name);
             b.setToolTipText(item.label()+(item.target==null?"":" · "+item.target.path()+" L"+item.target.first()));
             b.addActionListener(e->recall(item));
         }
@@ -283,15 +375,16 @@ final class Workbench extends JPanel {
     }
     void historyMenu(){
         var menu=historyItems();
-        if(ui.agent!=null&&!ui.agent.ledger.isEmpty()){
-            var item=new JMenuItem("本轮工具记录");
+        if(!toolLog.isEmpty()||ui.agent!=null&&!ui.agent.ledger.isEmpty()){
+            var item=new JMenuItem("工具记录");
             item.addActionListener(e->toolHistory());menu.insert(item,0);
         }
         if(!ui.presence.history.isEmpty()){
-            var item=new JMenuItem("修改对照与连续回放");
+            var item=new JMenuItem("变更对照与回放");
             item.addActionListener(e->reviewChanges());menu.insert(item,0);
         }
-        menu.show(history,0,history.getHeight());
+        var anchor=history.isShowing()?history:options;
+        menu.show(anchor,anchor.getWidth()-menu.getPreferredSize().width,anchor.getHeight());
     }
 
     // 只读回看不会移动真实光标，也不重放写入命令。
@@ -322,7 +415,7 @@ final class Workbench extends JPanel {
         var clips=java.util.List.copyOf(ui.presence.history);
         if(clips.isEmpty())return;
         if(replayWindow!=null)replayWindow.dispose();
-        var dialog=new JDialog(SwingUtilities.getWindowAncestor(this),"修改回看 · 当前会话",Dialog.ModalityType.MODELESS);
+        var dialog=new JDialog(SwingUtilities.getWindowAncestor(this),"变更记录 · 当前会话",Dialog.ModalityType.MODELESS);
         replayWindow=dialog;
         var title=new JLabel();
         var before=new JTextArea();
@@ -403,9 +496,9 @@ final class Workbench extends JPanel {
     void foldChat(boolean folded){
         chatFolded=folded;
         chatToggle.glyph=folded?"right":"fold";
-        feed.setVisible(!folded);threadBar.setVisible(!folded);chats.strip.setVisible(!folded);
+        feed.setVisible(!folded);
         if(folded)collapsed=false;
-        layoutMap();revalidate();repaint();
+        syncHeader();layoutMap();revalidate();repaint();
     }
     void begin(String q){
         if(chats.inline){chats.begin(q,ui.taskAnchor(ui.anchor,false));return;}
@@ -415,17 +508,14 @@ final class Workbench extends JPanel {
     }
     void updateAnswer(){
         String value=ui.answer.getText();
-        String prefix="你  ·  "+ui.instruction+"\n\n";
+        String prefix=Conversations.USER_PREFIX+ui.instruction+"\n\n";
         if(!value.startsWith(prefix))return;
         String reply=value.substring(prefix.length());
         chats.update(reply);
         if(chats.inline)return;
-        var bar=feed.getVerticalScrollBar();
-        boolean atEnd=bar.getMaximum()-bar.getValue()-bar.getVisibleAmount()<s(22);
         int before=response.getDocument().getLength();
         if(reply.length()>=before)response.append(reply.substring(before));else response.setText(reply);
         body.revalidate();
-        if(atEnd)SwingUtilities.invokeLater(()->bar.setValue(bar.getMaximum()));
     }
     void toggleFiles(){
         if(ui.busy||flow.visible)return;
@@ -433,30 +523,97 @@ final class Workbench extends JPanel {
         picker.showFiles(ui.question.getText().strip(),true);
     }
     void filesView(boolean show){
-        if(show){pairing=false;nextRun=null;if(chatFolded)foldChat(false);}
+        if(show)library.close();
+        if(show){dismissProposal();askOnly=false;pairing=false;nextRun=null;if(chatFolded)foldChat(false);}
         remove(show?feed:picker);
         add(show?picker:feed,BorderLayout.CENTER);
         reads.setVisible(false);compose=false;layoutMap();sync();revalidate();repaint();
     }
+    void syncHeader(){
+        String id=ui.session.id();
+        boolean linked=Session.validId(id);
+        compactStart=(models.loading||!ui.busy&&!connecting)&&!chatFolded&&!flow.visible&&!picker.visible&&
+            id==null&&chats.log.turns.isEmpty()&&welcome.getParent()==body;
+        boolean visible=!compactStart&&!picker.visible&&(!flow.visible||ui.busy);
+        boolean listing=visible&&!chatFolded&&chats.listOpen()&&!flow.visible;
+        header.setVisible(visible);
+        timeline.setEnabled(!flow.visible);
+        timeline.on(listing);
+        connection.setVisible(listing||id!=null&&!linked);
+        chats.strip.setVisible(listing);
+    }
+    void fitHeader(){
+        copy.setVisible(!flow.visible&&!response.getText().isBlank()&&getWidth()>=s(280));
+        compact(delivery,getWidth()<s(290));
+        String id=ui.session.id();
+        boolean linked=Session.validId(id);
+        int room=getWidth()-s(16)-timeline.getParent().getPreferredSize().width;
+        String name="Codex";
+        if(linked){
+            String suffix=id.substring(id.length()-8);
+            String full=name+"  ·  "+suffix;
+            name=chatToggle.getFontMetrics(chatToggle.getFont()).stringWidth(full)+s(35)<=room?full:suffix;
+        }
+        if(!name.equals(chatToggle.getText())){
+            chatToggle.setText(name);
+            chatToggle.setToolTipText("折叠或展开对话"+(linked?" · "+id:""));
+            chatToggle.getAccessibleContext().setAccessibleName("折叠或展开对话 · "+name);
+        }
+    }
+    @Override public void doLayout(){
+        super.doLayout();
+        // Let the map use the empty conversation area. Never cover a reply, a file picker or the book.
+        boolean reading=welcome.isVisible()&&(tour.isVisible()||welcome.getComponentCount()>1);
+        if(!reading&&compactStart&&top.isVisible()&&map.isVisible()&&feed.getParent()==this&&
+            welcome.getParent()==body&&feed.getHeight()>0){
+            top.setSize(top.getWidth(),top.getHeight()+feed.getHeight());
+            feed.setSize(feed.getWidth(),0);
+        }
+    }
+    void toggleMap(){
+        collapsed=map.isVisible();
+        if(!collapsed&&chats.listOpen()&&getHeight()<s(530))chats.toggle(false);
+        layoutMap();
+    }
     void layoutMap(){
         chatToggle.setEnabled(!picker.visible&&!flow.visible);
-        boolean compact=getHeight()>0&&getHeight()<s(485);
-        boolean visible=!flow.visible&&!picker.visible&&!collapsed&&(!compact||getHeight()>=s(425));
+        boolean listing=!chatFolded&&chats.listOpen()&&chats.strip.isVisible();
+        int available=getHeight();
+        // Leave space to read a reply while choosing a topic, without changing the saved fold state.
+        if(listing){
+            int rows=available<s(490)?1:available<s(620)?2:4;
+            int n=Math.min(rows,Math.max(1,chats.index.getComponentCount()));
+            chats.list.setPreferredSize(new Dimension(s(100),s(n*27)));
+        }
+        boolean visible=!flow.visible&&!picker.visible&&!collapsed&&
+                (available<=0||available>=s(listing?530:425));
         map.setVisible(visible);fold.glyph=visible?"fold":"right";
         int height=chatFolded?Math.max(s(80),getHeight()-s(253)-box.getPreferredSize().height):Math.max(s(80),Math.min(s(195),getHeight()/4));
+        smallMap=atlas.ready&&atlas.data.nodes.size()<=1;
+        if(smallMap&&!chatFolded)height=Math.min(height,s(128));
+        if(listing)height=Math.min(height,Math.max(s(68),available-s(560)));
+        if(pro()&&!chatFolded)height=Math.min(s(132),height);
         map.setPreferredSize(new Dimension(s(100),height));
         box.maxRows=picker.visible?2:getHeight()<s(610)?3:6;box.resizeText();
-        topic.setVisible(getWidth()>=s(278));
-        compactControls();
+        models.sync();compactControls();
         revalidate();repaint();
     }
     void compactControls(){
-        int withIcons=s(42+4+6+32+4*35)+4*pair.getFontMetrics(pair.getFont()).stringWidth("结对");
-        boolean tight=getWidth()>0&&getWidth()<withIcons;
-        glyph(pair,tight?null:"spark");glyph(askMode,tight?null:"ask");glyph(writeMode,tight?null:"edit");
-        glyph(scope,tight?null:picker.visible?"undo":"stack");
-        String label=picker.visible?"返回":picker.previous.isEmpty()?"文件":"重选";
+        fitHeader();
+        glyph(access,ui.busy||getWidth()>0&&getWidth()<s(235)&&run.isVisible()?null:"fold");
+        glyph(scope,picker.visible?"undo":"attach");
+        String label=picker.visible?"返回":picker.previous.isEmpty()?"":"重选";
         if(!label.equals(scope.getText()))scope.setText(label);
+        int width=getWidth()-s(41);
+        compact(scope,width<s(224));
+        int available=width-access.getPreferredSize().width-scope.getParent().getPreferredSize().width;
+        compact(models.button,available<models.labelWidth());
+    }
+    private static void compact(Key key,boolean iconOnly){
+        if(key.iconOnly==iconOnly)return;
+        key.iconOnly=iconOnly;
+        // BoxLayout caches both sizes. Clear them before the next synchronous layout pass.
+        key.getParent().invalidate();key.revalidate();key.repaint();
     }
     static void glyph(Key key,String glyph){
         if(java.util.Objects.equals(key.glyph,glyph))return;
@@ -476,9 +633,9 @@ final class Workbench extends JPanel {
             });
             menu.addSeparator();
             menu.add("将执行工程代码，最多 4 次").setEnabled(false);
-            menu.add("IDE 可保存文档，输出末尾发给 Codex").setEnabled(false);
+            menu.add("IDE 可能保存文档，部分运行输出将发送给 Codex").setEnabled(false);
             menu.show(run,run.getWidth()-menu.getPreferredSize().width,-menu.getPreferredSize().height);
-        }catch(Exception ex){ui.state.setText(ex instanceof java.io.IOException?ex.getMessage():"无法读取配置，请在 IDE 里检查");}
+        }catch(Exception ex){ui.state.setText(ex instanceof java.io.IOException?ex.getMessage():"无法读取配置，请检查 IDE 运行设置");}
     }
     void pairMode(){
         if(ui.busy)return;
@@ -486,27 +643,31 @@ final class Workbench extends JPanel {
         if(picker.visible)picker.hideFiles();
         picker.attached=java.util.List.of();
         foldChat(false);
-        compose=false;pairing=true;
+        dismissProposal();askOnly=false;compose=false;pairing=true;
         sync();ui.question.requestFocusInWindow();
     }
     void toolHistory(){
-        if(ui.agent==null)return;
         var info=area();
-        info.setText(String.join("\n\n",ui.agent.ledger));
+        var lines=new java.util.ArrayList<>(toolLog);
+        if(ui.agentActive())lines.addAll(ui.agent.ledger);
+        if(lines.isEmpty())return;
+        info.setText(String.join("\n",lines));
         info.setCaretPosition(info.getDocument().getLength());
         var scroll=scroll(info);
         scroll.setPreferredSize(new Dimension(s(336),s(215)));
         var pop=new JPopupMenu();pop.setBorder(pad(10,10,10,10));
-        pop.add(scroll);pop.show(history,history.getWidth()-s(336),history.getHeight());
+        var anchor=history.isShowing()?history:options;
+        pop.add(scroll);pop.show(anchor,anchor.getWidth()-s(336),anchor.getHeight());
     }
     void mode(boolean value){
         if(picker.visible&&!ui.busy)picker.hideFiles();
         picker.attached=java.util.List.of();
-        nextRun=null;pairing=false;compose=value;sync();ui.question.requestFocusInWindow();
+        dismissProposal();askOnly=false;nextRun=null;pairing=false;compose=value;sync();ui.question.requestFocusInWindow();
     }
     void discuss(String q){
+        library.close();
         if(ui.disposed)return;
-        if(!ui.busy&&!pairing)mode(false);
+        if(!ui.busy&&!flow.visible&&!picker.visible&&picker.attached.isEmpty())mode(false);
         if(chatFolded)foldChat(false);
         var area=ui.question;
         if(area.getText().isBlank())area.setText(q);
@@ -514,7 +675,7 @@ final class Workbench extends JPanel {
         area.setCaretPosition(area.getDocument().getLength());area.requestFocusInWindow();
     }
     // Resume before consuming the draft, attachments, task slot, or previous undo point.
-    private record SendContext(String draft, boolean pair, boolean write, boolean share, Verification.Grant grant,
+    private record SendContext(String draft,String topic,boolean fresh, boolean pair, boolean write, boolean share, Verification.Grant grant,
             Editor editor,long stamp,int start,int end,boolean reviewing,int reviewVersion,
             java.util.List<AtlasData.Anchor> blocks,boolean picking,int pickerVersion,
             java.util.List<ProjectFiles.Item> files,java.util.List<com.intellij.openapi.vfs.VirtualFile> opened){}
@@ -522,7 +683,7 @@ final class Workbench extends JPanel {
         var manager=FileEditorManager.getInstance(ui.project);
         var ed=manager.getSelectedTextEditor();
         var sm=ed==null?null:ed.getSelectionModel();
-        return new SendContext(ui.question.getText(),pairing,compose,ui.share.isSelected(),nextRun,
+        return new SendContext(ui.question.getText(),chats.active,chats.fresh,pairing,compose,ui.share.isSelected(),nextRun,
             ed,ed==null?0:ed.getDocument().getModificationStamp(),sm==null?0:sm.getSelectionStart(),
             sm==null?0:sm.getSelectionEnd(),flow.reviewing(),flow.scope.generation,
             java.util.List.copyOf(flow.deck.checked),picker.visible,picker.generation,
@@ -534,7 +695,7 @@ final class Workbench extends JPanel {
         if(!TrustedProjects.isProjectTrusted(ui.project)){ui.state.setText("仅在可信工程中启用");return true;}
         var before=sendAfterResume==null?null:context();
         connecting=ui.busy=true;ui.cancelled=false;
-        ui.state.setText("正在接回原会话");sync();
+        ui.state.setText("正在恢复原会话");sync();
         Thread.startVirtualThread(()->{
             String failure=null;
             try{
@@ -551,7 +712,7 @@ final class Workbench extends JPanel {
                     ui.state.setText((ui.cancelled?"已取消":issue==null?"连接已断开":issue)+" · 未发送");
                 }else{
                     recovery.setVisible(false);
-                    if(before==null)ui.state.setText("已接回 · 未发送");
+                    if(before==null)ui.state.setText("已重新连接 · 未发送");
                     else if(!before.equals(context())||!TrustedProjects.isProjectTrusted(ui.project)){
                         nextRun=null;ui.state.setText("内容或范围已变化 · 未发送");
                     }else sendAfterResume.run();
@@ -564,15 +725,15 @@ final class Workbench extends JPanel {
     private void openDesktop(java.net.URI target){
         if(ui.disposed||ui.busy||picker.working||flow.scope.checking)return;
         handingOff=connecting=ui.busy=true;
-        ui.state.setText("正在交给桌面端");sync();
+        ui.state.setText("正在切换至桌面端");sync();
         Thread.startVirtualThread(()->{
             String status;
             try{
                 ui.session.releaseToDesktop();
                 if(ui.disposed)return;
                 Desktop.getDesktop().browse(target);
-                status="已交给桌面端";
-            }catch(Exception failed){status="交接失败 · 可复制会话 ID";}
+                status="已切换至桌面端";
+            }catch(Exception failed){status="切换失败 · 可复制会话 ID";}
             String result=status;
             ui.editorEvents.execute(()->{
                 if(ui.disposed||ui.project.isDisposed())return;
@@ -582,24 +743,134 @@ final class Workbench extends JPanel {
             });
         });
     }
+    void archiveTools(ProjectBridge round){
+        if(round.ledger.isEmpty())return;
+        toolLog.addLast("◇  "+Conversations.Log.clip(ui.instruction,72));
+        toolLog.addAll(round.ledger);
+        while(toolLog.size()>240)toolLog.removeFirst();
+    }
+    JPopupMenu permissions(){
+        var menu=new JPopupMenu();
+        menu.add("自动识别 · 写入前确认").addActionListener(e->{if(!ui.busy)mode(false);});
+        menu.add("只读 · 仅本轮").addActionListener(e->{
+            if(ui.busy)return;
+            dismissProposal();pairing=compose=false;nextRun=null;askOnly=true;sync();
+        });
+        if(!picker.visible){
+            var change=menu.add(flow.reviewing()?"改写所选范围":"改写选区 · 仅本轮");
+            change.setEnabled(!flow.reviewing()||!flow.deck.checked.isEmpty());
+            change.addActionListener(e->{if(!ui.busy)mode(true);});
+        }
+        if(!flow.visible){
+            menu.addSeparator();
+            menu.add("工程读写 · 仅本轮").addActionListener(e->pairMode());
+            menu.add("允许查找、修改和新建源码，含未保存内容").setEnabled(false);
+        }
+        return menu;
+    }
+    private void chooseAccess(){
+        var menu=permissions();
+        menu.show(access,0,-menu.getPreferredSize().height);
+    }
+    void dismissProposal(){
+        proposal=null;proposed=null;consent.setVisible(false);
+    }
+    private void propose(Intent route,String label,String primary){
+        proposal=context();proposed=route;
+        clarify.setText(label);clarify.setToolTipText(label);
+        allow.setText(primary);allow.setVisible(!primary.isEmpty());
+        String tip=route==Intent.PROJECT?"本轮可查找、读取、修改与新建工程源码，含未保存内容，不含运行授权":label;
+        allow.setToolTipText(tip);allow.getAccessibleContext().setAccessibleName(tip);
+        consent.setVisible(true);revalidate();repaint();
+    }
+    private boolean freshProposal(){
+        if(proposal==null)return false;
+        if(!ui.busy&&proposal.equals(context()))return true;
+        dismissProposal();ui.state.setText("内容或范围已变化 · 未发送");return false;
+    }
+    private void accept(boolean write){
+        if(!freshProposal())return;
+        var action=proposed;dismissProposal();
+        if(!write){
+            if(action==Intent.CONTINUE||action==Intent.PROJECT||action==Intent.CLARIFY)ui.onlyQuestion();
+            else ui.start(false);
+        }else if(action==Intent.PROJECT){
+            pairMode();ProjectBridge.start(ui);
+        }else if(action==Intent.CONTINUE){
+            var target=pausedRange;
+            if(target==null||!target.valid()||target.editor()!=context().editor()){
+                ui.state.setText("原选区已变化 · 未发送");return;
+            }
+            target.editor().getSelectionModel().setSelection(target.start(),target.end());
+            mode(true);ui.start(true);
+        }else if(action==Intent.CHANGE){
+            mode(true);ui.start(true);
+        }
+        sync();
+    }
+    void paused(MapWindow.Selection target,LiveEdit edit){
+        pausedRange=null;
+        if(target==null||edit==null||edit.conflict()||target.editor().isDisposed())return;
+        var d=target.editor().getDocument();
+        int a=edit.start(),b=edit.offset();
+        if(a>=0&&b>a&&b<=d.getTextLength()&&target.text().equals(d.getImmutableCharSequence().subSequence(a,b).toString()))
+            pausedRange=new MapWindow.Selection(target.editor(),target.file(),target.text(),a,b,d.getModificationStamp());
+    }
+    void consumed(){
+        pairing=compose=askOnly=false;nextRun=null;pausedRange=null;dismissProposal();
+    }
+    private void natural(Intent action){
+        var c=context();
+        boolean selected=c.editor()!=null&&c.end()>c.start();
+        switch(action){
+            case STOP -> ui.state.setText("当前没有进行中的任务");
+            case CONTINUE -> {
+                if(ui.cancelled&&ui.agent!=null&&ui.agent.ended&&!ui.agent.conflict&&ui.task!=null&&"已叫停".equals(ui.task.phase))
+                    propose(Intent.PROJECT,"恢复上次工程任务需授权读写","允许工程读写");
+                else if(pausedRange!=null&&pausedRange.valid()&&pausedRange.editor()==c.editor())
+                    propose(Intent.CONTINUE,"继续改写原选区","继续改写");
+                else ui.onlyQuestion();
+            }
+            case PROJECT -> propose(Intent.PROJECT,"本轮可读写工程，含未保存内容","允许工程读写");
+            case CHANGE,CLARIFY -> {
+                if(selected)propose(Intent.CHANGE,"修改范围仅限当前选区","改写选区");
+                else propose(Intent.CLARIFY,"请选择改写范围或调整权限","");
+            }
+            case DESIGN -> ui.onlyQuestion();
+            case HERE -> {
+                if(selected||c.share())ui.start(false);
+                else ui.askLine();
+            }
+            default -> ui.start(false);
+        }
+    }
     void send(){
+        library.close();
         if(ui.busy&&ui.agentActive())ui.agent.steer(ui.question.getText().strip());
         else if(ui.busy)ui.cancel();
+        else if(proposal!=null){freshProposal();return;}
         else if(flow.visible&&!flow.reviewing())ui.state.setText("请先选择继续或返回对话");
         else if(flow.reviewing())flow.scope.send(compose);
         else if(picker.visible)picker.send();
-        else if(pairing)ProjectBridge.start(ui);
         else {
-            if(compose)ui.write.doClick(0);else ui.ask.doClick(0);
-            if(ui.busy&&!connecting)compose=false;
+            Intent intent=Intent.read(ui.question.getText(),pairing||compose);
+            if(intent==Intent.STOP)natural(intent);
+            else if(intent==Intent.FILES&&picker.attached.isEmpty())picker.showFiles(ui.question.getText().strip());
+            else if(pairing)ProjectBridge.start(ui);
+            else if(compose)ui.start(true);
+            else if(!picker.attached.isEmpty()||askOnly)ui.start(false);
+            else natural(intent);
         }
         sync();
     }
     void sync(){
         if(ui.disposed||ui.project.isDisposed())return;
-        threadBar.sync(ui.session.id(),ui.session.title());
+        Verification.refresh(ui);
+        if(proposal!=null)freshProposal();
+        if(smallMap!=(atlas.ready&&atlas.data.nodes.size()<=1))layoutMap();
+        threadBar.sync(ui.session.id(),ui.session.title());models.sync();
         chats.create.setEnabled(!ui.busy);chats.topics.setEnabled(!ui.busy);
-        chats.strip.setVisible(!chatFolded&&!picker.visible&&!flow.visible);
+        syncHeader();
         threadBar.actions.setToolTipText("会话操作 · "+ui.session.modelInfo());
         threadBar.open.setEnabled(!ui.busy&&!picker.working&&!flow.scope.checking&&Session.validId(ui.session.id()));
         reconnect.setEnabled(!ui.busy&&!picker.working&&!flow.scope.checking);
@@ -620,10 +891,19 @@ final class Workbench extends JPanel {
             String path=picker.attached.getFirst().name();
             note="仅附加 "+(picker.attached.size()==1?path.substring(path.lastIndexOf('/')+1):picker.attached.size()+" 个文件");
         }
+        if(!attached&&!flow.visible&&!picker.visible&&!ui.busy&&!pairing&&!compose&&!askOnly){
+            var route=Intent.read(ui.question.getText());
+            if(route==Intent.DESIGN)note="讨论设计 · 仅文字";
+            if(proposed==Intent.PROJECT||proposed==Intent.CONTINUE)note="";
+            if(route==Intent.HERE&&selection.isEmpty()&&!shared){
+                String here=ProjectBridge.context(ui);
+                note=here.isEmpty()?"":"当前行 · "+here;
+            }
+        }
         if(flow.active())note="";
         if(flow.reviewing())note=flow.deck.checked.isEmpty()?"仅讨论设计":
             (compose?"改写 ":"引用 ")+flow.deck.checked.size()+" 段 · "+flow.deck.node.title;
-        if(picker.visible)note=picker.chosen.isEmpty()?(ProjectFiles.review(picker.request)?"请逐项勾选":"可直接提问，或切换到结对"):"本轮 "+picker.chosen.size()+" 项 · 含未保存内容";
+        if(picker.visible)note=picker.chosen.isEmpty()?(ProjectFiles.review(picker.request)?"请逐项勾选":"可直接提问或切换至工程读写"):"本轮 "+picker.chosen.size()+" 项 · 含未保存内容";
         boolean agent=ui.agentActive()&&ui.busy;
         boolean whole=pairing&&!flow.visible&&!picker.visible;
         if(whole||agent){
@@ -631,11 +911,21 @@ final class Workbench extends JPanel {
             var grant=agent?ui.agent.verification.grant:nextRun;
             note="工程读写"+(grant!=null?" · 验证 "+grant.name():"")+(cursor.isBlank()?(grant==null?" · 含未保存源码":""):"   ·   "+cursor);
         }
-        String prompt=agent?(pending?"直接回答，或点「回答」…":"指着代码追问，或说「等等」…"):whole?"说说你想实现什么…":ui.busy?"可以先写下一个问题…":compose?"希望怎样改写？":"问 Codex，或说说你的想法…";
-        if(!ui.question.prompt.equals(prompt)){ui.question.prompt=prompt;ui.question.repaint();}
-        if(!box.context.getText().equals(note)){
+        if(agent&&ui.question.getText().isBlank())note="";
+        if(proposed==Intent.CONTINUE&&pausedRange!=null&&pausedRange.valid()){
+            var d=pausedRange.editor().getDocument();
+            note=pausedRange.file().getName()+"   L"+(d.getLineNumber(pausedRange.start())+1)+"–"+(d.getLineNumber(pausedRange.end()-1)+1);
+        }
+        String prompt=agent?(pending?"输入答复…":"补充要求…"):whole?"任务目标与验收条件…":
+            ui.busy?"起草下一条消息…":compose?"输入改写要求…":"输入问题或任务…";
+        if(!ui.question.prompt.equals(prompt)){
+            ui.question.prompt=prompt;ui.question.getAccessibleContext().setAccessibleName(prompt);ui.question.repaint();
+        }
+        String contextIcon=whole||agent?"stack":"code";
+        if(!box.context.getText().equals(note)||!(box.context.getIcon() instanceof Iconic icon)||
+                !icon.name().equals(contextIcon)){
             box.context.setText(note);
-            box.context.setIcon(new Iconic("code",tint,15));box.context.setVisible(!note.isEmpty());
+            box.context.setIconTextGap(s(6));box.context.setIcon(new Iconic(contextIcon,muted,14));box.context.setVisible(!note.isEmpty());
         }
         detach.setVisible(attached);
         box.context.getParent().setVisible(!note.isEmpty());
@@ -647,14 +937,14 @@ final class Workbench extends JPanel {
         run.on(nextRun!=null);
         String title=nextRun==null?"本轮验证 · 使用 IDE 选中的运行配置":"取消本轮验证 · "+nextRun.name();
         run.setToolTipText(title);run.getAccessibleContext().setAccessibleName(title);
-        pair.setVisible(!flow.visible&&!agent);
-        pair.setEnabled(!ui.busy&&!flow.scope.checking);
-
+        access.setEnabled(!ui.busy&&!flow.scope.checking);
+        String badge=whole||agent?"工程":compose||ui.busy&&ui.writing?"选区":"只读";
+        if(flow.visible&&compose)badge="勾选";
+        if(!badge.equals(access.getText()))access.setText(badge);
+        access.on(whole||agent||compose||ui.busy&&ui.writing);
+        String accessTip=whole||agent?"本轮 · 工程读写":compose?"本轮 · 限定范围改写":askOnly?"本轮 · 仅提问":"本轮权限 · 默认只读，修改前先确认";
+        access.setToolTipText(accessTip);access.getAccessibleContext().setAccessibleName(accessTip);
         steerStop.setVisible(agent);steerStop.setEnabled(!ui.cancelled);
-        askMode.setVisible(!agent);
-        writeMode.setVisible(!agent&&!whole&&!picker.visible);
-        pair.on(whole);
-        compactControls();
         if(flow.reviewing()&&compose&&getWidth()>=s(295)){
             String label="写 "+flow.deck.checked.size()+" 段";
             if(!send.getText().equals(label))send.setText(label);
@@ -665,44 +955,109 @@ final class Workbench extends JPanel {
         reopenFiles.setVisible(!flow.visible&&!picker.visible&&!ui.busy&&!whole&&!compose&&!attached&&
             !picker.deletionQuestion.isEmpty()&&ui.question.getText().isBlank());
         fold.setEnabled(!picker.visible&&!flow.visible);
-        follow.on(ui.follow.isSelected());book.on(ui.readMode.isSelected());
-        back.setVisible(ui.presence.canGoBack());history.setVisible(ui.memory.last()!=null||!ui.presence.history.isEmpty()||ui.agent!=null&&!ui.agent.ledger.isEmpty());
-        copy.setVisible(!flow.visible&&!response.getText().isBlank()&&getWidth()>=s(280));
-        undo.setToolTipText(flow.hasChanges()?"回退这次任务中未冲突的写入":"还原上次写入");
+        browse.setEnabled(!picker.visible&&!flow.visible);
+        follow.on(ui.follow.isSelected());
+        follow.setVisible(ui.busy&&!models.loading||ui.back.isEnabled());
+        back.setVisible(ui.presence.canGoBack());history.setVisible(!toolLog.isEmpty()||ui.memory.last()!=null||!ui.presence.history.isEmpty()||ui.agent!=null&&!ui.agent.ledger.isEmpty());
+        undo.setToolTipText(flow.hasChanges()?"还原本次任务中无冲突的修改":"还原上次写入");
         conflict.setVisible(ui.singleConflict!=null&&!ui.busy&&!flow.visible);
         undo.setVisible(ui.undo.isEnabled()&&!flow.visible&&!connecting);decide.setVisible(pending);
+        var report=ui.task==null?null:ui.task.report;
+        delivery.setVisible(report!=null&&(!report.items.isEmpty()||!ui.task.changes.isEmpty()||report.attempts>0)
+            &&!library.showing()&&!flow.visible&&!picker.visible&&!pending&&!connecting&&!conflict.isVisible()&&!reopenFiles.isVisible());
         boolean newCount=routeCount!=ui.trail.size();
         if(newCount){routeCount=ui.trail.size();trailBtn.setText("来源 "+routeCount);trailBtn.setVisible(routeCount>0);reads.setVisible(false);}
-        trailBtn.setVisible(routeCount>0&&!pending&&!picker.visible);
-        askMode.on(!whole&&!compose);writeMode.on(compose);
+        boolean listed=pro()&&!ui.busy&&library.displaysResult(ui.task)&&!ui.task.reads.isEmpty()&&!reads.isVisible();
+        trailBtn.setVisible(routeCount>0&&!pending&&!picker.visible&&!listed);
+        compactControls();
         boolean readingHistory=flow.visible&&!flow.reviewing()&&!ui.busy;
         box.setVisible(!readingHistory);
-        askMode.setEnabled(!ui.busy&&!picker.visible&&!flow.scope.checking);
-        writeMode.setEnabled(!ui.busy&&!picker.visible&&!flow.scope.checking&&(!flow.reviewing()||!flow.deck.checked.isEmpty()));
         boolean bare=picker.visible&&picker.chosen.isEmpty();
         send.setEnabled(flow.reviewing()?!flow.scope.checking&&(!compose||!flow.deck.checked.isEmpty()):picker.visible?!picker.working&&(!bare||!ProjectFiles.review(picker.request)):!ui.cancelled||!ui.busy);
+        if(proposal!=null)send.setEnabled(false);
         if(connecting)send.setEnabled(!handingOff&&!ui.cancelled);
         boolean isStop=ui.busy&&!agent;
         if(send.danger!=isStop){
             send.danger=isStop;send.glyph=isStop?"stop":"send";send.repaint();
         }
-        String help=agent?"补充到当前轮 · Esc 叫停":whole?"发送目标并允许工程源码读写":flow.reviewing()?(compose?"仅改写勾选的代码段":"只讨论当前功能与勾选的代码"):bare?"只发送问题，不附带源码":picker.visible||attached?"只发送勾选的文件供本轮核对":ui.busy?"立即叫停":compose?"发送并直接改写选区":"发送问题";
+        String help=agent?"补充到当前任务 · Esc 停止":whole?"发送目标并允许工程源码读写":flow.reviewing()?(compose?"仅改写勾选的代码段":"只讨论当前功能与勾选的代码"):bare?"只发送问题，不附带源码":picker.visible||attached?"只发送勾选的文件供本轮核对":ui.busy?"停止任务":compose?"发送并直接改写选区":"发送问题";
         send.setToolTipText(help);send.getAccessibleContext().setAccessibleName(help);
         String state=ui.state.getText();
+        scene(state,agent,pending);
+        if(agent&&!pending&&!ui.cancelled&&(state.startsWith("读取 · ")||state.startsWith("正在写入 · ")||
+                state.startsWith("已写入 ")||state.startsWith("执行计划")||state.startsWith("准备 · ")||
+                state.startsWith("工程文件")||state.startsWith("文字匹配")))
+            state=ui.follow.isSelected()?"跟随中":"自由浏览";
+        if(proposal!=null)state="等待确认 · 未发送";
         if(whole&&!ui.busy&&ui.epoch==0&&state.startsWith("Codex"))state="可查找和改写工程源码";
-        if(ui.epoch==0&&state.startsWith("Codex"))state=ui.session.id()==null?"新工程会话":"工程会话已保存";
-        if(compose&&!flow.visible&&!ui.busy&&!state.contains("未发送")&&(state.contains("会话")||state.equals("已回答")||state.contains("已写入")))
-            state=selection.isBlank()?"请先选中要改的代码":"发送后直接写入选区";
+        if(ui.epoch==0&&state.startsWith("Codex"))state=ui.session.id()==null?"尚未绑定会话":"工程会话已保存";
+        if(compose&&!flow.visible&&!ui.busy&&!state.contains("未发送")&&(state.contains("会话")||state.equals("已答复")||state.contains("已写入")))
+            state=selection.isBlank()?"请选择要改写的代码":"发送后直接写入选区";
         if(flow.reviewing()&&!flow.scope.checking&&state.equals("核对范围后发送")&&compose)
             state="发送后按计划写入";
+        boolean redundant=!ui.busy&&!connecting&&!pending&&!recovery.isVisible()&&
+            !compose&&!whole&&!picker.visible&&!flow.visible&&
+            (state.equals("尚未绑定会话")||state.equals("工程会话已保存")||state.equals("已答复")||
+                state.equals("已读取模型列表")||pro()&&library.showing()&&library.displaysResult(ui.task)&&state.equals(ui.task.verification));
+        if(compactStart&&(state.equals("尚未绑定会话")||state.equals("已读取模型列表")||models.loading&&models.popup!=null&&models.popup.isVisible()
+            &&state.equals("正在读取模型列表")))redundant=true;
+        hint.setVisible(!redundant);
+        boolean actions=reopenFiles.isVisible()||delivery.isVisible()||decide.isVisible()||conflict.isVisible()||
+            undo.isVisible()||trailBtn.isVisible();
+        hint.getParent().setVisible((proposal==null||recovery.isVisible())&&(!redundant||actions));
         boolean warning=state.contains("失败")||state.contains("冲突")||state.contains("重叠")||state.contains("需检查")||state.contains("占用");
-        Color color=warning?coral:pending||compose||state.contains("叫停")?amber:ui.busy?tint:muted;
+        Color color=warning?coral:pending||compose||state.contains("停止")||state.contains("过期")||state.contains("跳过")||state.contains("未运行")||state.contains("待核验")?amber:ui.busy?tint:muted;
         if(!hint.getText().equals(state)||!hint.getForeground().equals(color)){
             hint.setIcon(new Iconic("dot",color==muted&&ui.session.id()!=null?mint:color,13));
             hint.setText(state);hint.setForeground(color);hint.setToolTipText(state);
         }
     }
-    void release(){chats.close();timer.stop();if(replayWindow!=null)replayWindow.dispose();flow.dispose();picker.dismiss();Disposer.dispose(atlas);}
+    // The map header tracks Codex even while the user is reading another tab.
+    private void scene(String state,boolean agent,boolean pending){
+        String name=ui.project.getName(),phase="",location="";
+        if(ui.busy&&!ui.cancelled&&!connecting){
+            if(pending)phase="待答复";
+            else if(agent&&ui.agent.conflict)phase="冲突";
+            else if(agent&&ui.agent.current!=null)phase="写入"+(ui.agent.commits>0?" · 第 "+(ui.agent.commits+1)+" 段":"");
+            else if(agent&&ui.agent.preparing!=null)phase="准备";
+            else if(state.startsWith("读取 · "))phase="读取";
+            else if(!agent&&ui.writing&&ui.edit!=null)phase=ui.edit.updates()>0?"写入":"准备";
+            else if(agent&&state.startsWith("执行计划"))phase="计划";
+            else if(agent&&ui.agent.commits>0)phase="已写入 "+ui.agent.commits+" 段";
+            if(agent&&(ui.agent.current!=null||ui.agent.preparing!=null||ui.agent.conflict))location=ui.agent.currentFile;
+            else if(!ui.trail.isEmpty())location=ui.trail.lastElement().path();
+            else if(ui.anchor!=null)location=ui.anchor.file().getName();
+        }
+        atlas.activity(phase);
+        library.sync();
+        if(!phase.isEmpty()){
+            String file=location.substring(location.lastIndexOf('/')+1);
+            name=phase+(file.isEmpty()?"":"  "+file);
+        }
+        String visible=fit(topic.getFontMetrics(topic.getFont()),name,getWidth()-s(188));
+        if(!topic.getText().equals(visible))topic.setText(visible);
+        topic.setVisible(!phase.isEmpty()&&getWidth()>=s(245)&&!(map.isVisible()&&atlas.workOnMap()));
+        topic.setForeground(phase.equals("冲突")?coral:pending?amber:phase.isEmpty()?sub:tint);
+        topic.setToolTipText(location.isEmpty()?name:phase+"  "+location);
+    }
+    void release(){models.close();chats.close();timer.stop();if(replayWindow!=null)replayWindow.dispose();flow.dispose();picker.dismiss();Disposer.dispose(atlas);}
+    static final class Exchange extends JPanel {
+        final JTextArea question,reply;
+        Exchange(JTextArea question,JTextArea reply){
+            super(new BorderLayout(0,s(10)));setOpaque(false);
+            this.question=question;this.reply=reply;
+            var wrap=clear(new BorderLayout());
+            var bubble=new Round(8,Ink.bubble,null,new BorderLayout());
+            bubble.setBorder(pad(8,11,8,11));bubble.add(question);
+            question.setFont(font(13,false));
+            wrap.add(bubble);wrap.setBorder(pad(7,24,0,0));
+            add(wrap,BorderLayout.NORTH);add(reply);
+        }
+        void measure(int width){
+            question.setSize(Math.max(s(80),width-s(46)),Short.MAX_VALUE);
+            reply.setSize(width,Short.MAX_VALUE);
+        }
+    }
     class ThreadColumn extends JPanel implements Scrollable {
         ThreadColumn(){super(new BorderLayout());setOpaque(false);}
         public Dimension getPreferredScrollableViewportSize(){return new Dimension(s(140),s(120));}
@@ -712,10 +1067,9 @@ final class Workbench extends JPanel {
         public boolean getScrollableTracksViewportHeight(){return false;}
         @Override public Dimension getPreferredSize(){
             if(exchange!=null&&exchange.getParent()==this){
-                int w=Math.max(s(100),getWidth()-s(30));
-                user.setSize(Math.max(s(80),w-s(48)),Short.MAX_VALUE);
-                response.setSize(w,Short.MAX_VALUE);
-                if(chats!=null)chats.prior.setSize(w,Short.MAX_VALUE);
+                int w=Math.max(s(100),feed.getViewport().getExtentSize().width-s(30));
+                exchange.measure(w);
+                chats.measureHistory(w);
             }
             return super.getPreferredSize();
         }

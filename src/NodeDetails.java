@@ -56,7 +56,7 @@ final class NodeDetails extends JPanel {
         scroll=Ink.scroll(doc);scroll.getVerticalScrollBar().setUnitIncrement(s(18));
         add(scroll);
         var foot=row();foot.setBorder(pad(10,0,0,0));
-        ask=new Key("讨论这个功能","ask","把功能和关联位置带入提问框，不自动发送",31,()->{
+        ask=new Key("讨论当前功能","ask","将功能和关联位置添加至草稿，不自动发送",31,()->{
             if(shown!=null)discuss.accept(shown);
         });
         ask.on(true);foot.add(ask);add(foot,BorderLayout.SOUTH);
@@ -69,7 +69,7 @@ final class NodeDetails extends JPanel {
         shown=node;name=node.title;body=node.description;stage=node.state;items=List.copyOf(node.anchors);
         phase.setText((node.note?"便签":"功能")+"   /   "+STATES[stage]);
         title.setText(name);title.setToolTipText("「"+name+"」");
-        description.setText(body.isBlank()?"还没有说明。右键节点可记录职责和设计决定。":body);
+        description.setText(body.isBlank()?"暂无说明。右键单击节点可记录职责和设计决策。":body);
         description.setCaretPosition(0);
         count.setText(items.isEmpty()?"尚未关联源码":"关联源码   "+items.size());
         links.removeAll();

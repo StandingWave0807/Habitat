@@ -22,7 +22,7 @@ final class FeatureTask {
                 for(int j=0;j<i;j++){
                     var other=blocks.get(j).anchor();
                     if(other.path().equalsIgnoreCase(a.path())&&other.first()<=a.last()&&a.first()<=other.last())
-                        throw bad("勾选的范围重叠，请只选一处");
+                        throw bad("所选范围重叠，请保留一处");
                 }
             }
             if(total>LIMIT)throw bad("本轮最多共享 24000 个字符");
@@ -48,7 +48,7 @@ final class FeatureTask {
         String normalized=snapshot.replace("\r\n","\n").replace('\r','\n');
         var result=new SourceIndex(normalized).resolve(a);
         var found=result.link();
-        if(found==null)throw bad(result.status()==SourceIndex.Status.MULTIPLE?"多处代码相同，请重新关联":"代码已变化，请重新关联");
+        if(found==null)throw bad(result.status()==SourceIndex.Status.MULTIPLE?"源码存在多处匹配，请重新关联":"代码已变化，请重新关联");
         String[] lines=normalized.split("\n",-1);
         String text=String.join("\n",Arrays.copyOfRange(lines,found.first()-1,found.last()));
         return new Block(found,text);
@@ -92,7 +92,7 @@ final class FeatureTask {
             try{parse(t);}catch(RuntimeException ex){failed=true;throw ex;}
         }
         void finish(){
-            if(carry.startsWith(STOP))throw bad("需要先讨论架构 · "+carry.substring(STOP.length()).strip().lines().findFirst().orElse("请补充要求"));
+            if(carry.startsWith(STOP))throw bad("请先确认架构 · "+carry.substring(STOP.length()).strip().lines().findFirst().orElse("请补充要求"));
             if(failed||!done||!carry.isBlank())throw bad("输出不完整，已停止后续写入");
         }
         private List<Step> order(String json){
@@ -128,7 +128,7 @@ final class FeatureTask {
                 if(done)throw bad("任务结束后收到多余内容");
                 if(plan==null){
                     if(carry.startsWith(STOP)||STOP.startsWith(carry)){
-                        if(carry.length()>1400)throw bad("需要先讨论架构");return;
+                        if(carry.length()>1400)throw bad("请先确认架构");return;
                     }
                     if(START.startsWith(carry))return;
                     if(!carry.startsWith(START))throw bad("缺少完整计划，未写入");

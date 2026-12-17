@@ -40,7 +40,7 @@ public final class LiveEdit {
             int oldSize = event.getOldLength();
             int shift = shiftFor(left, owned.length(), position, oldSize, event.getNewLength());
             if (shift == Integer.MIN_VALUE) {
-                lose("目标已被修改，保留现场和候选");
+                lose("目标已变化，已保留当前内容与候选修改");
             } else {
                 left += shift;
             }
@@ -59,7 +59,7 @@ public final class LiveEdit {
         left = start;
         original = owned = slice(start, end);
         document.addDocumentListener(listener, binding);
-        if (editor.isViewer() || !ready()) lose("当前文件不可写，保留候选");
+        if (editor.isViewer() || !ready()) lose("文件不可写，已保留候选修改");
     }
 
     // Half-open spans. Insertions exactly before/after the span belong to
@@ -166,9 +166,9 @@ public final class LiveEdit {
         } catch (com.intellij.openapi.progress.ProcessCanceledException ex) {
             throw ex;
         } catch (RuntimeException ex) {
-            lose("写入失败，保留候选，请检查文件");
+            lose("写入失败，已保留候选修改。请检查文件状态");
         }
-        if (!conflict && !owned.equals(next)) lose("写命令未执行，保留候选");
+        if (!conflict && !owned.equals(next)) lose("写入未执行，已保留候选修改");
         return !conflict;
     }
 

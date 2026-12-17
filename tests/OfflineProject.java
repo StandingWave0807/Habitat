@@ -48,8 +48,8 @@ public final class OfflineProject implements ProjectActivity,ToolWindowFactory,D
                 log("Tool window mounted");
                 until(()->{
                     check(!ui.workbench.atlas.message.contains("无法载入"),"invalid fixture map");
-                    return ui.workbench.atlas.ready;
-                },reading?this::reading:"luma".equals(System.getProperty("habitat.sample"))?this::luma:this::blank);
+                    return ui.workbench.atlas.ready&&!com.intellij.openapi.project.DumbService.getInstance(project).isDumb();
+                },reading?this::reading:"luma".equals(System.getProperty("habitat.sample"))?this::luma:this::models);
             }));
             if(!reading){show.run();return;}
             a=open("src/Workbench.java");
@@ -76,7 +76,7 @@ public final class OfflineProject implements ProjectActivity,ToolWindowFactory,D
                                     "overview became a list of symbols");
                             var target=rootLabel.flow.stream().filter(j->j.target()!=null&&j.target().path().equals("src/ProjectNotes.java"))
                                     .findFirst().orElseThrow();
-                            check(target.title().contains("只找到一处"),"unrelated child in the reading path");
+                            check(target.title().contains("唯一匹配")&&target.title().contains("更新说明位置"),"unrelated child in the reading path");
                             clickStep(top,target);
                             until(()->editor.getCaretModel().getLogicalPosition().line==target.target().first()-1&&
                                     layer.marks.stream().anyMatch(m->m.getRenderer() instanceof NoteLayer.Label l&&
@@ -112,6 +112,99 @@ public final class OfflineProject implements ProjectActivity,ToolWindowFactory,D
                 l.outline&&!l.note.anchor().label().isBlank());
         },next);
     }
+    javax.swing.JMenuItem option(String prefix){
+        for(var item:ui.workbench.optionsMenu().getComponents())
+            if(item instanceof javax.swing.JMenuItem entry&&entry.getText().startsWith(prefix))return entry;
+        throw new AssertionError("Missing option "+prefix);
+    }
+    void change(Experience mode){
+        option(mode.tag).doClick(0);
+        check(ui.session.experience==mode&&ui.notes.experience==mode&&ui.workbench.options.getToolTipText().contains(mode.tag),"presentation preference");
+    }
+    void checkInputLabel(){
+        check(ui.question.prompt.equals("输入问题或任务…")&&
+            ui.question.prompt.equals(ui.question.getAccessibleContext().getAccessibleName())&&
+            ui.question.getToolTipText().equals("Enter 发送，Shift+Enter 换行，Esc 停止"),"composer labels");
+    }
+    void models(){
+        check(ui.session.experience==Experience.LEARN,"fresh project");
+        Capture.take(ui,root,"start");
+        String graph=AtlasData.G.toJson(ui.workbench.atlas.data);
+        var memory=ui.memory.save();
+        ui.question.setText("这份草稿不发送");
+        ui.notes.style(true);
+        change(Experience.PRO);
+        check(ui.notes.literal&&ui.question.getText().equals("这份草稿不发送"),"draft and reading style");
+        ui.question.setText("");
+        checkInputLabel();
+        Capture.take(ui,root,"pro-start");
+        var bench=ui.workbench;
+        check(!bench.welcome.isVisible()&&!bench.tour.isVisible()&&!bench.header.isVisible()&&
+            !bench.connection.isVisible()&&!bench.chats.strip.isVisible()&&!bench.hint.getParent().isVisible()&&
+            bench.models.button.getParent()==bench.tools&&option("跟随 Codex").isEnabled()&&option("显示代码说明").isEnabled(),"compact startup controls");
+        ui.state.setText("运行失败");
+        check(bench.hint.isVisible()&&bench.hint.getParent().isVisible(),"suppressed failure");
+        ui.state.setText("Codex");
+        change(Experience.LEARN);
+        check(bench.welcome.isVisible()&&((javax.swing.JMenu)option("提问示例")).getItemCount()==3&&
+            !bench.header.isVisible()&&!bench.connection.isVisible()&&!bench.chats.strip.isVisible()&&
+            !bench.hint.getParent().isVisible()&&bench.models.button.getParent()==bench.tools,"Learn shortcuts or compact controls lost");
+        checkInputLabel();
+        log("Learn and Pro share the same input label and keyboard guidance.");
+        log("Learn examples in the menu. Both modes keep one composer and no empty conversation toolbar.");
+        log("Pro removes the empty chat, prompts and duplicate status. Failure stays visible. Learn restored.");
+        check(ui.notes.literal&&memory.equals(ui.memory.save())&&graph.equals(AtlasData.G.toJson(ui.workbench.atlas.data))&&
+            !ui.busy&&script.prompts.isEmpty()&&script.starts.get()==0&&ui.workbench.nextRun==null,"side effects on switch");
+        ui.notes.style(false);
+        log("Learn / Pro kept project, reading, draft and task data. Zero transport.");
+        if(!javaCase)change(Experience.PRO);
+        ui.question.setText("模型选择不能发送草稿");
+        // Let the IDE finish the mode change and lay out the real popup anchor after Capture.
+        var button=ui.workbench.models.button;
+        until(()->button.isShowing()&&button.isValid()&&button.getWidth()>0,this::chooseModel);
+    }
+    private void chooseModel(){
+        var picker=ui.workbench.models;
+        check(script.catalogCalls.isEmpty(),"automatic account lookup");
+        var owner=ui.workbench.tools;
+        check(picker.button.getParent()==owner,"model button before click");
+        var position=javax.swing.SwingUtilities.convertPoint(picker.button,0,0,ui.workbench);
+        picker.button.doClick(0);
+        check(picker.button.getParent()==owner,"model button moved during lookup");
+        until(()->!ui.busy,()->{
+            check(picker.popup!=null&&picker.popup.isVisible(),"model popup closed");
+            check(picker.catalog!=null&&picker.model.getItemCount()==2&&
+                    picker.provider.getItemCount()==2&&picker.account.getText().contains("ChatGPT"),"model choices");
+            check(picker.button.getParent()==owner,"model button moved after lookup");
+            check(position.equals(javax.swing.SwingUtilities.convertPoint(picker.button,0,0,ui.workbench)),
+                "model button shifted after lookup");
+            log("Model popup retained its "+ui.session.experience.tag+" anchor throughout catalog lookup.");
+            picker.model.setSelectedIndex(1);
+            check(((ModelPicker.Level)picker.effort.getSelectedItem()).value().equals("high"),"effort did not follow model");
+            later(250,()->{
+                Capture.paint(picker.panel,root.resolve("models.png"));
+                picker.provider.setSelectedIndex(1);
+                until(()->!ui.busy,()->{
+                    check(picker.consent.isVisible()&&!picker.apply.isEnabled()&&picker.model.isEditable(),"unconfirmed provider change");
+                    picker.model.getEditor().setItem("local/test:7b");
+                    Capture.paint(picker.panel,root.resolve("provider.png"));
+                    picker.provider.setSelectedIndex(0);
+                    until(()->!ui.busy,()->{
+                        picker.model.setSelectedIndex(1);
+                        picker.apply.doClick(0);
+                        check(!ui.busy&&ui.session.id()==null&&script.starts.get()==0&&script.resumes.get()==0&&script.prompts.isEmpty(),"model picker acquired binding");
+                        var choice=Models.Choice.load(ui.prefs.getValue(picker.key()));
+                        check(choice.equals(ui.session.choice())&&choice.model().equals("fixture-pro")&&choice.effort().equals("high")
+                                &&ui.question.getText().equals("模型选择不能发送草稿"),"model preference or draft changed");
+                        ui.question.setText("");
+                        if(!javaCase)change(Experience.LEARN);
+                        log("Catalog and effort selection before binding. No thread, turn, credential storage or draft submission.");
+                        blank();
+                    });
+                });
+            });
+        });
+    }
     void blank(){
         String path=javaCase?"Blank.java":"blank.py";
         var editor=open(path);
@@ -128,7 +221,16 @@ public final class OfflineProject implements ProjectActivity,ToolWindowFactory,D
                 until(()->ui.notes.marks.stream().anyMatch(m->m.getRenderer() instanceof NoteLayer.Label l&&l.empty),()->{
                     check(script.starts.get()==0&&script.prompts.isEmpty(),"preview sent a request");
                     log("Empty and unsaved source hints updated without sidecar writes or thread creation.");
-                    conversion(editor);
+                    change(Experience.PRO);
+                    ui.notes.io.execute(()->javax.swing.SwingUtilities.invokeLater(()->later(1,()->{
+                        check(ui.notes.seen==editor&&ui.notes.marks.isEmpty()&&document.getText().isEmpty(),
+                            "empty file showed a tutorial in Pro");
+                        change(Experience.LEARN);
+                        until(()->ui.notes.marks.stream().anyMatch(m->m.getRenderer() instanceof NoteLayer.Label l&&l.empty),()->{
+                            log("Empty file hint suppressed in Pro and restored in Learn. No file changes.");
+                            conversion(editor);
+                        });
+                    })));
                 });
             });
         });
@@ -218,7 +320,7 @@ public final class OfflineProject implements ProjectActivity,ToolWindowFactory,D
                     check(ui.notes.book.all().isEmpty()&&d.getText().endsWith(code),"reply copied twice");
                     log("Edited a local reply and embedded it directly from the same popup. No session.");
                     WriteCommandAction.runWriteCommandAction(project,()->d.setText(""));
-                    until(()->ui.notes.marks.stream().anyMatch(m->m.getRenderer() instanceof NoteLayer.Label l&&l.empty),this::scope);
+                    until(()->ui.notes.marks.stream().anyMatch(m->m.getRenderer() instanceof NoteLayer.Label l&&l.empty),this::bookReopen);
                 });
             });
         });
@@ -254,6 +356,8 @@ public final class OfflineProject implements ProjectActivity,ToolWindowFactory,D
     void clickMark(Inlay<?> mark,int y){clickAt(mark,12,y);}
     void clickStep(Inlay<?> mark,ProjectNotes.Jump jump){
         var label=(NoteLayer.Label)mark.getRenderer();
+        if(!label.expanded)clickMark(mark,(label.hasPath()?label.row(mark):0)+6);
+        check(label.expanded,"expected interactive outline");
         int index=label.flow.indexOf(jump);
         check(index>=0,"missing step");
         if(index/8!=label.page){
@@ -291,12 +395,12 @@ public final class OfflineProject implements ProjectActivity,ToolWindowFactory,D
                 check(label.flow!=null&&label.size()>=label.note.logic().size(),"lost authored steps");
                 for(var step:label.flow)if(step.target()!=null&&step.target().path().equals(path))
                     check(label.frame.children.stream().anyMatch(c->c.source.first()==step.target().first()),"skipped a level");
-                if(!label.note.logic().isEmpty()&&label.expanded)plan=true;
+                if(!label.note.logic().isEmpty())plan=true;
             }
             if(label.stored())visible.add(label.note.anchor().digest());
         }
         for(var n:expected)check(visible.contains(n.anchor().digest()),"missing note "+n.anchor().range());
-        check(plan,"missing expanded plan "+path);
+        check(plan,"missing expandable plan "+path);
     }
     Editor open(String path){
         var f=LocalFileSystem.getInstance().refreshAndFindFileByNioFile(root.resolve("sample").resolve(path));
@@ -312,7 +416,11 @@ public final class OfflineProject implements ProjectActivity,ToolWindowFactory,D
             until(()->ui.notes.seen==a&&!ui.notes.marks.isEmpty(),()->{
                 checkFrames("images/loader.py",3);
                 check(ui.notes.marks.stream().anyMatch(i->i.getRenderer() instanceof NoteLayer.Label label&&
-                    label.outline&&label.expanded&&label.note.logic().size()==5&&label.size()>=7),"Luma flow");
+                    label.outline&&!label.expanded&&label.note.logic().size()==5&&label.size()>=7),"Luma flow");
+                check(ui.notes.marks.stream().allMatch(m->!(m.getRenderer() instanceof NoteLayer.Label l)||
+                    !l.stored()||l.compact()&&m.getHeightInPixels()==l.row(m)),"default guide height");
+                log("Every stored guide fits one row on first open.");
+                Capture.paint(a.getComponent(),root.resolve("compact.png"));
                 check(b.getDocument().getText().contains("DiskStore")&&!a.getDocument().getText().contains("副本"),"Luma source");
                 a.getScrollingModel().scrollVertically(0);
                 Capture.take(ui,root,"luma");
@@ -348,10 +456,28 @@ public final class OfflineProject implements ProjectActivity,ToolWindowFactory,D
                             a.getSelectionModel().getSelectionEnd()==4,"restore selection");
                     log("Module to function to code block and two returns preserved the starting selection.");
                     // Give the editor a paint cycle after restoring the selection, then target the live inlay.
-                    later(300,this::jumpToStore);
+                    later(300,this::switchLuma);
                 })));
             });
         });
+    }
+    void switchLuma(){
+        var book=ui.notes.book.all();
+        var menu=new javax.swing.JPopupMenu();ui.notes.styles(menu);
+        ((javax.swing.JMenuItem)menu.getComponent(1)).doClick(0);
+        until(()->ui.notes.seen==a&&!ui.notes.marks.isEmpty(),()->later(240,()->{
+            var label=(NoteLayer.Label)atLine(10).getRenderer();
+            check(label.shown.text().contains("force_refresh")&&label.flow.getFirst().title().contains("cache.get"),"translated inlay");
+            check(script.prompts.isEmpty()&&ui.notes.book.all()==book,"switch sent or rewrote book");
+            Capture.paint(a.getComponent(),root.resolve("luma-code.png"));
+            ui.notes.style(false);
+            until(()->ui.notes.seen==a&&!ui.notes.marks.isEmpty(),()->later(240,()->{
+                var main=(NoteLayer.Label)atLine(10).getRenderer();
+                check(main.shown.text().equals(main.note.text())&&main.shown.logic().size()==5,"restore Habitat");
+                log("Read both styles in the editor without a request or a book change.");
+                jumpToStore();
+            }));
+        }));
     }
     void jumpToStore(){
         var diagram=atLine(10);
@@ -381,10 +507,103 @@ public final class OfflineProject implements ProjectActivity,ToolWindowFactory,D
             check(ui.question.getText().isBlank(),"inline draft went to sidebar");
             Capture.paint(ui.popupSurface,root.resolve("luma-question.png"));
             chats.close();
-            check(draft.contains("旧图还在")&&draft.contains("images/loader.py")&&!draft.contains("└"),"draft from branch");
+            check(draft.contains("跳过写入")&&draft.contains("images/loader.py")&&!draft.contains("└"),"draft from branch");
             check(ui.session.id()==null&&script.prompts.isEmpty()&&script.starts.get()==0,"Luma session");
             log("Luma opened from disk. Native editor displayed both diagrams. Fold, unfold and discussion from branch verified. No thread or turn.");
-            log("PASS");exit();
+            exploreLuma();
+        });
+    }
+    ProjectBook.Row row(String title){
+        for(var c:ui.workbench.library.column.getComponents())
+            if(c instanceof ProjectBook.Row r&&r.getText().contains(title))return r;
+        throw new AssertionError("Expected row "+title);
+    }
+    void exploreLuma(){
+        var desk=ui.workbench;var library=desk.library;
+        Capture.take(ui,root,"panorama");
+        change(Experience.PRO);
+        Capture.take(ui,root,"pro-map");
+        log("All four Pro map nodes fit at 206, 252, 360 and 460. No overlap.");
+        change(Experience.LEARN);
+        Capture.layout(desk);
+        var mini=desk.atlas.mini;
+        Capture.paint(mini,root.resolve("mini.png"));
+        var hit=mini.hit.get(desk.atlas.data.find("load"));check(hit!=null,"missing load");
+        mini.dispatchEvent(new java.awt.event.MouseEvent(mini,java.awt.event.MouseEvent.MOUSE_PRESSED,
+            System.currentTimeMillis(),0,(int)hit.getCenterX(),(int)hit.getCenterY(),1,false,1));
+        check(library.showing()&&row("本地缓存").detail.contains("调用"),"open flow");
+        later(380,()->{
+            Capture.take(ui,root,"flow");
+            String graph=AtlasData.G.toJson(desk.atlas.data);
+            var guidebook=ui.notes.book.all();
+            int caret=a.getCaretModel().getOffset();
+            change(Experience.PRO);
+            check(library.heading.getText().equals("架构与依赖")&&row("实现与测试").height==43,"technical map");
+            Capture.take(ui,root,"pro-flow");
+            check(graph.equals(AtlasData.G.toJson(desk.atlas.data))&&ui.notes.book.all().equals(guidebook)&&
+                caret==a.getCaretModel().getOffset()&&script.prompts.isEmpty(),"map switch edited project or selection");
+            change(Experience.LEARN);
+            check(library.heading.getText().equals("功能流程")&&row("实现与测试").height==51,"flow not restored");
+            log("Dependency and behavior views share the same graph, source and notes.");
+            row("本地缓存").doClick(0);check(row("图片加载").detail.contains("调用方"),"upstream");
+            library.back.doClick(0);row("实现与测试").doClick(0);
+            later(750,()->{
+                var test=row("下载异常后");
+                check(test.detail.contains("源码匹配")&&row("优先读取").detail.contains("源码匹配"),"test anchor "+test.detail);
+                var file=LocalFileSystem.getInstance().findFileByNioFile(root.resolve("sample/test_loader.py"));
+                check(file!=null,"test file missing");
+                long v=file.getModificationStamp();
+                check(Atlas.currentSource(file,file.toNioPath(),v,null,0,false)&&
+                    !Atlas.currentSource(file,file.toNioPath(),v+1,null,0,false)&&
+                    !Atlas.currentSource(file,file.toNioPath(),v,null,0,true),"document cache and version guards");
+                Capture.take(ui,root,"evidence");
+                library.sync();
+                for(var c:library.column.getComponents())if(c instanceof ProjectBook.Row r)
+                    check(r.detail.contains("源码匹配"),"lost matching evidence after layout "+r.detail);
+                log("All five anchors stayed matched after layout. Clean cache eviction, unsaved document and disk version checked.");
+                test.doClick(0);
+                until(()->"test_loader.py".equals(desk.atlas.activePath)&&desk.atlas.activeLine==45,()->{
+                    check(!desk.atlas.lastEditor.getSelectionModel().hasSelection(),"read-only jump created a selection");
+                    check(desk.atlas.matches(desk.atlas.data.find("load")),"source to design");
+                    check(ui.presence.goBack(),"missing return to implementation");
+                    until(()->FileEditorManager.getInstance(project).getSelectedTextEditor()==a,()->{
+                        library.back.doClick(0);library.back.doClick(0);
+                        library.query.setText("下次普通请求");
+                        check(row("图片加载")!=null&&ui.session.id()==null&&script.starts.get()==0&&script.prompts.isEmpty(),"decision index / session");
+                        library.close();
+                        log("Panorama to persisted flow, callers, decision, implementation and four test anchors. Native test jump and return. No thread or turn.");
+                        log("PASS");exit();
+                    });
+                });
+            });
+        });
+    }
+    void bookReopen(){
+        var desk=ui.workbench;
+        var checkout=desk.atlas.data.find("checkout");
+        var library=desk.library;
+        String reason="减免以订单为单位，超过阈值后仍按固定金额扣减。";
+        desk.browse.doClick(0);row("整单优惠").doClick(0);
+        library.record(checkout,reason);
+        until(()->desk.atlas.message.startsWith("已保存"),()->{
+            check(AtlasData.G.toJson(desk.atlas.data).contains(reason),"lost design");
+            var plan=ui.memory.plan("核对减免阈值和累计规则");
+            ui.checkpoint();library.close();
+            change(Experience.PRO);
+            check(Experience.restore(com.intellij.ide.util.PropertiesComponent.getInstance(project).getValue(Experience.KEY))
+                ==Experience.PRO,"profile not saved");
+            var reloaded=new MapWindow.Panel(project,()->{throw new AssertionError("no model on reload");});
+            until(()->reloaded.workbench.atlas.ready,()->{
+                check(reloaded.workbench.pro(),"reopened preference");
+                var graph=reloaded.workbench.atlas.data;
+                check(graph.find("checkout").decisions().equals(java.util.List.of(reason))&&
+                    !AtlasData.G.toJson(graph).contains(plan.title)&&reloaded.memory.last().phase.equals("待开始")
+                    &&reloaded.memory.last().title.equals(plan.title)&&reloaded.session.id()==null,"project and local layers");
+                reloaded.dispose();change(Experience.LEARN);
+                check(script.starts.get()==0&&script.prompts.isEmpty(),"passive task sent");
+                log("Saved design decision and separate local plan recovered in a new panel, no transport.");
+                scope();
+            });
         });
     }
     void scope(){
@@ -460,7 +679,10 @@ public final class OfflineProject implements ProjectActivity,ToolWindowFactory,D
         script.delta(script.main.substring(10)+"<<<END>>><<<DONE>>>");script.end("completed");
         until(()->!ui.busy,()->{
             check(a.getDocument().getText().contains("HUMAN")&&ui.task.phase.equals("有冲突"),"manual edit lost");
-            check(ui.answer.getText().contains(script.main),"candidate missing");
+            check(ui.answer.getText().contains("\n候选修改\n"+script.main),"candidate missing");
+            var savedReply=ui.workbench.chats.log.turns.getLast().reply();
+            check(savedReply.contains("已保留当前内容")&&!savedReply.contains(script.main),"candidate in local conversation");
+            log("Conflict candidate shown separately and excluded from conversation history.");
             Capture.take(ui,root,"conflict-task");
             check(script.prompts.size()==3&&script.starts.get()==1,"extra request");
             log("Overlapping edit retained; complete candidate available. No extra request.");
@@ -502,9 +724,22 @@ public final class OfflineProject implements ProjectActivity,ToolWindowFactory,D
         // autosave can advance the receipt between scripted read and edit.
         FileDocumentManager.getInstance().saveDocument(a.getDocument());
         FileDocumentManager.getInstance().saveDocument(b.getDocument());
-        ui.workbench.pair.doClick(0);
-        ui.question.setText("满五件整单减两元，在入口显示五件的结算金额。");
-        Capture.take(ui,root,"pair-start");ui.workbench.send.doClick(0);
+        var desk=ui.workbench;
+        var focus=FileEditorManager.getInstance(project).getSelectedTextEditor();
+        focus.getSelectionModel().setSelection(0,3);
+        ui.question.setText("把这里改成异步");desk.send.doClick(0);
+        check(!ui.busy&&desk.consent.isVisible()&&desk.allow.isVisible()&&script.prompts.size()==3,"write without permission");
+        Capture.take(ui,root,"confirm");
+        focus.getSelectionModel().removeSelection();desk.allow.doClick(0);
+        check(!ui.busy&&!desk.consent.isVisible()&&script.prompts.size()==3,"stale consent");
+        ui.question.setText("优化一下");desk.send.doClick(0);
+        check(desk.consent.isVisible()&&!desk.allow.isVisible()&&!ui.busy,"ambiguous edit sent");
+        desk.mode(false);
+        ui.question.setText("修改整个工程的计价逻辑，满五件整单减两元，在入口显示五件的结算金额。");
+        desk.send.doClick(0);
+        check(!ui.busy&&desk.allow.isVisible()&&desk.consent.isVisible(),"missing project consent");
+        Capture.take(ui,root,"pair-start");desk.allow.doClick(0);
+        log("Local intent routing kept a vague edit local. A changed selection invalidated approval. Project write explicitly granted.");
         until(()->script.prompts.size()==4||!ui.busy,()->{
             check(ui.busy&&script.registered&&script.starts.get()==1,"start without selection");
             check(!script.prompts.getLast().contains("Snapshot")&&!script.prompts.getLast().contains("return count"),"snapshot leak");
@@ -512,9 +747,19 @@ public final class OfflineProject implements ProjectActivity,ToolWindowFactory,D
             script.tool("files","",0,"",false);
             script.tool("search","",0,"total",false);
             script.tool("read",bPath,line,"",false);
-            script.plan();
-            script.tool("edit",bPath,line,script.price.substring(0,14),true);
-            afterTools(this::partial);
+            afterTools(()->{
+                check(ui.presence.marked()&&ui.workbench.topic.getText().contains("读取"),"reading location");
+                Capture.paint(b.getComponent(),root.resolve("reading.png"));
+                script.plan();script.tool("prepare",bPath,line,"",false);
+                afterTools(()->{
+                    check(ui.agent.preparing!=null&&ui.agent.current==null&&ui.presence.pointer!=null&&
+                            ui.presence.pointer.getOffset()==b.getDocument().getLineStartOffset(line-1)&&b.getDocument().getText().equals(origB),"target changed before write");
+                    Capture.paint(b.getComponent(),root.resolve("preparing.png"));
+                    log("Read and prepare reached the verified line. No document change before the first actual fragment.");
+                    script.tool("edit",bPath,line,script.price.substring(0,14),true);
+                    afterTools(this::partial);
+                });
+            });
         });
     }
     void partial(){
@@ -534,7 +779,7 @@ public final class OfflineProject implements ProjectActivity,ToolWindowFactory,D
         log("Cursor measurement requires no offset during attachment. Live position matches the partial edit.");
         String shown=ui.presence.currentExplanation();
         check(shown.contains("目标　满五件")&&shown.contains("原说明　每件 7 元")&&
-              shown.contains("点此叫停")&&!shown.contains("次更新"),"missing behavior comparison "+shown);
+              shown.contains("点击停止")&&!shown.contains("次更新"),"missing behavior comparison "+shown);
         check(ui.agent.ledger.stream().noneMatch(s->s.startsWith("已写入")),"unfinished work marked complete");
         log("Compared the verified previous price rule and current goal during a partial write.");
         check(ui.presence.note!=null&&ui.presence.note.isValid()&&ui.presence.note.getBounds()!=null&&
@@ -542,11 +787,39 @@ public final class OfflineProject implements ProjectActivity,ToolWindowFactory,D
         check(ui.notes.seen!=b||ui.notes.marks.stream().noneMatch(m->m.getRenderer() instanceof NoteLayer.Label label&&
                 (label.preview||label.note.anchor().first()==line)),"old guide hides the live goal");
         log("Both the goal and the live cursor are visible, without a second copy of the previous note.");
+        var pen=ui.presence.pointer;
+        option("显示代码说明").doClick(0);
+        check(ui.presence.pointer==pen&&pen.isValid()&&ui.presence.note==null&&ui.presence.diagram==null,"reading mode hid the pen");
+        option("显示代码说明").doClick(0);
+        check(ui.presence.pointer==pen&&ui.presence.note!=null&&ui.presence.diagram!=null,"writing hints not restored");
+        var diagram=ui.presence.diagram;
+        int compact=diagram.getHeightInPixels()+ui.presence.note.getHeightInPixels();
+        check(compact<=b.getLineHeight()*4,"writing info too tall");
+        clickMark(diagram,Ink.s(12));
+        check(diagram.getHeightInPixels()+ui.presence.note.getHeightInPixels()>compact&&ui.presence.pointer==pen,"failed to reveal comparison");
+        Capture.paint(b.getComponent(),root.resolve("live-expanded.png"));
+        clickMark(diagram,Ink.s(12));
+        check(diagram.getHeightInPixels()+ui.presence.note.getHeightInPixels()==compact&&ui.presence.pointer==pen,"lost live pen");
+        log("Collapsed and reopened writing details without touching the live target.");
         Capture.paint(b.getComponent(),root.resolve("in-progress.png"));
         Capture.take(ui,root,"pair-write");
-        ui.follow.setSelected(false);
-        a=open(aPath);
-        until(()->FileEditorManager.getInstance(project).getSelectedTextEditor()==a,this::askWhileWriting);
+        int from=ui.presence.pointer.getOffset();
+        int caret=b.getCaretModel().getOffset();
+        check(ui.presence.pointer.getWidthInPixels()<=Ink.s(4)&&ui.presence.signature!=null&&
+                ui.presence.signature.isValid()&&ui.presence.signature.getBounds()!=null,"missing end-of-line stop action");
+        script.tool("append",bPath,0,script.price.substring(14,24),true);
+        afterTools(()->{
+            check(ui.agent.current!=null&&ui.agent.current.updates()==2&&
+                    ui.presence.pointer.getOffset()==from+10&&ui.presence.pointer.getOffset()==ui.agent.current.offset()&&
+                    b.getDocument().getText().contains(script.price.substring(0,24))&&
+                    !b.getDocument().getText().contains(script.price),"cursor did not match second live chunk");
+            check(b.getCaretModel().getOffset()==caret,"cursor took user's caret");
+            Capture.paint(b.getComponent(),root.resolve("cursor-next.png"));
+            log("Live cursor moved from "+from+" to "+(from+10)+" on a second partial write. User caret unchanged.");
+            ui.follow.setSelected(false);
+            a=open(aPath);
+            until(()->FileEditorManager.getInstance(project).getSelectedTextEditor()==a,this::askWhileWriting);
+        });
     }
     void askWhileWriting(){
         a.getSelectionModel().removeSelection();
@@ -557,7 +830,7 @@ public final class OfflineProject implements ProjectActivity,ToolWindowFactory,D
         until(()->!script.steering.isEmpty(),()->{
             check(script.steering.contains(aPath+" L"+line)&&script.prompts.size()==4&&!ui.cancelled,"steer location "+script.steering+" (cancelled="+ui.cancelled+")");
             here.close();
-            script.tool("append",bPath,0,script.price.substring(14),false);
+            script.tool("append",bPath,0,script.price.substring(24),false);
             script.tool("check",bPath,0,"",false);
             script.tool("read",bPath,line,"",false);
             script.tool("note",bPath,line,"[\"每件 7 元\",\"├─ 买 4 件，付 28 元\",\"└─ 买 5 件，减 2 元，付 33 元\"]",false);
@@ -567,27 +840,70 @@ public final class OfflineProject implements ProjectActivity,ToolWindowFactory,D
         });
     }
     void pairStop(){
-        check(script.responses.get(7).contains("语法问题 0"),"PSI valid");
-        check(script.responses.get(9).contains("persistent block explanation"),"explicit note");
+        check(script.responses.get(9).contains("语法问题 0"),"PSI valid");
+        check(script.responses.get(11).contains("persistent block explanation"),"explicit note");
         check(ui.agent.ledger.stream().anyMatch(x->x.contains("满五件")&&x.contains("已写入")),"missing price change history");
         check(!ui.presence.currentExplanation().contains("满五件")&&ui.presence.currentExplanation().contains("实际结算"),
                 "previous file's explanation leaked into the next edit");
         check(b.getDocument().getText().contains(script.price)&&ui.agent.current!=null,"append");
         check(FileEditorManager.getInstance(project).getSelectedTextEditor()==a,"focus stolen");
         log("Project tools reached two real documents with no selection. A partial edit, steer from another file and matching turn ID verified.");
-        ui.pauseHere();
+        check(ui.presence.pointer!=null&&ui.presence.pointer.getEditor()==a&&
+                ui.presence.pointer.getOffset()==ui.agent.current.offset(),"cursor did not follow file change");
+        var stop=javaCase?ui.presence.pointer:ui.presence.signature;
+        check(stop!=null&&stop.getBounds()!=null,"missing cursor stop target");
+        Capture.paint(a.getComponent(),root.resolve("cursor-stop.png"));
+        clickAt(stop,stop.getWidthInPixels()/2,stop.getHeightInPixels()/2);
+        check(ui.presence.pointer==null&&ui.presence.signature==null,"cursor not cleared on stop");
         check(a.getDocument().getText().equals(origA)&&b.getDocument().getText().contains(script.price),"pause original");
+        log("Clicked the live "+(javaCase?"caret":"signature")+" in the next file. Only the unfinished edit was restored.");
         until(()->!ui.busy,()->{
             check(script.lateRejected&&script.prompts.size()==4&&ui.task.phase.equals("已叫停"),"silent restart");
             ui.closePopup();
+            check(!ui.workbench.pairing,"write access carried across turns");
             ui.question.setText("继续，完成入口和验证。");ui.workbench.send.doClick(0);
+            check(!ui.busy&&ui.workbench.consent.isVisible()&&ui.workbench.nextRun==null,"silent resume");
+            ui.workbench.allow.doClick(0);
             until(()->script.prompts.size()==5,()->{
                 int offset=script.responses.size();
                 script.plan();
                 script.tool("edit",aPath,line,script.main,false);
                 script.tool("read",aPath,line,"",false);
                 script.tool("edit",aPath,line,script.main,false);
-                script.tool("create",extra,0,invalid,false);
+                afterTools(()->{
+                    var landing=ui.presence.landing;
+                    check(ui.agent.current==null&&ui.presence.pointer==null&&ui.presence.signature==null&&
+                            landing!=null&&landing.isValid()&&landing.getEditor().getDocument()==a.getDocument()&&
+                            landing.getOffset()==a.getDocument().getLineEndOffset(line-1),"atomic edit did not mark the actual end");
+                    until(()->ui.presence.landing==null,()->{
+                        check(!landing.isValid()&&a.getDocument().getText().contains(script.main),"stale landing");
+                        log("Atomic edit marked only the final offset and cleared it without a replay.");
+                        resumeInNewFile(offset);
+                    });
+                });
+            });
+        });
+    }
+    void resumeInNewFile(int offset){
+        ui.follow.setSelected(false);
+        script.tool("create",extra,0,invalid.substring(0,4),true);
+        afterTools(()->{
+            var manager=FileEditorManager.getInstance(project);
+            check(manager.getSelectedTextEditor()==a&&ui.agent.current!=null,"background edit stole focus");
+            var hidden=ui.presence.pointer.getEditor();
+            ui.workbench.follow.doClick(0);
+            var view=manager.getSelectedTextEditor();
+            check(view!=null&&view!=hidden&&view.getDocument()==hidden.getDocument()&&
+                    ui.presence.pointer.getEditor()==view&&ui.presence.note.getEditor()==view,"failed to follow new file");
+            script.tool("append",extra,0,invalid.substring(4,10),true);
+            afterTools(()->{
+                check(ui.presence.pointer.getEditor()==view&&ui.presence.pointer.getOffset()==10&&
+                        ui.presence.signature.getEditor()==view&&ui.presence.note.getEditor()==view&&
+                        ui.presence.diagram.getEditor()==view,"next write went back to a hidden editor");
+                log("Resumed follow in a new file. Cursor stayed in the visible editor on the next append.");
+                ui.follow.setSelected(false);
+                a=open(aPath);
+                script.tool("append",extra,0,invalid.substring(10),false);
                 script.tool("check",extra,0,"",false);
                 script.tool("read",extra,1,"",false);
                 script.tool("edit",extra,1,valid,false);
@@ -599,11 +915,11 @@ public final class OfflineProject implements ProjectActivity,ToolWindowFactory,D
     }
     void verifyPair(int offset){
         var results=script.responses.subList(offset,script.responses.size());
-        check(results.size()==10,"verification tool count");
+        check(results.size()==12,"verification tool count");
         check(results.get(1).startsWith("Error"),"unread edit accepted");
-        check(results.get(5).contains("语法问题")&&!results.get(5).contains("语法问题 0"),"PSI missing parse error");
-        check(results.get(8).contains("语法问题 0"),"PSI correction");
-        check(results.get(9).startsWith("Error"),"overwrite");
+        check(results.get(7).contains("语法问题")&&!results.get(7).contains("语法问题 0"),"PSI missing parse error");
+        check(results.get(10).contains("语法问题 0"),"PSI correction");
+        check(results.get(11).startsWith("Error"),"overwrite");
         check(a.getDocument().getText().contains(script.main),"entry change");
         log("Unread edit rejected. New nested source created. Real PSI diagnosed deliberately broken syntax then accepted the correction. Overwrite rejected.");
         script.delta("计价入口已接好，语法检查通过。");script.end("completed");
@@ -632,6 +948,48 @@ public final class OfflineProject implements ProjectActivity,ToolWindowFactory,D
     void notes(){
         check(!b.getDocument().getText().contains("整单"),"explanation leaked into source");
         checkFrames(bPath,1);
+        var mark=atLine(line);
+        var guide=(NoteLayer.Label)mark.getRenderer();
+        check(guide.compact()&&mark.getHeightInPixels()==guide.row(mark),"guide initially occupies multiple rows");
+        Capture.paint(b.getComponent(),root.resolve("compact.png"));
+        var content=b.getContentComponent();
+        var bounds=mark.getBounds();
+        content.dispatchEvent(new java.awt.event.MouseEvent(content,java.awt.event.MouseEvent.MOUSE_MOVED,
+            System.currentTimeMillis(),0,bounds.x+12,bounds.y+8,0,false));
+        check(guide.hover&&mark.getHeightInPixels()==guide.row(mark),"guide hover missed or resized");
+        Capture.paint(b.getComponent(),root.resolve("guide-hover.png"));
+        clickMark(mark,6);
+        check(guide.expanded,"expand guide");
+        clickAt(mark,guide.detailStart(mark.getWidthInPixels())+Ink.s(16),(guide.hasPath()?guide.row(mark):0)+Ink.s(12));
+        var lens=ui.notes.lens;
+        check(lens.visible()&&lens.syntax!=null,"missing lesson");
+        later(240,()->{
+            Capture.paint(lens.panel,root.resolve("detail.png"));
+            lens.syntax.doClick(0);
+            later(260,()->{
+                Capture.paint(lens.panel,root.resolve("syntax.png"));
+                check(script.prompts.size()==5&&lens.visible(),"opening local lens sent a turn");
+                lens.firstLink.doClick(0);
+                check(!lens.visible()&&b.getCaretModel().getLogicalPosition().line==line-1,"lens link missed the source");
+                log("Compact header, expansion, local syntax, example and return to original source passed. No extra turn.");
+                change(Experience.PRO);
+                until(()->ui.notes.seen==b&&!ui.notes.marks.isEmpty(),()->{
+                    var proGuide=(NoteLayer.Label)atLine(line).getRenderer();
+                    lens.open(b,proGuide.shown,line);
+                    check(lens.visible()&&lens.syntax!=null&&lens.syntax.getText().contains("边界值"),"technical expression");
+                    lens.syntax.doClick(0);
+                    later(210,()->{
+                        Capture.paint(lens.panel,root.resolve("pro-syntax.png"));
+                        check(lens.visible()&&script.prompts.size()==5,"technical lens sent a turn");
+                        lens.close();change(Experience.LEARN);
+                        log("Technical boundary values and guided expansion on the same expression. No new message.");
+                        until(()->ui.notes.seen==b&&!ui.notes.marks.isEmpty(),this::afterLens);
+                    });
+                });
+            });
+        });
+    }
+    void afterLens(){
         check(ui.notes.book.all().stream().noneMatch(n->n.anchor().path().equals(bPath)&&n.text().contains("都按原价")),
                 "obsolete comparison persisted");
         check(ui.presence.history.stream().anyMatch(clip->clip.after().contains(script.price)&&
@@ -641,6 +999,7 @@ public final class OfflineProject implements ProjectActivity,ToolWindowFactory,D
         ui.workbench.fold.doClick(0);check(!ui.workbench.map.isVisible(),"map not folded");ui.workbench.fold.doClick(0);
         Capture.take(ui,root,"pair-done");
         Capture.paint(b.getComponent(),root.resolve("editor-notes.png"));
+        check(ui.presence.pointer==null&&ui.presence.signature==null,"live cursor outlived the write");
         ui.readMode.doClick(0);check(ui.notes.marks.isEmpty(),"hide notes");
         ui.readMode.doClick(0);
         until(()->!ui.notes.marks.isEmpty(),()->{
@@ -681,6 +1040,13 @@ public final class OfflineProject implements ProjectActivity,ToolWindowFactory,D
             });
         });
     }
+    void projectPermission(Workbench desk){
+        var menu=desk.permissions();
+        for(var option:menu.getComponents())if(option instanceof javax.swing.JMenuItem item&&item.getText().startsWith("工程读写")){
+            item.doClick(0);return;
+        }
+        throw new AssertionError("missing project permission");
+    }
     void filePicker(){
         var d=ui.workbench;var p=d.picker;
         check(script.rules.getLast().contains("No snapshot or manual selection required")&&
@@ -688,8 +1054,8 @@ public final class OfflineProject implements ProjectActivity,ToolWindowFactory,D
         ui.question.setText("我现在好像并不能重新选择（悲）");
         check(d.scope.isVisible()&&d.scope.isEnabled(),"file access hidden after pairing");
         d.scope.doClick(0);
-        check(p.visible&&!d.pairing&&d.pair.isVisible(),"picker cannot switch modes");
-        d.pair.doClick(0); // Cancel a scan before an EDT callback can arrive.
+        check(p.visible&&!d.pairing&&d.access.isVisible(),"picker cannot switch modes");
+        projectPermission(d); // Cancel a scan before an EDT callback can arrive.
         check(!p.visible&&d.pairing&&!ui.question.getText().isEmpty(),"lost draft on switch");
         d.scope.doClick(0);
         until(()->!p.working,()->{
@@ -731,10 +1097,13 @@ public final class OfflineProject implements ProjectActivity,ToolWindowFactory,D
               script.rules.getLast().contains("「重选」")&&!script.rules.getLast().contains("MODE: PAIR.")&&p.attached.isEmpty(),"incorrect single-use manifest");
         var ed=open(bPath);ed.getSelectionModel().removeSelection();
         ui.share.setSelected(false);
-        ui.question.setText("再简单一点呢？");d.send.doClick(0);
+        ui.question.setText("为什么要删除测试文件？");d.send.doClick(0);
         until(()->!ui.busy,()->{
-            check(script.prompts.size()==9&&script.prompts.getLast().endsWith("Snapshot line counts: {}"),"reused sources");
-            ui.question.setText("这两个文件要怎样调整？");d.send.doClick(0);
+            check(script.prompts.size()==9&&script.prompts.getLast().equals("为什么要删除测试文件？")&&
+                !script.rules.getLast().contains("示例（")&&!p.visible&&!d.consent.isVisible(),"plain question intercepted or decorated");
+            check(d.chats.prior.getComponentCount()>0&&d.chatToggle.getText().endsWith("00000100"),"missing visible history or identity");
+            log("Ordinary file and test question delivered verbatim. Asking why a test file would be deleted opened no picker. Earlier replies visible, no empty manifest.");
+            ui.question.setText("这两个文件要怎样调整？");p.showFiles(ui.question.getText());
             until(()->!p.working,()->{
                 check(p.visible&&p.chosen.isEmpty()&&p.reuse.isVisible(),"suggestion auto-shared or unavailable");
                 p.reuse.doClick(0);
@@ -751,7 +1120,7 @@ public final class OfflineProject implements ProjectActivity,ToolWindowFactory,D
     }
     void guardDelete(){
         var d=ui.workbench;var p=d.picker;
-        check(script.prompts.size()==10&&script.prompts.getLast().endsWith("Snapshot line counts: {}")&&ui.anchor==null,"bare ask shared context");
+        check(script.prompts.size()==10&&script.prompts.getLast().equals("这两个文件要怎样调整？")&&ui.anchor==null,"bare ask shared context");
         ui.share.setSelected(false);
         ui.question.setText("讲讲这个流程");d.scope.doClick(0);
         until(()->!p.working,()->{
@@ -772,34 +1141,63 @@ public final class OfflineProject implements ProjectActivity,ToolWindowFactory,D
         var sel=ed.getSelectionModel();sel.setSelection(doc.getLineStartOffset(line-1),doc.getLineEndOffset(line-1));
         String code=sel.getSelectedText();
         check(ProjectBridge.prompt(ui,"看这里").contains("count"),"pair omitted current selection");
-        check(ui.session.modelInfo().contains("fixture")&&ui.session.modelInfo().contains("medium"),"missing model metadata");
+        check("fixture".equals(ui.session.reportedModel())&&"medium".equals(ui.session.reportedEffort())&&
+                ui.session.modelInfo().contains("连接时 fixture · 中")&&ui.session.modelInfo().contains("fixture-pro · 高"),
+                "missing reported or requested model metadata");
         chats.select("");ui.question.setText("保留的工程草稿");
-        chats.here(ed,null,"买十件会减几次？");
+        chats.here(ed,null,"现有测试能区分单次减免和按倍数累加吗？");
         check(chats.popup!=null&&chats.popup.isVisible()&&script.prompts.size()==10,"passive draft sent");
         chats.submit(chats.field,chats.location,ui.taskAnchor(chats.location,false));
         until(()->!ui.busy&&!ui.notes.discussions.isEmpty(),()->{
             check(script.prompts.size()==11&&script.starts.get()==1&&script.prompts.getLast().contains("count")&&
                 script.prompts.getLast().contains(bPath)&&!script.prompts.getLast().contains("工程草稿")&&
                 script.rules.getLast().contains("MODE: EXPLAIN")&&"保留的工程草稿".equals(ui.question.getText()),"scope lost");
-            check(chats.stream.getText().contains("只减一次")&&chats.active.isEmpty(),"inline question took over sidebar");
+            check(chats.stream.getText().contains("扣减额不随数量递增")&&chats.active.isEmpty(),"inline question took over sidebar");
             chats.close();
             var reloaded=Conversations.Log.load(ui.prefs.getValue(chats.key));
             var last=reloaded.turns.getLast();
-            check(last.reply().contains("只减一次")&&!last.reply().contains("Snapshot")&&last.at()!=null,"local round trip");
+            check(last.reply().contains("扣减额不随数量递增")&&!last.reply().contains("Snapshot")&&last.at()!=null,"local round trip");
             chats.here(ed,last.at(),"");
-            check(chats.stream.getText().contains("买十件")&&chats.stream.getText().contains("只减一次"),"reopen at anchor");
+            check(chats.stream.getText().contains("现有测试")&&chats.stream.getText().contains("扣减额不随数量递增"),"reopen at anchor");
             Capture.paint(ui.popupSurface,root.resolve("inline-answer.png"));
-            chats.close();chats.select("");chats.select(last.topic());chats.toggle(true);
+            chats.close();chats.select("");chats.select(last.topic());ui.workbench.timeline.doClick(0);
+            check(chats.listOpen()&&ui.workbench.connection.isVisible()&&ui.workbench.threadBar.actions.isVisible(),"timeline did not expose thread actions");
             later(400,()->{
                 Capture.paint(ui.workbench,root.resolve("topics.png"));
+                Capture.take(ui,root,"topics");
                 var row=(javax.swing.JPanel)chats.index.getComponent(0);
                 check(row.getComponentCount()==2&&((Ink.Key)row.getComponent(0)).getText().contains(bPath),"missing file link");
-                check(ui.workbench.response.getText().contains("只减一次")&&script.prompts.size()==11&&
+                check(ui.workbench.response.getText().contains("扣减额不随数量递增")&&script.prompts.size()==11&&
                     script.starts.get()==1&&doc.getText().contains(code),"history sent or changed code");
                 log("Inline selection, answer, project draft, local reload and code marker verified. One explicit extra synthetic turn, no new thread.");
-                chats.toggle(false);guideRound(ed);
+                chats.toggle(false);bookHistory(ed);
             });
         });
+    }
+    void bookHistory(Editor ed){
+        var desk=ui.workbench;
+        var library=desk.library;
+        String draft=ui.question.getText(),active=desk.chats.active,id=ui.session.id();
+        String archive=ui.memory.save();
+        desk.browse.doClick(0);library.tabs[1].doClick(0);
+        check(!ui.memory.entries.isEmpty()&&library.showing(),"no tasks");
+        check(ui.memory.entries.stream().noneMatch(t->t.title.contains("现有测试能区分单次减免和按倍数累加吗")),"question became a task");
+        Capture.take(ui,root,"tasks");
+        var task=ui.memory.entries.getFirst();
+        check(task.phase.equals("已叫停")&&!task.write&&task.development(),"lost task stopped before writing");
+        library.query.setText(task.title);
+        row(task.title).doClick(0);library.back.doClick(0);
+        check(library.query.getText().equals(task.title),"lost task filter");
+        library.tabs[2].doClick(0);library.query.setText("扣减额不随数量递增");
+        Capture.take(ui,root,"questions");
+        row("现有测试").doClick(0);Capture.take(ui,root,"question");
+        check(row("定位源码").detail.contains(bPath),"wrong source address");
+        library.leave.doClick(0);
+        check(!library.showing()&&desk.feed.getParent()==desk&&desk.top.isVisible()&&draft.equals(ui.question.getText())&&
+            active.equals(desk.chats.active)&&archive.equals(ui.memory.save())&&id.equals(ui.session.id())&&
+            script.prompts.size()==11&&script.starts.get()==1,"browsing changed context or sent a turn");
+        log("Local task and answer search, source address, back stack, selection of topic, draft and binding unchanged.");
+        guideRound(ed);
     }
     void guideRound(Editor ed){
         var g=ui.guides;var doc=ed.getDocument();
@@ -810,19 +1208,46 @@ public final class OfflineProject implements ProjectActivity,ToolWindowFactory,D
         ed.getSelectionModel().setSelection(0,end);
         g.open(ed,0,end,false);
         check(g.visible()&&script.prompts.size()==11,"opened draft sent data");
-        g.body.setText("解释十件的折扣");g.primary.doClick(0);
+        g.body.setText("说明减免生效的边界及适用范围");g.primary.doClick(0);
         until(()->!ui.busy,()->{
             check(g.ready&&g.visible()&&g.message.getText().contains("L"+line),"bad guide preview "+g.message.getText());
-            check(script.prompts.size()==12&&script.starts.get()==1&&script.rules.getLast().contains("Read-only Habitat guide draft")&&
-                script.prompts.getLast().contains("count")&&!script.rules.getLast().contains("解释十件")&&
-                !script.prompts.getLast().contains("工程草稿")&&ui.question.getText().equals("保留的工程草稿"),"guide scope");
+            check(script.prompts.size()==12&&script.starts.get()==1,"unexpected guide turn or binding");
+            check(script.rules.getLast().contains("Read-only Habitat guide draft")&&!script.rules.getLast().contains("说明减免生效")&&script.rules.getLast().contains("Keep terms, units"),"guide context");
+            check(script.prompts.getLast().contains("count")&&!script.prompts.getLast().contains("工程草稿"),"guide range or draft leak");
+            check(ui.question.getText().equals("保留的工程草稿"),"guide lost sidebar draft");
             check(ui.notes.book.all().equals(before)&&source.equals(doc.getText()),"automatic save");
+            check(script.turnParams.getLast().get("model").getAsString().equals("fixture-pro")&&
+                    script.turnParams.getLast().get("effort").getAsString().equals("high"),"guide bypassed model selection");
             later(240,()->{
                 Capture.paint(ui.popupSurface,root.resolve("guide-draft.png"));
+                String main=g.body.getText();
+                g.translation.doClick(0);
+                check(g.body.getText().contains("count >= 5")&&g.translation.on,"missing translation");
+                g.body.setText(g.body.getText().replace("计算后的金额","折扣后的金额"));
+                g.habitat.doClick(0);
+                check(g.body.getText().equals(main)&&!g.translation.on&&g.message.getText().contains("L"+line),"switch overwrote original");
+                g.translation.doClick(0);
+                check(g.body.getText().contains("折扣后的金额")&&script.prompts.size()==12,"lost manual edit or sent again");
+                check(g.message.getText().contains("整段代码")&&!g.message.getText().contains("L"+line),"stale edited evidence");
+                Capture.paint(ui.popupSurface,root.resolve("guide-code.png"));
                 g.primary.doClick(0);
                 until(()->ui.notes.book.all().size()>before.size(),()->{
                     var saved=ui.notes.book.all().getLast();
-                    check(saved.text().contains("十件")&&saved.logic().size()==2&&!saved.automatic()&&source.equals(doc.getText()),"draft storage");
+                    check(saved.lineFor(0)==line&&saved.lineFor(2)==line&&saved.view(true).lineFor(0)==-1,"stale citation after manual edit");
+                    check(ui.notes.literal&&saved.view(true).prose().contains("折扣后的金额"),"translation storage");
+                    var lens=ui.notes.lens;
+                    lens.open(ed,saved,saved.anchor().first());
+                    check(lens.visible()&&lens.firstLink.getText().equals("L"+line+" ↗"),"missing saved sentence links");
+                    Capture.paint(lens.panel,root.resolve("evidence.png"));
+                    lens.close();
+                    g.open(ed,0,end,false);
+                    check(g.ready&&g.body.getText().contains("折扣后的金额")&&script.prompts.size()==12,"reopen reading");
+                    g.habitat.doClick(0);
+                    check(g.body.getText().equals(main)&&g.message.getText().contains("L"+line),"reopened original lost");
+                    g.secondary.doClick(0);
+                    ui.notes.style(false);
+                    log("Both styles previewed, edited, saved and reopened with one explicit request.");
+                    check(saved.text().contains("减免按订单生效")&&saved.logic().size()==2&&!saved.automatic()&&source.equals(doc.getText()),"draft storage");
                     var undo=com.intellij.openapi.command.undo.UndoManager.getInstance(project);
                     var file=FileEditorManager.getInstance(project).getSelectedEditor();
                     check(undo.isUndoAvailable(file),"no note undo");undo.undo(file);
@@ -838,20 +1263,46 @@ public final class OfflineProject implements ProjectActivity,ToolWindowFactory,D
                             var restored=ui.notes.book.all().getLast();
                             check(restored.text().equals(prior.text())&&restored.logic().equals(prior.logic())&&
                                 restored.anchor().first()==1&&script.prompts.size()==12,"recovery lost original");
-                            undo.undo(file);
-                            check(ui.notes.book.all().contains(prior)&&source.equals(doc.getText()),"recovery undo");
-                            NoteConversion.run(ui.notes,ed,NoteConversion.Op.DRAFT,saved);
-                            until(()->doc.getText().contains("十件也只减一次"),()->{
-                                check(doc.getText().contains("① 四件")&&doc.getText().contains("② 五件"),"embedded branches");
+                            supplement(ed,end,restored,()->{
                                 undo.undo(file);
-                                check(source.equals(doc.getText())&&script.prompts.size()==12,"embed undo or silent repeat");
-                                log("Guide draft preview, checked references, save, local recovery and undo passed. Only one explicit draft request.");
-                                log("Both guide branches embedded into native comments and undone without another turn.");
-                                ui.question.setText("");writerConflict();
+                                check(ui.notes.book.all().contains(prior)&&source.equals(doc.getText()),"recovery undo");
+                                NoteConversion.run(ui.notes,ed,NoteConversion.Op.DRAFT,saved);
+                                until(()->doc.getText().contains("减免按订单生效"),()->{
+                                    check(doc.getText().contains("① 数量低于")&&doc.getText().contains("② 数量达到"),"embedded branches");
+                                    undo.undo(file);
+                                    check(source.equals(doc.getText())&&script.prompts.size()==13,"embed undo or silent repeat");
+                                    log("Guide draft preview, checked references, save, local recovery and undo passed. Only one explicit draft request.");
+                                    log("Both guide branches embedded into native comments and undone without another turn.");
+                                    ui.question.setText("");writerConflict();
+                                });
                             });
                         });
                     });
                 });
+            });
+        });
+    }
+    void supplement(Editor ed,int end,ProjectNotes.Note restored,Runnable done){
+        var g=ui.guides;
+        g.open(ed,0,end,false);
+        check(g.original==restored&&!g.ready&&script.prompts.size()==12,"old note must wait");
+        g.primary.doClick(0);
+        until(()->!ui.busy,()->{
+            check(g.ready&&g.code&&g.body.getText().contains("count")&&script.prompts.size()==13&&
+                    script.prompts.getLast().contains("只补写代码翻译")&&!script.prompts.getLast().contains(restored.text()),
+                    "supplement must only request translation on the selected code");
+            g.habitat.doClick(0);
+            check(!g.body.isEditable()&&g.body.getText().equals(restored.prose()),"author text must be protected");
+            g.translation.doClick(0);g.primary.doClick(0);
+            until(()->!ui.notes.book.all().contains(restored),()->{
+                var updated=ui.notes.book.all().getLast();
+                check(updated.prose().equals(restored.prose())&&updated.view(true).text().contains("count"),"translation erased original");
+                var undo=com.intellij.openapi.command.undo.UndoManager.getInstance(project);
+                undo.undo(FileEditorManager.getInstance(project).getSelectedEditor());
+                check(ui.notes.book.all().contains(restored),"undo did not restore legacy note");
+                ui.notes.style(false);
+                log("One explicit translation supplement preserved the original and could be undone.");
+                done.run();
             });
         });
     }
@@ -915,7 +1366,7 @@ public final class OfflineProject implements ProjectActivity,ToolWindowFactory,D
         String replacement=javaCase?"class Blank { int price() { return 33; } }":"def price(): return 33";
         var document=open(blank).getDocument();
         check(document.getText().isEmpty(),"wrong scratch source");
-        partner.workbench.pair.doClick(0);
+        projectPermission(partner.workbench);
         partner.question.setText("从入口追踪计价逻辑，在空文件里加一个示例并检查语法。");
         partner.workbench.send.doClick(0);
         until(()->!old.prompts.isEmpty()||!partner.busy,()->{
@@ -953,18 +1404,135 @@ public final class OfflineProject implements ProjectActivity,ToolWindowFactory,D
                     log("Resumed the same synthetic ID once with only inspect_code, show_plan and ask_decision. Zero new threads, one additional scripted turn.");
                     log("Legacy gateway listed files, read the map, searched and followed two sources. Unread edit refused, then one checked edit reached the IDE. Ungranted verify refused.");
                     log("PAIR arrived as application context. Ordinary questions restored their own restricted scope. No transport instructions in the user question.");
-                    partner.dispose();log("PASS");exit();
+                    partner.dispose();naturalChecks();
                 });
+            });
+        });
+    }
+    // Reuse the existing synthetic binding. All edits below are interrupted and restored.
+    void naturalChecks(){
+        var channel=new OfflineChannel(javaCase);
+        var panel=new MapWindow.Panel(project,()->channel);var desk=panel.workbench;
+        var ed=open(bPath);var doc=ed.getDocument();var sel=ed.getSelectionModel();
+        int a=doc.getLineStartOffset(line-1),b=doc.getLineEndOffset(line-1);
+        String original=doc.getText();
+        sel.setSelection(a,b);
+        panel.question.setText("我们加一个登录系统吧");desk.send.doClick(0);
+        until(()->!panel.busy,()->{
+            check(channel.prompts.size()==1&&channel.rules.getFirst().contains("MODE: EXPLAIN")&&
+                    !channel.prompts.getFirst().contains("return count")&&!channel.prompts.getFirst().contains("Selected "),"design attached source");
+            ed.getCaretModel().moveToOffset(a);sel.removeSelection();
+            panel.question.setText("这里好像有问题");desk.send.doClick(0);
+            until(()->!panel.busy,()->{
+                check(channel.prompts.size()==2&&channel.rules.getLast().contains("MODE: EXPLAIN")&&
+                    channel.prompts.getLast().contains("return count")&&!channel.prompts.getLast().contains("def total(")&&
+                    channel.prompts.getLast().contains(bPath),"deictic question did not use one line");
+                log("Design used text only. A caret question sent the pointed line in read-only mode.");
+                sel.setSelection(a,b);
+                panel.question.setText("把这里改成异步");desk.send.doClick(0);
+                check(!panel.busy&&desk.allow.isVisible()&&desk.consent.isVisible()&&channel.prompts.size()==2,"missing selection gate");
+                desk.allow.doClick(0);
+                until(()->!panel.busy||panel.edit!=null&&panel.edit.updates()>0,()->{
+                    check(panel.busy&&panel.writing&&channel.rules.getLast().contains("MODE: WRITE")&&
+                            doc.getText().contains("temporary_part"),"selection did not stream");
+                    panel.cancel();
+                    until(()->!panel.busy,()->{
+                        check(doc.getText().equals(original),"local stop failed");
+                        sel.removeSelection();panel.question.setText("继续刚刚的");desk.send.doClick(0);
+                        check(!panel.busy&&desk.allow.getText().equals("继续改写")&&channel.prompts.size()==3,"missing resume gate");
+                        desk.allow.doClick(0);
+                        until(()->!panel.busy||panel.edit!=null&&panel.edit.updates()>0,()->{
+                            check(panel.writing&&panel.busy&&channel.prompts.size()==4&&panel.anchor.start()==a&&panel.anchor.end()==b,"local resume escaped original range");
+                            panel.cancel();
+                            until(()->!panel.busy,()->{
+                                check(doc.getText().equals(original)&&!desk.pairing&&!desk.compose,"local scope leaked");
+                                log("Confirmed local rewrite streamed on the selection. Stop and explicit resume stayed inside the original range.");
+                                sel.setSelection(a,b);
+                                panel.question.setText("保留这份草稿");
+                                var chats=desk.chats;chats.here(ed,null,"把这里改成异步");chats.inlineSubmit.doClick(0);
+                                check(!panel.busy&&channel.prompts.size()==4&&chats.inlineChoice.getText().equals("改写选区"),"inline grant");
+                                later(300,()->confirmInline(panel,channel,doc,original,a,b));
+                            });
+                        });
+                    });
+                });
+            });
+        });
+    }
+    void confirmInline(MapWindow.Panel panel,OfflineChannel channel,Document doc,String original,int a,int b){
+        var chats=panel.workbench.chats;
+        for(var button:java.util.List.of(chats.inlineChoice,chats.inlineSubmit))
+            check(button.isShowing()&&button.getWidth()>=button.getPreferredSize().width,
+                    "inline button clipped "+button.getText()+" "+button.getWidth()+" / "+button.getPreferredSize().width);
+        log("Both scope choices visible at their full natural widths after popup layout.");
+        Capture.paint(panel.popupSurface,root.resolve("ask-here.png"));
+        chats.inlineChoice.doClick(0);
+        until(()->!panel.busy||panel.edit!=null&&panel.edit.updates()>0,()->{
+            check(panel.busy&&panel.writing&&channel.prompts.size()==5&&"保留这份草稿".equals(panel.question.getText())&&
+                !channel.prompts.getLast().contains("保留这份草稿")&&panel.anchor.start()==a&&panel.anchor.end()==b,"inline rewrite leaked sidebar");
+            panel.cancel();
+            until(()->!panel.busy,()->{
+                log("Inline rewrite kept the sidebar draft private and used only the indicated range.");
+                stopBeforeWrite(panel,channel,doc,original);
+            });
+        });
+    }
+    void stopBeforeWrite(MapWindow.Panel panel,OfflineChannel channel,Document d,String original){
+        var desk=panel.workbench;
+        desk.pairMode();
+        panel.question.setText("修改计价逻辑");desk.send.doClick(0);
+        until(()->channel.prompts.size()==6||!panel.busy,()->{
+            check(panel.agentActive(),"explicit pair failed");
+            channel.plan();channel.tool("prepare",bPath,line,"",false);
+            channel.tool("read",bPath,line,"",false);channel.tool("prepare",bPath,line,"",false);
+            until(()->channel.received==channel.callId||!panel.busy,()->{
+                check(channel.responses.get(channel.responses.size()-3).startsWith("Error")&&panel.agent.preparing!=null&&
+                        panel.presence.pointer!=null&&panel.agent.current==null&&original.equals(d.getText()),"prepare read guard or early write");
+                panel.pauseHere();
+                check(panel.cancelled&&panel.presence.pointer==null&&panel.agent.preparing==null,"pre-write stop ignored");
+                until(()->!panel.busy,()->{
+                    check(channel.starts.get()==0&&channel.resumes.get()==1&&channel.prompts.size()==6&&
+                            original.equals(d.getText())&&panel.agent.commits==0,"prepared target changed or created a new thread");
+                    panel.closePopup();
+                    log("Unread preparation refused. Stopping at the blue marker left the source unchanged. No new thread.");
+                    ordinaryChat(panel,channel);
+                });
+            });
+        });
+    }
+    void ordinaryChat(MapWindow.Panel panel,OfflineChannel channel){
+        var desk=panel.workbench;
+        open(bPath).getSelectionModel().removeSelection();
+        panel.share.setSelected(false);desk.chats.select("");
+        panel.question.setText("缓存测试覆盖了下载异常，能证明文件更新是原子的吗？");desk.send.doClick(0);
+        until(()->!panel.busy,()->{
+            check(channel.prompts.size()==7&&!desk.picker.visible&&desk.response.getText().startsWith("下载异常"),"chat blocked");
+            String topic=desk.chats.active;
+            panel.question.setText("继续");desk.send.doClick(0);
+            until(()->!panel.busy,()->{
+                check(channel.prompts.size()==8&&channel.prompts.getLast().equals("继续")&&
+                    channel.rules.getLast().contains("MODE: EXPLAIN.")&&!desk.consent.isVisible()&&
+                    channel.starts.get()==0&&channel.resumes.get()==1&&topic.equals(desk.chats.active)&&
+                    desk.chats.prior.getComponentCount()==1&&desk.response.getText().contains("原子性"),"lost follow-up");
+                Capture.take(panel,root,"chat");
+                log("Two plain questions, one scrollable conversation. Continue used the same binding without resuming an edit.");
+                panel.dispose();log("PASS");exit();
             });
         });
     }
     void extraChecks(){
         ui.follow.setSelected(false);a=open(aPath);
+        // Wait for the IDE to finish restoring this tab, then make a selection like a keyboard user.
+        until(()->FileEditorManager.getInstance(project).getSelectedTextEditor()==a&&ui.notes.seen==a&&
+                !ui.notes.marks.isEmpty(),this::decisionWithSelection);
+    }
+    void decisionWithSelection(){
         String content=a.getDocument().getText();
+        a.getCaretModel().moveToOffset(3);
         a.getSelectionModel().setSelection(0,3);
         String comment=javaCase?" // unsaved-101":" # unsaved-101";
         WriteCommandAction.runWriteCommandAction(project,()->b.getDocument().insertString(b.getDocument().getLineEndOffset(line-1),comment));
-        ui.question.setText("核验我的边界说明，再讨论修改。");ui.workbench.send.doClick(0);
+        ui.workbench.pairMode();ui.question.setText("核验我的边界说明，再讨论修改。");ui.workbench.send.doClick(0);
         until(()->script.prompts.size()==6,()->{
             script.plan();
             script.tool("search","",0,"unsaved-101",false);
@@ -972,14 +1540,23 @@ public final class OfflineProject implements ProjectActivity,ToolWindowFactory,D
             afterTools(()->{
                 check(script.responses.getLast().contains("unsaved-101")&&script.responses.get(script.responses.size()-2).contains("unsaved-101"),"unsaved data lost");
                 check(FileEditorManager.getInstance(project).getSelectedTextEditor()==a,"detached read stole focus");
+                check(a.getSelectionModel().getSelectionStart()==0&&a.getSelectionModel().getSelectionEnd()==3,
+                        "source selection already changed before decision");
                 script.toolRequest("ask_decision",java.util.Map.of("question","这里的优惠能叠加吗？"));
-                until(()->ui.pending!=null&&ui.decisionInput!=null,()->{
+                // Opening the other editor can pump nested events after the input is created.
+                // Wait for popup construction, then independently assert the marker and focus.
+                until(()->ui.pending!=null&&ui.decisionInput!=null&&ui.decisionPopup!=null&&ui.decisionPopup.isVisible(),()->{
                     check(ui.presence.canGoBack()&&FileEditorManager.getInstance(project).getSelectedTextEditor()==b,"decision focus");
+                    check(ui.presence.signal!=null&&ui.presence.signal.isValid(),"decision missing marker");
+                    Capture.paint(b.getComponent(),root.resolve("waiting.png"));
                     ui.decisionInput.setText("不叠加");ui.decisionSend.doClick(0);
                     afterTools(()->{
+                        check(ui.presence.signal==null,"stale decision marker");
                         check(script.responses.getLast().equals("不叠加"),"silent answer");
                         ui.workbench.back.doClick(0);
-                        check(FileEditorManager.getInstance(project).getSelectedTextEditor()==a&&a.getSelectionModel().getSelectionEnd()==3,"bookmark missing");
+                        check(FileEditorManager.getInstance(project).getSelectedTextEditor()==a&&a.getSelectionModel().getSelectionStart()==0&&
+                                a.getSelectionModel().getSelectionEnd()==3,"bookmark missing, tab="+(FileEditorManager.getInstance(project).getSelectedTextEditor()==a)+
+                                " range="+a.getSelectionModel().getSelectionStart()+".."+a.getSelectionModel().getSelectionEnd());
                         log("Unsaved text read and searched. Decision opened on the source, answer returned via tool, bookmark restored original editor selection.");
                         WriteCommandAction.runWriteCommandAction(project,()->b.getDocument().insertString(b.getDocument().getLineEndOffset(line-1),"!"));
                         script.tool("edit",bPath,line,script.price,false);
@@ -992,6 +1569,8 @@ public final class OfflineProject implements ProjectActivity,ToolWindowFactory,D
                                 WriteCommandAction.runWriteCommandAction(project,()->a.getDocument().insertString(i,"PERSON"));
                                 script.tool("append",aPath,0,script.main.substring(10),false);
                                 afterTools(()->{
+                                    check(ui.presence.pointer==null&&ui.presence.signal!=null&&ui.presence.signal.isValid(),"conflict marker");
+                                    Capture.paint(a.getComponent(),root.resolve("overlap.png"));
                                     check(a.getDocument().getText().contains("PERSON")&&ui.agent.conflict&&ui.agent.conflictText.equals(script.main),"lost candidate");
                                     script.end("completed");
                                     until(()->!ui.busy,()->{

@@ -2,11 +2,76 @@ package habitat;
 
 import java.io.IOException;
 import java.nio.file.*;
+import java.util.List;
 import static habitat.AtlasData.*;
 
 public class AtlasTest {
     private static void expect(boolean ok,String message){if(!ok)throw new AssertionError(message);}
+    private static void acceptance(Path root)throws IOException{
+        var a=new Acceptance();
+        var plan=new com.google.gson.JsonObject();
+        var expected=Acceptance.goals(plan,List.of("重开后图片仍在 ⇢ test_reopen"));
+        a.expect(expected);
+        var file=root.resolve("test_cache.py");
+        Files.writeString(file,"def test_reopen():\n    pass\n");
+        var goal=new Acceptance.Goal("重开后图片仍在","test_reopen","test_cache.py");
+        var before=Acceptance.snapshot(root,List.of(goal));
+        expect(!before.hash().isBlank()&&before.sources().get(goal).first()==1,"locate test in version");
+        Files.writeString(file,"def test_reopen():\n    fail\n");
+        expect(!Acceptance.snapshot(root,List.of(goal)).hash().equals(before.hash()),"same length edit");
+        Files.delete(file);
+        expect(Acceptance.find("file.py","def f():\n\ndef f():","f")==null,"ambiguous definition");
+        expect(a.phase().equals("待核验")&&!a.accepted(),"no grant");
+        a.syntax="语法通过";expect(!a.accepted()&&a.summary().contains("未运行测试"),"syntax only");
+        var ok=new Acceptance.Case("test_reopen","Cache.test_reopen","通过");
+        var one=new Acceptance.Batch(List.of(ok),true);
+        a.start("Local",1);
+        a.record(0,Acceptance.Batch.none(),before,false,1);
+        expect(!a.accepted()&&a.verified()==0&&a.summary().contains("缺少"),"exit code alone");
+        a.start("Local",2);
+        a.record(0,new Acceptance.Batch(List.of(ok),false),before,false,1);
+        expect(!a.accepted()&&a.verified()==0,"unfinished suite");
+        a.start("Local",3);
+        a.record(0,new Acceptance.Batch(List.of(ok,new Acceptance.Case("test_reopen","Other.test_reopen","通过")),true),before,false,1);
+        expect(!a.accepted()&&a.items.getFirst().result().equals("同名用例"),"ambiguous test");
+        a.expect(List.of(goal,new Acceptance.Goal("窗口仍在","Cache.test_reopen","")));
+        a.start("Local",4);a.record(0,one,before,false,1);
+        expect(!a.accepted()&&a.verified()==0,"cannot reuse the same test");
+        a.expect(List.of(goal));
+        a.start("Local",1);a.record(0,new Acceptance.Batch(List.of(ok,new Acceptance.Case("other","other","失败")),true),before,false,1);
+        expect(a.failure()&&!a.accepted(),"failure beats exit zero");
+        a.start("Local",2);a.record(1,one,before,false,1);
+        expect(!a.accepted()&&a.failure(),"nonzero exit");
+        a.start("Local",3);a.record(0,one,before,true,1);
+        expect(!a.accepted()&&a.phase().equals("结果过期"),"edit while running");
+        a.start("Local",4);a.record(0,one,before,false,1);
+        expect(a.accepted()&&a.phase().equals("验收通过")&&a.valid(),"one matched goal");
+        a.interrupted("验证已停止");expect(!a.accepted(),"stopped after success");
+        for(String invalid:List.of("[{\"behavior\":\"目标\",\"passed\":true}]","[]",
+                "[{\"behavior\":\"目标\",\"test\":\"a\",\"file\":\"../test.py\"}]",
+                "[{\"behavior\":\"目标\",\"test\":\"a\"},{\"behavior\":\"第二项\",\"test\":\"a\"}]")){
+            plan.add("acceptance",com.google.gson.JsonParser.parseString(invalid));
+            try{Acceptance.goals(plan,List.of());throw new AssertionError("unsafe criterion");}
+            catch(IllegalArgumentException expectedError){}
+        }
+    }
+    private static void impact(){
+        var graph=new AtlasData();
+        var app=new Node("相册",0,0,false);
+        var loader=new Node("加载",1,0,false);
+        var cache=new Node("缓存",2,0,false);
+        var maybe=new Node("推测",3,0,false);
+        graph.nodes.addAll(java.util.List.of(app,loader,cache,maybe));
+        graph.edges.add(new Edge(loader.id,cache.id,false,"call"));
+        graph.edges.add(new Edge(loader.id,app.id,false,"data"));
+        graph.edges.add(new Edge(app.id,cache.id,false,"data"));
+        graph.edges.add(new Edge(cache.id,maybe.id,true,"data"));
+        var reached=graph.impact(cache);
+        expect(reached.size()==2&&reached.getFirst().node()==loader&&reached.getLast().node()==app
+            &&reached.getLast().distance()==2&&reached.getLast().via()==loader,"bounded impact with cycle, no guesses");
+    }
     private static void incrementalGraph()throws IOException{
+        impact();
         var graph=new AtlasData();
         var manual=new Node("入口",0,0,false);
         manual.description="保留说明";
@@ -68,6 +133,7 @@ public class AtlasTest {
         incrementalGraph();
         Path root=Files.createTempDirectory("habitat-atlas-case-");
         try{
+            acceptance(root);
             Files.writeString(root.resolve("main.py"),"from price import total\nprint(total(3))\n");
             Files.writeString(root.resolve("price.py"),"def total(count):\n    return count * 7\n");
             Files.createDirectories(root.resolve("node_modules"));
@@ -126,6 +192,35 @@ public class AtlasTest {
             data.nodes.add(new Node("待核验",300,50,true));
             expect(data.connect(main,intent,false),"connect");
             expect(!data.connect(main,intent,false)&&!data.connect(main,main,false),"reject duplicates");
+            expect(!G.toJson(data).contains("decisions"),"legacy format before a decision");
+            data.workflow(intent,"核对件数 → 整单优惠 → 显示总价");
+            expect(intent.state==1,"editing a draft should keep it a draft");
+            try{data.workflow(intent,"错".repeat(1601));throw new AssertionError("oversize workflow");}catch(IOException ok){}
+            data.decide(intent,"  优惠只能减一次，否则会重复扣款  ");
+            expect(intent.state==3&&main.state==0,"human confirmation stays on one node");
+            data.decide(intent,"按整单计算，不拆分商品。");
+            for(String invalid:java.util.List.of("", "按整单计算，不拆分商品。","测".repeat(801))){
+                try{data.decide(intent,invalid);throw new AssertionError("invalid decision");}catch(IOException expected){}
+            }
+            expect(data.relations(intent).getFirst().label().equals("来自 · 已确认")&&
+                   data.relations(main).getFirst().label().contains("推测"),"relation provenance");
+            expect(testPath("a/tests/sub/Price.java")&&testPath("src/PriceTest.java")&&
+                testPath("test_loader.py")&&testPath("x.service.spec.ts")&&!testPath("contest.py")&&!testPath("testing.ts"),"test grouping");
+            String saved=copy.save();
+            for(int i=0;i<60;i++)copy.begin("为什么？",false,link).phase="已讨论";
+            expect(copy.save().equals(saved),"questions evicted development tasks");
+            var tasks=new TaskMemory();
+            var planned=tasks.plan("  离线读取  ");
+            expect(planned!=null&&tasks.plan(" ")==null&&tasks.plan("多行\n忽略")==null,"local plans");
+            var offline=TaskMemory.restore(tasks.save());
+            expect(offline.last().phase.equals("待开始")&&offline.last().title.equals("离线读取"),"offline plan survived");
+            tasks.pending=planned;
+            expect(tasks.begin("离线读取",true,link)==planned&&tasks.entries.size()==1&&tasks.pending==null,"explicit draft reused once");
+            var stopped=tasks.begin("再核对一下入口",true,null);
+            stopped.write=false;stopped.phase="已叫停";
+            expect(TaskMemory.restore(tasks.save()).last().development(),"stop before first edit must keep its goal");
+            var otherPlan=tasks.plan("加入支付");tasks.pending=otherPlan;
+            expect(tasks.begin("重新讨论",false,null)!=otherPlan&&otherPlan.phase.equals("待开始"),"changed goal kept plan");
             String json=G.toJson(data);
             expect(!json.contains("sample text")&&!json.contains("def total")&&!json.contains(root.toString()),"metadata only");
             data.save(root,json);
@@ -133,8 +228,15 @@ public class AtlasTest {
             expect(!other.local,"shared design takes precedence");
             expect(other.find(intent.id).anchors.size()==2&&other.nodes.getLast().note,"reload graph");
             expect(!other.edges.getLast().inferred(),"user relation remains a design decision");
+            var confirmed=other.find(intent.id);
+            other.inferCalls(java.util.List.of(new Edge(main.id,intent.id,true,"call")));
+            expect(confirmed.workflow().equals("核对件数 → 整单优惠 → 显示总价"),"workflow survived reload");
+            expect(confirmed.origin().equals("已确认设计")&&confirmed.decisions().equals(java.util.List.of(
+                "优惠只能减一次，否则会重复扣款","按整单计算，不拆分商品。")),"long term decisions survived reload and inference");
+            expect(!json.contains("离线读取")&&!json.contains("单价保留"),"local tasks not in project");
             other.find(intent.id).title="改动";
             other.save(root,G.toJson(other));
+            expect(AtlasData.load(root).find(intent.id).decisions().equals(confirmed.decisions()),"retained through rename");
             try{data.save(root,json);throw new AssertionError("overwrote external edit");}catch(IOException ok){}
             for(String bad:new String[]{"/etc/passwd","../x","d:/other","a/../../b","a\\b","./a","dir//file","dir/.."})
                 expect(!relative(bad),"unsafe path "+bad);

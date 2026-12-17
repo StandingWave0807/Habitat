@@ -11,7 +11,7 @@ import javax.swing.*;
 public final class AtlasEditorProvider implements FileEditorProvider, DumbAware {
     static final class Sheet extends LightVirtualFile {
         final Atlas atlas;
-        Sheet(Atlas a){super("Habitat · 工程地图");atlas=a;setWritable(false);}
+        Sheet(Atlas a){super("Habitat · 工程图");atlas=a;setWritable(false);}
     }
     public boolean accept(Project p,VirtualFile file){return file instanceof Sheet;}
     public String getEditorTypeId(){return "habitat.atlas";}
@@ -24,7 +24,7 @@ public final class AtlasEditorProvider implements FileEditorProvider, DumbAware 
         public JComponent getComponent(){return view.host;}
         public JComponent getPreferredFocusedComponent(){return view;}
         public VirtualFile getFile(){return file;}
-        public String getName(){return "工程地图";}
+        public String getName(){return "工程图";}
         public void setState(FileEditorState state){}
         public boolean isModified(){return false;}
         public boolean isValid(){return !file.atlas.dead;}

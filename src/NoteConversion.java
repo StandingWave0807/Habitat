@@ -24,7 +24,7 @@ import static habitat.ProjectNotes.Embedded;
 /** Explicit editor operations only. A folded comment is still source until the user moves it. */
 public final class NoteConversion {
     enum Op {
-        IMPORT("移到浮现层"), EXPORT("嵌入源码"), EXTEND("扩展说明到选区"), DRAFT("嵌入源码"), KEEP("保留说明"), RELINK("找回说明");
+        IMPORT("转换为代码说明"), EXPORT("嵌入源码"), EXTEND("扩展说明到选区"), DRAFT("嵌入源码"), KEEP("保留说明"), RELINK("重新关联说明");
         final String name;
         Op(String name){this.name=name;}
     }
@@ -96,12 +96,12 @@ public final class NoteConversion {
         int end(int line){return line==starts.length?text.length():starts[line]-1;}
         String row(int line){return text.substring(start(line),end(line));}
         Anchor bind(String file,int first,int last,String label){
-            if(first<1||first>last||last>starts.length)throw bad("请同时选中注释和它说明的代码");
+            if(first<1||first>last||last>starts.length)throw bad("请同时选择注释和对应代码");
             String code=text.substring(start(first),end(last));
             if(code.isBlank()||code.length()>100000)throw bad("请选择一段较短的非空代码");
             var a=new Anchor(file,first,last,digest(code),label);
             if(new SourceIndex(text).resolve(a,true).link()==null)
-                throw bad("这段代码无法唯一定位，请多选几行来区分");
+                throw bad("代码存在多处匹配，请扩大选区");
             return a;
         }
     }
@@ -114,7 +114,7 @@ public final class NoteConversion {
         return switch(file.substring(file.lastIndexOf('.')+1).toLowerCase(Locale.ROOT)){
             case "py","pyi"->"#";
             case "java","kt","kts","scala","js","ts","mjs","cs","swift","go","rs","cpp","cc","hpp","c","h"->"//";
-            default->throw bad("这种文件暂不支持注释转换");
+            default->throw bad("当前文件类型不支持注释转换");
         };
     }
     private static List<Token> tokens(NoteLayer layer,VirtualFile vf,String text){
@@ -152,7 +152,7 @@ public final class NoteConversion {
             }
             at=t.end;
         }
-        if(!text.substring(at,end).isBlank()||lines.isEmpty())throw bad("这里没有可转换的普通注释");
+        if(!text.substring(at,end).isBlank()||lines.isEmpty())throw bad("当前位置无可转换的注释");
         return lines;
     }
     private record Content(String title,String text,List<String> steps){}
@@ -191,12 +191,12 @@ public final class NoteConversion {
             throw bad("说明已变化，请重新选择");
         }
         var candidates=here.stream().filter(n->n.anchor().first()<=last&&n.anchor().last()>=first).toList();
-        if(candidates.isEmpty())throw bad("请选择说明对应的代码，或直接右键点击说明");
+        if(candidates.isEmpty())throw bad("请选择对应代码，或右键单击说明");
         if(candidates.size()==1)return candidates.getFirst();
         var exact=candidates.stream().filter(n->n.anchor().first()==first&&
                 (op==Op.EXTEND||first==last||n.anchor().last()==last)).toList();
         if(exact.size()==1)return exact.getFirst();
-        throw bad("这里有多条说明，请直接右键点击要处理的那条");
+        throw bad("此处有多条说明，请右键单击目标说明");
     }
     private static Note original(List<Note> stored,Note located){
         return stored.stream().filter(n->n.anchor().path().equals(located.anchor().path())&&
@@ -209,6 +209,10 @@ public final class NoteConversion {
     }
     static Change prepare(Op op,String file,String text,int first,int last,Note explicit,List<Note> stored,
                           List<Embedded> refs,java.util.function.Function<String,List<Token>> parse){
+        return prepare(op,file,text,first,last,explicit,stored,refs,parse,false);
+    }
+    static Change prepare(Op op,String file,String text,int first,int last,Note explicit,List<Note> stored,
+                          List<Embedded> refs,java.util.function.Function<String,List<Token>> parse,boolean literal){
         if(!ProjectFiles.accepted(file)||text.length()>ProjectFiles.MAX_CHARS)throw bad("请选择工程内的源码");
         if(op==Op.DRAFT){
             // 新写的说明可以直接嵌入，沿用导出的注释核验，避免先写入一条中间记录。
@@ -216,10 +220,10 @@ public final class NoteConversion {
             if(!ProjectNotes.locate(List.of(draft),file,text).equals(List.of(draft)))
                 throw bad("代码位置已改变或有重复，请重新选择");
             if(ProjectNotes.locate(stored,file,text).stream().anyMatch(n->n.anchor().first()==draft.anchor().first()))
-                throw bad("这里已有说明，请在原说明上选择「嵌入源码」");
+                throw bad("此处已有说明，请在原说明中选择「嵌入源码」");
             var source=new ArrayList<>(stored);
             source.add(draft);
-            var change=prepare(Op.EXPORT,file,text,first,last,draft,source,refs,parse);
+            var change=prepare(Op.EXPORT,file,text,first,last,draft,source,refs,parse,literal);
             return new Change(change.at,change.remove,change.insert,change.from.stream().filter(n->!n.equals(draft)).toList(),
                     change.to,change.forget,change.remember);
         }
@@ -234,12 +238,12 @@ public final class NoteConversion {
             String prefix=prefix(file);
             var tokens=parse.apply(text);
             var head=tokens.stream().filter(t->rows.line(t.start)<=first&&rows.line(t.end-1)>=first)
-                    .findFirst().orElseThrow(()->bad("请把光标放在注释所在的行"));
+                    .findFirst().orElseThrow(()->bad("请将光标移至注释所在行"));
             int begin=rows.line(head.start),end=rows.line(head.end-1);
             String left=text.substring(rows.start(begin),head.start);
             boolean inline=!left.isBlank();
             if(!text.substring(head.end,rows.end(end)).isBlank()||inline&&begin!=end)
-                throw bad("只转换独立注释或行尾注释，保留夹在代码中的内容");
+                throw bad("仅支持独立注释和行尾注释，代码间的注释保持不变");
             if(inline){
                 at=rows.start(begin)+left.stripTrailing().length();
                 remove=text.substring(at,rows.end(end));
@@ -261,7 +265,7 @@ public final class NoteConversion {
                     end=rows.line(t.end-1);
                 }
                 while(end<rows.starts.length&&rows.row(end+1).isBlank())end++;
-                if(end==rows.starts.length)throw bad("注释下面没有可关联的代码");
+                if(end==rows.starts.length)throw bad("注释下方没有可关联的代码");
                 at=rows.start(begin);
                 remove=text.substring(at,rows.start(end+1));
             }
@@ -282,15 +286,21 @@ public final class NoteConversion {
             var anchor=after.bind(file,begin,until,content.title);
             int targetLine=inline?begin:end+1;
             if(here.stream().anyMatch(n->n.anchor().first()==targetLine))
-                throw bad("这段代码已有说明，原注释已保留");
-            to.add(ProjectNotes.validated(new Note(anchor,content.text,content.steps,new ProjectNotes.Comment(remove,inline))));
+                throw bad("所选代码已有说明，已保留原注释");
+            var imported=new Note(anchor,content.text,content.steps,new ProjectNotes.Comment(remove,inline));
+            if(forget!=null&&forget.companion()!=null){
+                if(!anchor.digest().equals(forget.codeHash()))throw bad("选区与另一版说明的范围不同，请只选中注释");
+                imported=imported.withTranslation(forget.companion()).view(Boolean.TRUE.equals(forget.literal()));
+            }
+            to.add(ProjectNotes.validated(imported));
         }else{
-            var note=pick(here,first,last,op,explicit);
+            var picked=pick(here,first,last,op,explicit);
+            var note=picked.view(op==Op.EXPORT&&literal);
             var a=note.anchor();
-            from.add(original(stored,note));
+            from.add(original(stored,picked));
             if(op==Op.EXTEND){
                 int lo=Math.min(first,a.first()),hi=Math.max(last,a.last());
-                if(lo==a.first()&&hi==a.last())throw bad("这段选区已经在说明范围内");
+                if(lo==a.first()&&hi==a.last())throw bad("选区已包含在说明范围内");
                 var next=rows.bind(file,lo,hi,a.label());
                 if(here.stream().anyMatch(n->!n.equals(note)&&n.anchor().first()==lo))throw bad("起始行已有其他说明");
                 to.add(note.at(next));
@@ -300,7 +310,7 @@ public final class NoteConversion {
             boolean inline=note.comment()!=null&&note.comment().inline();
             at=inline?rows.end(a.first()):rows.start(a.first());
             String line=rows.row(a.first());
-            if(!inline&&a.first()==1&&line.startsWith("#!"))throw bad("不能把注释放在脚本启动声明之前");
+            if(!inline&&a.first()==1&&line.startsWith("#!"))throw bad("无法在脚本启动声明前插入注释");
             insert=note.comment()==null?encode(note,line.substring(0,line.length()-line.stripLeading().length()),prefix)
                     :note.comment().raw();
             if(inline?insert.contains("\n"):!insert.endsWith("\n"))throw bad("原注释格式已变化");
@@ -310,8 +320,11 @@ public final class NoteConversion {
             var restored=decode(bodies(after,parse.apply(after),at,at+insert.length(),prefix));
             if(!restored.title.equals(a.label())||!restored.text.equals(note.text().replaceAll("\\h+"," "))||
                     !restored.steps.equals(note.logic()))throw bad("原注释与说明不一致，已保留说明");
-            if(a.last()>a.first()){
-                var ref=new Embedded(file,digest(insert),a.digest(),a.last()-a.first()+1,inline);
+            if(a.last()>a.first()||note.translation()!=null){
+                var ref=new Embedded(file,digest(insert),a.digest(),a.last()-a.first()+1,inline,
+                        note.translation(),note.translation()==null?null:literal);
+                if(refs.stream().anyMatch(r->r.path().equals(file)&&r.codeHash().equals(a.digest())&&
+                        r.commentHash().equals(ref.commentHash())&&!r.equals(ref)))throw bad("已有同位置的说明备份，请先核对注释");
                 if(!refs.contains(ref))remember=ref;
             }
         }
@@ -332,13 +345,13 @@ public final class NoteConversion {
 
     private static void available(NoteLayer layer,Editor editor,VirtualFile file){
         if(layer.dead||layer.root==null||!layer.loaded||layer.project.isDisposed()||
-                !TrustedProjects.isProjectTrusted(layer.project))throw bad("请在已加载说明的可信工程里操作");
+                !TrustedProjects.isProjectTrusted(layer.project))throw bad("请确认工程受信任且说明已加载");
         if(editor.isDisposed()||file==null||!file.isValid()||!file.isInLocalFileSystem()||
                 FileEditorManager.getInstance(layer.project).getSelectedTextEditor()!=editor||
                 FileDocumentManager.getInstance().getFile(editor.getDocument())!=file||
                 editor.isViewer()||!editor.getDocument().isWritable()||!file.isWritable()||
                 editor.getCaretModel().getCaretCount()!=1)throw bad("请选择一个可编辑的本地源码位置");
-        if(layer.panels.stream().anyMatch(p->p.busy))throw bad("请先等当前任务结束或叫停");
+        if(layer.panels.stream().anyMatch(p->p.busy))throw bad("请等待当前任务结束或手动停止");
         checkSidecar(layer);
     }
     private static void checkSidecar(NoteLayer layer){
@@ -365,6 +378,7 @@ public final class NoteConversion {
             int first=d.getLineNumber(start)+1,last=d.getLineNumber(end)+1;
             if(op==Op.IMPORT&&explicit!=null){first=explicit.anchor().first();last=explicit.anchor().last();}
             int lo=first,hi=last;
+            boolean literal=layer.literal;
             long stamp=d.getModificationStamp();
             var snapshot=d.getImmutableCharSequence();
             layer.io.execute(()->{
@@ -372,7 +386,7 @@ public final class NoteConversion {
                 try{
                     ProjectBridge.safePath(layer.root,path,false);
                     var notes=layer.book.all();
-                    var change=prepare(op,path,snapshot.toString(),lo,hi,explicit,notes,layer.book.embedded(),text->tokens(layer,file,text));
+                    var change=prepare(op,path,snapshot.toString(),lo,hi,explicit,notes,layer.book.embedded(),text->tokens(layer,file,text),literal);
                     ApplicationManager.getApplication().invokeLater(()->{
                         try{
                             available(layer,ed,file);
@@ -398,8 +412,15 @@ public final class NoteConversion {
             layer.io.execute(()->{
                 if(layer.dead)return;
                 try{
-                    var moved=GuideDraft.destination(a.path(),snapshot.toString(),a,old,notes);
-                    var result=old==null?draft:moved;
+                    Note result;
+                    if(old!=null&&draft!=null){
+                        if(!notes.contains(old)||!ProjectNotes.locate(List.of(old),a.path(),snapshot.toString())
+                                .equals(List.of(old.at(a)))||!a.equals(draft.anchor()))throw bad("原说明或选区已变化");
+                        result=draft;
+                    }else{
+                        var moved=GuideDraft.destination(a.path(),snapshot.toString(),a,old,notes);
+                        result=old==null?draft:moved;
+                    }
                     if(result==null||!result.anchor().path().equals(a.path())||!result.anchor().digest().equals(a.digest()))
                         throw bad("请核对说明范围");
                     var change=new Change(sel.start(),"","",old==null?List.of():List.of(old),List.of(result),null,null);
@@ -409,7 +430,7 @@ public final class NoteConversion {
                             if(!sel.valid()||!file.toNioPath().normalize().equals(layer.root.resolve(a.path()))||
                                 layer.book.all()!=notes)throw bad("代码或说明已改变，请重新选择");
                             ProjectBridge.safePath(layer.root,a.path(),false);
-                            apply(layer,ed,change,old==null?Op.KEEP:Op.RELINK);
+                            apply(layer,ed,change,draft!=null?Op.KEEP:Op.RELINK);
                         }catch(IOException|IllegalArgumentException ex){failure(layer,ed,ex);}
                     });
                 }catch(IllegalArgumentException ex){ApplicationManager.getApplication().invokeLater(()->failure(layer,ed,ex));}
@@ -432,7 +453,7 @@ public final class NoteConversion {
     private static void apply(NoteLayer layer,Editor ed,Change change,Op op)throws IOException{
         var doc=ed.getDocument();
         if(!change.insert.isEmpty()&&!FileDocumentManager.getInstance().getFile(doc).getCharset().newEncoder()
-                .canEncode(change.insert))throw bad("文件编码无法保存这段注释");
+                .canEncode(change.insert))throw bad("当前文件编码不支持该注释");
         if(doc.getRangeGuard(change.at,change.at+change.remove.length())!=null)throw bad("此处为只读区域");
         WriteCommandAction.writeCommandAction(layer.project).withName(op.name).<IOException>run(()->{
             synchronized(layer.book){

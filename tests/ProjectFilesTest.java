@@ -10,7 +10,7 @@ public final class ProjectFilesTest {
     public static void main(String[] args)throws Exception{
         var prompt="先删掉我们的测试所用的程序";
         check(review(prompt)&&review("清理这个项目里的测试样例")&&review("remove the test program"),"cleanup");
-        check(!review("删除这段代码里的注释")&&!review("这个函数怎么跑？")&&wantsFiles("这个项目的入口文件在哪")&&!wantsFiles("你好呀"),"routing");
+        check(!review("删除这段代码里的注释")&&!review("这个函数怎么跑？")&&!review("这个项目的入口文件在哪")&&!review("你好呀"),"routing");
         Path root=Files.createTempDirectory("habitat-file-fixture-").toRealPath();
         try{
             var paths=List.of("Main.java","examples/Trial.java","tests/Smoke.java","test_math.py",

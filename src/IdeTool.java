@@ -13,10 +13,10 @@ final class IdeTool {
     }
     static final String NAME="habitat_ide";
     static final Object SPEC=of("type","function","name",NAME,
-        "description","JetBrains project tools. Available only for PAIR. Use files, search (literal), read, map, graph, edit, append, create, note, check or verify as instructed.",
+        "description","JetBrains project tools. Available only for PAIR. Use files, search (literal), read, map, graph, prepare, edit, append, create, note, check or verify as instructed.",
         "inputSchema",JsonParser.parseString("""
         {"type":"object","properties":{
-         "action":{"type":"string","enum":["map","graph","files","search","read","edit","create","append","note","check","verify"]},
+         "action":{"type":"string","enum":["map","graph","files","search","read","prepare","edit","create","append","note","check","verify"]},
          "file":{"type":"string","description":"Exact project-relative source path or empty string"},
          "first":{"type":"integer","description":"First line, 1-based, 0 if unused"},
          "last":{"type":"integer","description":"Last line inclusive, 0 if unused"},
@@ -50,7 +50,7 @@ final class IdeTool {
         Chinese sentence, explain the situation and visible outcome. If changing the order, condition
         or fallback could break something, name that consequence. Use a real boundary example if helpful.
         Explain behavior and why it matters. Do not list types, functions, variables or calls as steps.
-        Example: 下载失败时，旧图还在，因为只有下载成功才会覆盖它。
+        Example for a download followed by cache.put: 下载抛出异常时，本次调用跳过缓存写入。
         Never narrate syntax, changes, tests or your work plan as the behavior of the code.
         show_plan is temporary. For a new nontrivial branch, read the finished block and use note
         to save only its conditions and outcomes. Skip steps for a simple block. Preserve user notes.
@@ -63,15 +63,24 @@ final class IdeTool {
         read: file,first,last (up to 100 lines; last=0 for the first page).
         check: file, returns IDE syntax diagnostics, NOT test execution.
         Before a change, show_plan with 2-5 short Chinese functional steps, prefix branch arms with ├─ or └─. Do not wait for approval
-        of ordinary implementation details. edit: replace inclusive full lines previously read this turn.
+        of ordinary implementation details. For multi-part edits of existing code, after read and
+        show_plan, signal the real target via prepare (same file/first/last, a short behavior note,
+        empty text and more=false). This marks the range without changing source. Then edit that
+        exact range with the first useful fragment and more=true. Use append for each subsequent
+        fragment. On tools which lack prepare, proceed directly with edit. Never present progress
+        as chat logs or repeat tool results. edit: replace inclusive full lines previously read this turn.
         Each target must fit in one previously read block. Reading other blocks does not discard it.
         On stale or missing reads, read the target again and reassess. Continue routine work independently
         if the intended change still applies. Never overwrite conflicting user changes.
         Provide exact new text including indentation, without a trailing newline for the last line.
         create: a new relative source path, never overwriting an existing file. For either give a short
-        note in Chinese explaining WHY above the block. It is shown live as the goal and kept above
+        note in Chinese stating a verified behavioral constraint. It is shown live and kept above
         the finished code. State the intended behavior, not an activity, status, file or function name.
-        Example: 买够五件时整单只减两元，买十件也不重复减。 Submit real useful code chunks as you work.
+        Example for a version check: 文档版本不匹配时拒绝写入，保留本地修改。
+        For multi-step changes, send the first
+        useful source fragment with more=true as soon as it is ready so the person can follow and
+        interrupt in the editor. Append each next logical part as you implement it. Do not finish the
+        entire edit and split it for display. Keep small atomic fixes in one call. Do not add delays.
         more=true leaves this block open. Follow with append on the same file, with exact continuation
         text (include any needed leading newline); more=false commits the block. Never leave it open.
         Re-read before another edit. note: attach Chinese explanation to a previously read line range.
@@ -125,7 +134,7 @@ final class IdeTool {
         }
     }
     static boolean stopWords(String s){
-        String chinese = "(?:先)?(?:等+|等一下|等一等|停(?:一下|下)?|暂停|叫停|打住|别写了)(?:哈|啊|呀|吧|哦)?";
+        String chinese = "(?:先)?(?:等+|等一下|等一等|稍等(?:一下)?|等会儿?|停(?:一下|下|笔)?|暂停(?:一下)?|叫停|打住|别(?:写|改|动)(?:了)?)(?:哈|啊|呀|吧|哦)?";
         String english = "stop|pause|hold\\h+on";
         return s.strip().matches("(?is)(?:" + chinese + "|" + english + ")"
                 + "(?:\\h*(?:[！!。…，,、？?～~]|\\R).*|\\h*\\.+)?");
@@ -145,7 +154,7 @@ final class IdeTool {
         For other PAIR operations set file to "@habitat:" plus the JSON operation, start=end=1.
         Example after show_plan and reading the actual lines (substitute real values):
         @habitat:{"action":"edit","file":"src/Example.java","first":5,"last":5,"text":"...","note":"说明修改用途","more":false}
-        Use the same format for append/create/note and authorized verify. Use only tool calls, never send these strings as chat.
+        Use the same format for prepare/append/create/note and authorized verify. Use only tool calls, never send these strings as chat.
         """.formatted(INDEX_CALL);
 
     private static JsonObject virtual(String resource,JsonObject a){

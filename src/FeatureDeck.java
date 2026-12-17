@@ -81,11 +81,11 @@ final class FeatureDeck extends JPanel {
 
         if(allowCheck){
             var c=new JCheckBox();c.setOpaque(false);c.setSelected(checked.contains(a));checks.add(c);anchors.add(a);
-            c.setToolTipText("仅共享这个范围 · "+a.caption());
+            c.setToolTipText("仅共享所选范围 · "+a.caption());
             c.getAccessibleContext().setAccessibleName("选取 "+a.caption());
             c.addActionListener(e->{
                 if(c.isSelected()&&checked.size()>=FeatureTask.MAX){
-                    c.setSelected(false);hint.setText("一次最多选 "+FeatureTask.MAX+" 段");return;
+                    c.setSelected(false);hint.setText("单次最多选择 "+FeatureTask.MAX+" 段");return;
                 }
                 if(c.isSelected())checked.add(a);else checked.remove(a);
                 counts();refresh.run();
@@ -97,7 +97,7 @@ final class FeatureDeck extends JPanel {
         var heading=label(a.label().isBlank()?file:a.label(),13,text,true);
         heading.setToolTipText("关联 · "+a.caption());
         details.add(heading,BorderLayout.NORTH);
-        var tag=label((status.isBlank()?"":status+"   ·   ")+file+(a.digest().isEmpty()?"":"    L"+a.first()+(a.first()==a.last()?"":"–"+a.last())),11,color,false);
+        var tag=label((status.isBlank()?"":TaskMemory.phaseLabel(status)+"   ·   ")+file+(a.digest().isEmpty()?"":"    L"+a.first()+(a.first()==a.last()?"":"–"+a.last())),11,color,false);
         tag.setToolTipText("位置 · "+a.range());details.add(tag);
         card.add(details);
         card.add(key("alias","查看 "+a.caption(),()->reveal.accept(a)),BorderLayout.EAST);
@@ -123,8 +123,8 @@ final class FeatureDeck extends JPanel {
             if(ok&&initial.contains(a)&&checked.size()<FeatureTask.MAX)checked.add(a);
             range(a,ok?"":"仅定位",ok?sub:amber,ok,List.of());
         }
-        if(anchors.isEmpty())line("先在编辑器选中代码，在地图上关联选区，即可按范围讨论和改写。",muted);
-        else line("可包含未保存的改动。只选你愿意发送的代码段。",muted);
+        if(anchors.isEmpty())line("请在编辑器中选择代码，然后在工程图中关联选区。",muted);
+        else line("仅发送所选代码段，包含未保存的修改。",muted);
         counts();revalidate();repaint();
     }
     void progress(TaskMemory.Task task,boolean running){
@@ -133,9 +133,9 @@ final class FeatureDeck extends JPanel {
         review=false;reset(task.feature);close.setVisible(!running);
         int finished=0;
         for(var p:task.parts)if(List.of("待核验","已核验","未改动","已还原").contains(p.phase))finished++;
-        hint.setText((running?"进行中":task.phase)+"   /   "+finished+" 处已处理，共 "+task.parts.size()+" 处");
+        hint.setText((running?"进行中":TaskMemory.phaseLabel(task.phase))+"   /   "+finished+" 处已处理，共 "+task.parts.size()+" 处");
         line(task.title,sub);
-        for(String decision:task.decisions)line("决定  ·  "+decision,tint);
+        for(String decision:task.decisions)line("决策  ·"+decision,tint);
         int active=-1;
         for(var p:task.ordered()){
             Color color=switch(p.phase){

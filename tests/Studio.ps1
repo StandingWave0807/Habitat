@@ -15,7 +15,7 @@ if($LiveCodex){
 }
 $lib=New-Item -ItemType Directory -Path "$sandbox/plugins/Habitat/lib" -Force
 $stage=New-Item -ItemType Directory -Path "$sandbox/classes/META-INF" -Force
-& "$ide/jbr/bin/javac.exe" -J-XX:ActiveProcessorCount=2 -proc:none -encoding UTF-8 -cp "build/Habitat.jar;$ide/lib/*" -d "$sandbox/classes" tests/Studio.java tests/OfflineChannel.java tests/StudioChannel.java
+& "$ide/jbr/bin/javac.exe" -J-XX:ActiveProcessorCount=2 -proc:none -encoding UTF-8 -cp "build/Habitat.jar;$ide/lib/*;$ide/plugins/platform-testRunner-plugin/lib/modules/*" -d "$sandbox/classes" tests/Studio.java tests/Capture.java tests/OfflineChannel.java tests/StudioChannel.java
 if($LASTEXITCODE){throw 'Fixture compilation failed'}
 Copy-Item build/Habitat.jar "$lib/Habitat.jar"
 $descriptor=[IO.File]::ReadAllText((Join-Path $PWD.Path 'src/META-INF/plugin.xml'),[Text.Encoding]::UTF8)
@@ -41,6 +41,7 @@ Copy-Item example-luma/images/*.py "$root/sample/example-luma/images/"
 Copy-Item src/*.java -Exclude Pair.java -Destination "$root/sample/src/"
 Copy-Item src/META-INF/plugin.xml "$root/sample/src/META-INF/"
 Copy-Item tests/*Test.java -Exclude StudioBudgetTest.java -Destination "$root/sample/tests/"
+Copy-Item -LiteralPath tests/guide-cases.json -Destination "$root/sample/tests/"
 Copy-Item -LiteralPath tests/OfflineChannel.java -Destination "$root/sample/tests/"
 Copy-Item -LiteralPath build.ps1 -Destination "$root/sample/"
 New-Item -ItemType Directory -Path "$root/sample/scripts" | Out-Null

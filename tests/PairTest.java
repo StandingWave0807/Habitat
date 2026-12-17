@@ -97,6 +97,21 @@ public final class PairTest {
         check(draft.from().isEmpty()&&draft.to().isEmpty()&&draft.result(code).equals(export.result(code)),
                 "new explanation can go straight into source with no intermediate note");
         refuse(()->NoteConversion.prepare(NoteConversion.Op.DRAFT,file,code,2,2,note,List.of(note),PairTest::hashComments));
+        var dual=GuideDraft.combine(note.anchor(),note,note.prose(),"返回 cache[url] 的值。");
+        for(boolean literal:List.of(true,false)){
+            var embedded=NoteConversion.prepare(NoteConversion.Op.EXPORT,file,code,1,1,dual,List.of(dual),
+                    List.of(),PairTest::hashComments,literal);
+            String only=embedded.result(code);
+            check(only.contains("返回 cache[url]")==literal&&only.contains("优先使用")!=literal,"only selected version goes to source");
+            var back=NoteConversion.prepare(NoteConversion.Op.IMPORT,file,only,1,1,null,List.of(),
+                    List.of(embedded.remember()),PairTest::hashComments);
+            var restored=back.to().getFirst();
+            check(restored.prose().equals(dual.prose())&&restored.view(true).prose().equals(dual.view(true).prose())
+                    &&back.result(only).equals(code)&&restored.anchor().equals(note.anchor()),"two styles lost after import");
+            var stale=NoteConversion.prepare(NoteConversion.Op.IMPORT,file,only.replace("return cache[url]","return None"),1,1,null,
+                    List.of(),List.of(embedded.remember()),PairTest::hashComments);
+            check(stale.to().getFirst().translation()==null&&stale.forget()==null,"stale alternate attached");
+        }
         String rendered=export.result(code);
         check(rendered.startsWith("# 【图片从哪来？】\n# 优先使用本地图片。")&&rendered.endsWith(code)&&
                 export.from().equals(List.of(note))&&export.to().isEmpty(),"guide to normal source comments");
@@ -201,7 +216,7 @@ public final class PairTest {
             {"file":"@habitat:{\\"action\\":\\"files\\"}","start":1,"end":1}
             """).getAsJsonObject();
         check(IdeTool.Call.parse(IdeTool.args("inspect_code",a)).action().equals("files"),"legacy bridge");
-        for(String text:List.of("等等","等等，能复用这里吗？","停一下！","先停","stop",
+        for(String text:List.of("等等","先别改","等会儿","暂停一下","等等，能复用这里吗？","停一下！","先停","stop",
                 "先等等～","等一下哈","先别写了，我要改方案","先停一下！",
                 "pause","PAUSE","hold on"," Hold On! "))
             check(IdeTool.stopWords(text),"stop "+text);
@@ -209,6 +224,23 @@ public final class PairTest {
                 "pause 是什么意思？","hold on 怎么翻译？","pauseCount","hold_on","stopFlag",
                 "pause()","pause.value","先停一下会怎样？"))
             check(!IdeTool.stopWords(text),"false stop "+text);
+        for(String s:List.of("这里为什么这么写？","这里好像有问题","这里能改成异步吗？","怎么修改这里？","别改这里","explain this line"))
+            check(Intent.read(s)==Intent.HERE,"local question "+s);
+        for(String s:List.of("把这里改成异步","修改这段代码","rewrite this block"))
+            check(Intent.read(s)==Intent.CHANGE,"selection "+s);
+        for(String s:List.of("继续刚刚的","继续，完成入口和验证。","继续刚才的任务","继续吧","resume"))
+            check(Intent.read(s)==Intent.CONTINUE,"resume "+s);
+        check(Intent.read("我们加一个登录系统吧")==Intent.DESIGN,"design");
+        check(Intent.read("请优化一下")==Intent.CLARIFY,"ambiguous");
+        check(Intent.read("修改整个工程")==Intent.PROJECT,"request");
+        check(Intent.read("删除测试文件")==Intent.FILES,"delete review");
+        for(String s:List.of("为什么要删除测试文件？","不要删除测试文件","How do I remove a test file?")){
+            check(Intent.read(s)==Intent.ASK,"discussion mistaken for deletion: "+s);
+            check(Intent.read(s,true)==Intent.FILES,"write-capable route skipped file review: "+s);
+        }
+        check(Intent.read("继续吗？")!=Intent.CONTINUE&&Intent.read("继续解释")!=Intent.CONTINUE,"false resume");
+        check(Intent.read("等等等等")==Intent.STOP,"stop");
+        System.out.println("Local draft routing and permission hints PASS.");
         var request=JsonParser.parseString(IdeTool.INDEX_CALL).getAsJsonObject();
         check(IdeTool.Call.parse(IdeTool.args("inspect_code",request)).action().equals("files"),"index");
         request.addProperty("file","@habitat:search:repo:src/Hello.java");

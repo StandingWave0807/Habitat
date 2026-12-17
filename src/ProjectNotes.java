@@ -13,11 +13,48 @@ import static java.nio.file.LinkOption.NOFOLLOW_LINKS;
 final class ProjectNotes {
     // 仅保留被转换的注释本身，便于还原缩进、空行和块注释格式。
     record Comment(String raw,boolean inline){}
-    record Note(Anchor anchor,String text,List<String> logic,Comment comment,String generated){
+    // The default body stays in the old fields. A reader's preference never changes the book.
+    // 依据行相对锚点从 1 开始计数。旧工程缺少这一项时，仍可核对整个范围。
+    private static List<Integer> checked(List<Integer> refs,List<String> logic,int rows){
+        if(refs==null||logic==null||refs.size()!=logic.size()+1||
+                refs.stream().anyMatch(n->n==null||n<1||n>rows))return null;
+        return List.copyOf(refs);
+    }
+    record Alternate(String text,List<String> logic,Comment comment,List<Integer> evidence){
+        Alternate(String text,List<String> logic,Comment comment){this(text,logic,comment,null);}
+        Alternate {
+            text=body(text);
+            if(logic==null||logic.size()>5)throw new IllegalArgumentException("说明最多包含 5 条补充内容");
+            logic=logic.stream().map(ProjectNotes::clean).toList();
+            checkComment(comment);
+            evidence=checked(evidence,logic,250001);
+        }
+    }
+    record Note(Anchor anchor,String text,List<String> logic,Comment comment,String generated,Alternate translation,List<Integer> evidence){
+        Note{
+            int rows=anchor==null?0:anchor.last()-anchor.first()+1;
+            evidence=checked(evidence,logic,rows);
+            if(translation!=null&&translation.evidence()!=null&&checked(translation.evidence(),translation.logic(),rows)==null)
+                translation=new Alternate(translation.text(),translation.logic(),translation.comment());
+        }
+        Note(Anchor a,String t,List<String> l,Comment c,String g,Alternate other){this(a,t,l,c,g,other,null);}
+        Note cited(List<Integer> refs){return new Note(anchor,text,logic,comment,generated,translation,refs);}
+        int lineFor(int i){return evidence==null||i<0||i>=evidence.size()?-1:anchor.first()+evidence.get(i)-1;}
+        Note(Anchor a,String t,List<String> l,Comment c,String g){this(a,t,l,c,g,null);}
         Note(Anchor a,String t,List<String> l,Comment c){this(a,t,l,c,null);}
-        boolean automatic(){return comment==null&&GuidePolicy.signature(text,logic).equals(generated);}
+        boolean automatic(){return translation==null&&comment==null&&GuidePolicy.signature(text,logic).equals(generated);}
         Note(Anchor anchor,String text,List<String> logic){this(anchor,text,logic,null);}
-        Note at(Anchor a){return new Note(a,text,logic,comment,generated);}
+        Note at(Anchor a){
+            boolean same=anchor.digest().equals(a.digest());
+            var other=same||translation==null?translation:new Alternate(translation.text(),translation.logic(),translation.comment());
+            return new Note(a,text,logic,comment,generated,other,same?evidence:null);
+        }
+        Note withTranslation(Alternate other){return new Note(anchor,text,logic,comment,null,other,evidence);}
+        Note view(boolean code){
+            if(!code||translation==null)return this;
+            return new Note(anchor,translation.text,translation.logic,translation.comment,null,new Alternate(text,logic,comment,evidence),translation.evidence());
+        }
+        String prose(){return logic.isEmpty()?text:text+"\n"+String.join("\n",logic);}
     }
     // 结构随当前文档重新计算，只持久化自然语言说明。
     record Section(int first,int last,int offset,String title,String role){}
@@ -63,11 +100,10 @@ final class ProjectNotes {
                 }
             }
             // 其他关联仍可从地图查看，避免把整片工程的关系塞进一条说明。
-            int links=0;
-            for(var step:steps)if(step.target()!=null&&!owner.anchor().path().equals(step.target().path())){
-                result.add(step);
-                if(++links==2)break;
-            }
+            // 测试也能从工程簿打开。先保留主流程的跨文件入口。
+            steps.stream().filter(step->step.target()!=null&&!owner.anchor().path().equals(step.target().path()))
+                .sorted(Comparator.comparing(step->AtlasData.testPath(step.target().path())))
+                .limit(2).forEach(result::add);
             return List.copyOf(result);
         }
     }
@@ -162,8 +198,11 @@ final class ProjectNotes {
                 n.anchor().path().equals(a.path())&&n.anchor().first()<a.first()&&(n.anchor().first()==1||n.anchor().last()>=a.last())&&
                 n.logic().stream().anyMatch(step->plain(step).equals(a.label())))).toList();
     }
-    // 嵌入源码后只留下范围和两份摘要。正文只在源码里，代码移行不影响匹配。
-    record Embedded(String path,String commentHash,String codeHash,int rows,boolean inline){
+    // 源码只展示选中的版本。用注释和代码的双重摘要找回另一版。
+    record Embedded(String path,String commentHash,String codeHash,int rows,boolean inline,Alternate companion,Boolean literal){
+        Embedded(String path,String commentHash,String codeHash,int rows,boolean inline){
+            this(path,commentHash,codeHash,rows,inline,null,null);
+        }
         Embedded {
             if(path==null||!ProjectFiles.accepted(path)||rows<1||rows>100001||
                     commentHash==null||!commentHash.matches("[0-9a-f]{64}")||
@@ -186,7 +225,7 @@ final class ProjectNotes {
     static Note intro(String path,String source){
         if(!ProjectFiles.accepted(path)||source.length()>ProjectFiles.MAX_CHARS)return null;
         var at=new Anchor(path,1,1,"");
-        if(source.isBlank())return new Note(at,"点这里，说说你想实现什么",List.of());
+        if(source.isBlank())return new Note(at,"添加文件需求",List.of());
         int declarations=0;
         String doc=null,block=null;
         int lines=0;
@@ -213,15 +252,20 @@ final class ProjectNotes {
             if(row.startsWith("#")||row.startsWith("//"))continue;
             if(DECLARATION.matcher(row).find()&&++declarations>1)break;
         }
-        return new Note(at,doc==null?"问 Codex，改这里会影响什么？":doc,List.of());
+        return new Note(at,doc==null?"分析变更影响":doc,List.of());
     }
     static String maintenanceQuestion(String location){
-        return "请结合 "+location+" 的实际用途，举个例子说明改这里会影响谁、哪种情况容易出错、怎么检查。只解释，不修改代码。";
+        return "请结合 "+location+" 的实现，指出依赖这段行为的调用方和受影响的边界条件。给出一个能识别行为变化的回归用例。无法核实的依赖请注明。只解释，不修改代码。";
     }
     static String clean(String s){
         if(s==null||s.isBlank()||s.length()>180||s.codePoints().anyMatch(Character::isISOControl))
             throw new IllegalArgumentException("说明应为 1 至 180 字的单行文字");
         return s.strip();
+    }
+    private static void checkComment(Comment comment){
+        if(comment!=null&&(comment.raw()==null||comment.raw().length()>8192||comment.raw().isBlank()||
+                comment.raw().codePoints().anyMatch(c->Character.isISOControl(c)&&c!='\n'&&c!='\t')))
+            throw new IllegalArgumentException("无效的注释内容");
     }
     static Note validated(Note n){
         Anchor a=n.anchor();
@@ -230,11 +274,9 @@ final class ProjectNotes {
             throw new IllegalArgumentException("无效的注释锚点");
         String label=a.label().isBlank()?"":clean(a.label());
         var comment=n.comment();
-        if(comment!=null&&(comment.raw()==null||comment.raw().length()>8192||comment.raw().isBlank()||
-                comment.raw().codePoints().anyMatch(c->Character.isISOControl(c)&&c!='\n'&&c!='\t')))
-            throw new IllegalArgumentException("无效的注释内容");
+        checkComment(comment);
         return new Note(new Anchor(a.path(),a.first(),a.last(),a.digest(),label),body(n.text()),
-                n.logic().stream().map(ProjectNotes::clean).toList(),comment,n.generated());
+                n.logic().stream().map(ProjectNotes::clean).toList(),comment,n.translation()==null?n.generated():null,n.translation(),n.evidence());
     }
     static String body(String body){
         if(body==null||body.isBlank()||body.length()>2400||body.codePoints().anyMatch(Character::isISOControl))
@@ -253,7 +295,7 @@ final class ProjectNotes {
     }
     private static String read(Path f)throws IOException{
         if(Files.notExists(f,NOFOLLOW_LINKS))return null;
-        if(Files.size(f)>MAX_BYTES)throw new IOException("注释文件过大");
+        if(Files.size(f)>MAX_BYTES)throw new IOException("说明文件过大");
         return Files.readString(f);
     }
     synchronized void load()throws IOException{
@@ -285,12 +327,15 @@ final class ProjectNotes {
     synchronized void put(Note input,String replacedDigest)throws IOException{
         Note value=validated(input);Anchor a=value.anchor();
         List<Note> next=new ArrayList<>(current);
+        for(Note old:current)if(old.translation()!=null&&old.anchor().path().equals(a.path())&&
+                old.anchor().digest().equals(a.digest())&&value.translation()==null)
+            value=value.withTranslation(old.translation());
         for(Note old:current)if(old.anchor().path().equals(a.path())&&old.anchor().digest().equals(a.digest())
                 &&!old.anchor().label().isBlank()&&a.label().isBlank())
             value=value.at(new Anchor(a.path(),a.first(),a.last(),a.digest(),old.anchor().label()));
         next.removeIf(n->n.anchor().path().equals(a.path())&&
                 (n.anchor().digest().equals(replacedDigest)||n.anchor().digest().equals(a.digest())));
-        if(next.size()>=500)throw new IOException("注释已达上限");
+        if(next.size()>=500)throw new IOException("说明数量已达上限");
         next.add(value);
         persist(next);
     }
@@ -317,10 +362,10 @@ final class ProjectNotes {
         for(var addition:to){
             Note n=validated(addition);
             if(next.stream().anyMatch(s->s.anchor().path().equals(n.anchor().path())&&
-                    s.anchor().digest().equals(n.anchor().digest())))throw new IOException("这里已有说明，保留原文");
+                    s.anchor().digest().equals(n.anchor().digest())))throw new IOException("此处已有说明，已保留原文");
             next.add(at++,n);
         }
-        if(next.size()>500)throw new IOException("注释已达上限");
+        if(next.size()>500)throw new IOException("说明数量已达上限");
         if(order!=null&&order.size()==next.size()&&new HashSet<>(next).equals(new HashSet<>(order)))
             next=new ArrayList<>(order);
         persist(next,refs);
@@ -330,13 +375,13 @@ final class ProjectNotes {
     }
     private void persist(List<Note> next,List<Embedded> refs)throws IOException{
         String text=G.toJson(new Book(FORMAT,1,next,refs.isEmpty()?null:refs))+"\n";
-        if(text.getBytes(StandardCharsets.UTF_8).length>MAX_BYTES)throw new IOException("注释过大");
+        if(text.getBytes(StandardCharsets.UTF_8).length>MAX_BYTES)throw new IOException("说明内容过长");
         Path dest=target();
         Files.createDirectories(dest.getParent());
         Path tmp=Files.createTempFile(target().getParent(),"note-",".tmp");
         try{
             Files.writeString(tmp,text);
-            if(!Objects.equals(original,read(target())))throw new IOException("project.hab 已在外部修改，请重开工程后再保存");
+            if(!Objects.equals(original,read(target())))throw new IOException("project.hab 已在外部修改，请重新打开工程后再保存");
             if(original==null)Files.move(tmp,dest);
             else try{Files.move(tmp,dest,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);}
             catch(AtomicMoveNotSupportedException e){Files.move(tmp,dest,StandardCopyOption.REPLACE_EXISTING);}

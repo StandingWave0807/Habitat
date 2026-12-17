@@ -23,7 +23,10 @@ final class Atlas implements Disposable {
     final Project project;
     final Path root;
     final Consumer<String> discuss;
-    Consumer<Node> feature;
+    Consumer<Node> feature,explore;
+    Runnable bookChanged=()->{};
+    String live(Node node){return node!=null&&node==workNode?workPhase:"";}
+    boolean workOnMap(){return workNode!=null&&mini.hit.containsKey(workNode);}
     final Set<View> views=new HashSet<>();
     final View mini;
     final TaskMemory history;
@@ -34,7 +37,36 @@ final class Atlas implements Disposable {
     boolean dead,ready;
     AtlasData data=new AtlasData();
     Node chosen;
-    String message="准备地图…", activePath;
+    String message="正在加载工程图…", activePath,saveProblem="";
+    void saved(String issue){saveProblem=issue;status(issue.isEmpty()?"已保存 · .habitat/atlas.json":issue);}
+    // Live work is separate from durable node state and from the reader's own caret.
+    private Node workNode;
+    private String workPath="",workPhase="";
+    void target(String path,com.intellij.openapi.editor.Document doc,int first,int last){
+        workNode=null;workPath=path;
+        if(!ready||first<1||last<first||last>doc.getLineCount())return;
+        int size=Integer.MAX_VALUE,remaining=500000;
+        boolean ambiguous=false;
+        for(Node node:data.nodes)for(Anchor original:node.anchors){
+            if(!original.path().equals(path))continue;
+            var a=effective(original);
+            if(a.digest().isEmpty()||a.first()>first||a.last()<last||a.last()>doc.getLineCount()||a.first()<1)continue;
+            int start=doc.getLineStartOffset(a.first()-1),end=doc.getLineEndOffset(a.last()-1);
+            if(end-start>size)continue;
+            if((remaining-=end-start+1)<0){workNode=null;return;}
+            if(!digest(doc.getImmutableCharSequence().subSequence(start,end).toString()).equals(a.digest()))continue;
+            if(end-start<size){workNode=node;size=end-start;ambiguous=false;}
+            else if(workNode!=node)ambiguous=true;
+        }
+        if(ambiguous)workNode=null;
+        for(View v:views)v.repaint();
+    }
+    void activity(String phase){
+        if(phase.equals(workPhase))return;
+        workPhase=phase;
+        if(phase.isEmpty()){workNode=null;workPath="";}
+        for(View v:views)v.repaint();
+    }
     int activeLine;
     long activeStamp=-1;
     final Map<Anchor,Boolean> currentAnchors=new HashMap<>();
@@ -59,26 +91,26 @@ final class Atlas implements Disposable {
                 AtlasData d=AtlasData.load(root,fallback);
                 com.intellij.openapi.application.ApplicationManager.getApplication().invokeLater(()->{
                     if(dead)return;
-                    data=d;ready=true;
+                    data=d;ready=true;bookChanged.run();
                     for(View v:views)v.fit=true;
-                    status(d.local?"已恢复本机地图 · 虚线关系待确认":d.original==null?"本地推测 · 未保存"+(d.truncated?" · 部分源码":""):summary());
+                    status(d.local?"已恢复本机工程图 · 虚线关系待确认":d.original==null?"本地推测 · 未保存"+(d.truncated?" · 部分源码":""):summary());
                     sync();loaded.run();
                     var waiting=pendingLocate;pendingLocate=null;
                     if(waiting!=null)waiting.run();
                 });
-            }catch(Exception ex){com.intellij.openapi.application.ApplicationManager.getApplication().invokeLater(()->status("无法载入地图 · 请检查 .habitat/atlas.json"));}
+            }catch(Exception ex){com.intellij.openapi.application.ApplicationManager.getApplication().invokeLater(()->status("无法载入工程图 · 请检查 .habitat/atlas.json"));}
         });
     }
     JComponent mini(){return mini;}
     String summary(){
         int links=data.nodes.stream().mapToInt(n->n.anchors.size()).sum();
-        return "工程地图    /    "+data.nodes.size()+" 个节点    ·    "+links+" 处源码关联";
+        return "工程图    /    "+data.nodes.size()+" 个节点    ·    "+links+" 处源码关联";
     }
     private boolean scanning;
     private void scanModules(Component parent){
         if(dead||!ready||root==null||scanning)return;
         scanning=true;
-        status("正在查找未关联的工程源码…");
+        status("正在查找未关联的源码…");
         io.execute(()->{
             try{
                 var result=ProjectFiles.scan(root,"",Set.of(),"");
@@ -110,7 +142,7 @@ final class Atlas implements Disposable {
         scroll.setPreferredSize(new Dimension(JBUI.scale(560),JBUI.scale(285)));
         panel.add(scroll);
         var footer=new JPanel(new GridLayout(0,1));
-        footer.add(new JLabel("留空按文件生成，填写名称则将选中文件合并为一个模块"));
+        footer.add(new JLabel("留空时按文件生成模块，输入名称可合并所选文件"));
         footer.add(group);
         var hint=new JLabel("请选择文件");
         footer.add(hint);
@@ -132,7 +164,7 @@ final class Atlas implements Disposable {
                 catch(java.io.IOException|RuntimeException ex){
                     SwingUtilities.invokeLater(()->{
                         scanning=false;
-                        if(!dead)status("文件已变化或不可访问，本批未添加，请重新扫描");
+                        if(!dead)status("文件已变化或无权访问。未添加模块，请重新扫描");
                     });
                     return;
                 }
@@ -170,11 +202,12 @@ final class Atlas implements Disposable {
     void persist(){
         if(!ready||dead)return;
         refresh();
+        bookChanged.run();
         String text=G.toJson(data);
         status("保存中…");
         io.execute(()->{
-            try{data.save(root,text);com.intellij.openapi.application.ApplicationManager.getApplication().invokeLater(()->status("已保存 · .habitat/atlas.json"));}
-            catch(Exception ex){com.intellij.openapi.application.ApplicationManager.getApplication().invokeLater(()->status("未保存 · "+ex.getMessage()));}
+            try{data.save(root,text);com.intellij.openapi.application.ApplicationManager.getApplication().invokeLater(()->saved(""));}
+            catch(Exception ex){com.intellij.openapi.application.ApplicationManager.getApplication().invokeLater(()->saved("未保存 · "+ex.getMessage()));}
         });
     }
     String relativePath(VirtualFile f){
@@ -245,7 +278,7 @@ final class Atlas implements Disposable {
         var bindings=callBindings();
         if(doc.getModificationStamp()!=version||path==null||!ProjectFiles.accepted(path)||
                 !vf.getPath().equals(vf.getCanonicalPath())||!bindings.containsKey(path)){
-            report.accept("请先核对当前源码与 Graph 节点的关联");return;
+            report.accept("请先核对当前源码与工程图节点的关联");return;
         }
         var original=List.copyOf(data.edges);
         int ticket=++scanTicket;
@@ -257,7 +290,7 @@ final class Atlas implements Disposable {
                 if(ed.isDisposed()||doc.getModificationStamp()!=version||!path.equals(relativePath(vf))||
                    !bindings.equals(callBindings())||!original.equals(data.edges)||
                    scan.stamps().entrySet().stream().anyMatch(entry->!stillCurrent(entry.getKey(),entry.getValue()))){
-                    report.accept("源码或地图已变化，请重新分析");return;
+                    report.accept("源码或工程图已变化，请重新分析");return;
                 }
                 try{
                     int count=data.inferCalls(scan.calls());
@@ -325,7 +358,7 @@ final class Atlas implements Disposable {
         var file=FileDocumentManager.getInstance().getFile(doc);
         String path=relativePath(file);
         if(!relative(path)||doc.getModificationStamp()!=stamp||doc.getTextLength()>3_000_000){
-            expand();status("请在工程内未变化的源码中重新定位");return;
+            expand();status("请在工程内重新选择未变更的源码");return;
         }
         int ticket=++navigation;
         var selection=doc.getImmutableCharSequence();
@@ -356,7 +389,7 @@ final class Atlas implements Disposable {
                 if(results.size()>1){
                     String[] options=new String[results.size()];
                     for(int i=0;i<options.length;i++)options[i]=(i+1)+"   "+results.get(i).title;
-                    Object choice=JOptionPane.showInputDialog(mini,"这段代码关联了多个功能","在地图中定位",
+                    Object choice=JOptionPane.showInputDialog(mini,"所选代码关联多个功能","在工程图中定位",
                         JOptionPane.PLAIN_MESSAGE,null,options,options[0]);
                     if(choice==null)return;
                     selected=results.get(Arrays.asList(options).indexOf(choice));
@@ -367,11 +400,69 @@ final class Atlas implements Disposable {
                 }
                 chosen=selected;
                 expand();
+                if(chosen!=null&&explore!=null)explore.accept(chosen);
                 for(View v:views)if(!v.small)v.fit=true;
-                status((chosen==null?"此处尚无已核对的功能关联":chosen.title+"   ·   "+path+"   L"+first)
+                status((chosen==null?"此处没有已确认的功能关联":chosen.title+"   ·   "+path+"   L"+first)
                     +(incomplete?"   ·   部分位置超出核对上限":""));
                 refresh();
             });
+        });
+    }
+    // Preview is advisory. A click always takes a fresh snapshot through open().
+    private record Snapshot(VirtualFile file,Document document,long stamp,CharSequence text,long fileStamp,boolean unsaved){}
+    // IDEs may reclaim an unopened document. Discarding a clean cache doesn't change the file.
+    static boolean currentSource(VirtualFile file,Path path,long fileStamp,Document observed,long stamp,boolean unsaved){
+        if(!file.isValid()||file.getModificationStamp()!=fileStamp||!file.toNioPath().equals(path))return false;
+        var manager=FileDocumentManager.getInstance();
+        var cached=manager.getCachedDocument(file);
+        if(observed!=null&&cached==observed)return observed.getModificationStamp()==stamp;
+        return !unsaved&&(cached==null||!manager.isDocumentUnsaved(cached));
+    }
+    record Proof(String label,boolean matched,java.util.function.BooleanSupplier fresh){
+        Proof(String issue){this(issue,false,()->false);}
+    }
+    void check(Anchor link,java.util.function.BooleanSupplier current,Consumer<Proof> display){
+        if(dead||root==null||!ProjectFiles.accepted(link.path()))return;
+        io.execute(()->{
+            if(!current.getAsBoolean())return;
+            try{
+                Path path=root.resolve(link.path()).toRealPath();
+                Path realRoot=root.toRealPath();
+                if(!path.startsWith(realRoot)||!ProjectFiles.accepted(realRoot.relativize(path).toString().replace('\\','/'))||
+                   !Files.isRegularFile(path)||Files.size(path)>3_000_000)throw new java.io.IOException();
+                Snapshot snap=com.intellij.openapi.application.ReadAction.compute(()->{
+                    var file=LocalFileSystem.getInstance().findFileByNioFile(path);
+                    if(file==null||file.getFileType().isBinary())return null;
+                    var doc=FileDocumentManager.getInstance().getDocument(file);
+                    if(doc==null||doc.getTextLength()>3_000_000)return null;
+                    return new Snapshot(file,doc,doc.getModificationStamp(),doc.getImmutableCharSequence(),
+                        file.getModificationStamp(),FileDocumentManager.getInstance().isDocumentUnsaved(doc));
+                });
+                if(snap==null)throw new java.io.IOException();
+                if(!current.getAsBoolean())return;
+                var result=new SourceIndex(snap.text.toString()).resolve(link,!link.digest().isEmpty());
+                SwingUtilities.invokeLater(()->{
+                    if(dead||!current.getAsBoolean())return;
+                    if(!currentSource(snap.file,path,snap.fileStamp,snap.document,snap.stamp,snap.unsaved)){
+                        display.accept(new Proof("源码已变化 · 点击复核"));return;
+                    }
+                    String name=link.path().substring(link.path().lastIndexOf('/')+1);
+                    String caption=switch(result.status()){
+                        case EXACT->link.digest().isEmpty()?"文件入口":"源码匹配";
+                        case MOVED->"已移位";
+                        case CHANGED->"内容已变化";
+                        case MULTIPLE->"多处匹配";
+                        case LIMIT->"超出核对上限";
+                    };
+                    var reference=new java.lang.ref.WeakReference<>(snap.document);
+                    var file=snap.file;long version=snap.stamp,disk=snap.fileStamp;boolean unsaved=snap.unsaved;
+                    display.accept(new Proof(caption+"   ·   "+name+(result.link()!=null?"  L"+result.link().first():""),
+                        result.link()!=null,()->currentSource(file,path,disk,reference.get(),version,unsaved)));
+                });
+            }catch(com.intellij.openapi.progress.ProcessCanceledException cancel){throw cancel;}
+            catch(Exception ex){SwingUtilities.invokeLater(()->{
+                if(!dead&&current.getAsBoolean())display.accept(new Proof("文件不可用 · "+link.path()));
+            });}
         });
     }
     void revisit(Anchor original){go(effective(original),true);}
@@ -420,7 +511,7 @@ final class Atlas implements Disposable {
                 Anchor a=result.link();
                 if(a==null){
                     status(switch(result.status()){
-                        case MULTIPLE->"多处代码相同，请重新关联";
+                        case MULTIPLE->"源码存在多处匹配，请重新关联";
                         case LIMIT->"位置超出核对上限，请重新关联";
                         default->"关联内容已变化，请重新关联";
                     });
@@ -437,7 +528,7 @@ final class Atlas implements Disposable {
                 sync();
                 if(result.status()==SourceIndex.Status.MOVED){
                     if(a.path().equals(activePath)&&activeStamp==stamp)relocated.put(original,a);
-                    status("已找到移动后的代码   ·   "+a.range()+"   ·   地图未改写");
+                    status("已定位移动后的代码   ·   "+a.range()+"   ·   工程图未修改");
                 }else status("已定位   ·   "+a.range());
                 refresh();
             });
@@ -448,13 +539,13 @@ final class Atlas implements Disposable {
         Color bg=UIManager.getColor("Panel.background");
         return new Color(bg!=null&&bg.getRed()<136?dark:light);
     }
-    static Color ink(){return color(0x243044,0xe3e7f0);}
-    static Color muted(){return color(0x586578,0x9ea9bb);}
+    static Color ink(){return Ink.text;}
+    static Color muted(){return Ink.muted;}
     static Color accent(Node n){
         if(n.note||n.state==2||n.state==5)return color(0xb06d16,0xeabb76);
         if(n.state==6||n.state==3)return color(0x18846e,0x74cbb1);
         if(n.state==7)return muted();
-        return color(0x6153c8,0xb1a2fc);
+        return Ink.blue;
     }
     static String ellipsis(Graphics2D g,String text,int width){
         if(g.getFontMetrics().stringWidth(text)<=width)return text;
@@ -472,12 +563,12 @@ final class Atlas implements Disposable {
         final JLabel status=new JLabel(message);
         final Map<Node,Rectangle2D.Double> hit=new LinkedHashMap<>();
         Point start;
-        Node moving,linkFrom;
+        Node moving,linkFrom,hovered;
         boolean moved,fit=true;
         double scale=1,tx,ty;
         View(boolean small){
             this.small=small;views.add(this);
-            setFocusable(true);setToolTipText("工程地图");
+            setFocusable(true);setToolTipText("工程图");
             status.putClientProperty("html.disable",true);
             details=small?null:new NodeDetails(Atlas.this::revisit,this::chat,()->{chosen=null;refresh();});
             if(!small){
@@ -492,9 +583,9 @@ final class Atlas implements Disposable {
                 status.setFont(Ink.font(12,false));status.setForeground(Ink.sub);
                 bar.add(button("功能","add",()->edit(null,false)));
                 bar.add(button("便签","file",()->edit(null,true)));
-                bar.add(button("连线","branch",()->{if(chosen!=null)connectFrom(chosen);else status("先选择起点");}));
-                bar.add(button("关联选区","code",()->{if(chosen!=null)bind(chosen);else status("先选择节点");}));
-                bar.add(button("讨论","ask",()->{if(chosen!=null)chat(chosen);else status("先选择节点");}));
+                bar.add(button("连线","branch",()->{if(chosen!=null)connectFrom(chosen);else status("请选择起点");}));
+                bar.add(button("关联选区","code",()->{if(chosen!=null)bind(chosen);else status("请选择节点");}));
+                bar.add(button("讨论","ask",()->{if(chosen!=null)chat(chosen);else status("请选择节点");}));
                 bar.add(button("适配","expand",()->{fit=true;repaint();}));
                 host.add(bar,BorderLayout.NORTH);host.add(this);
                 status.setBorder(JBUI.Borders.empty(5,10));lower.setOpaque(false);
@@ -513,7 +604,12 @@ final class Atlas implements Disposable {
                         linkFrom=null;start=null;repaint();return;
                     }
                     chosen=n;refresh();
-                    if(small){start=null;if(n!=null)navigate(n);else expand();}
+                    if(small){
+                        start=null;
+                        if(n==null)expand();
+                        else if(explore!=null&&!e.isShiftDown())explore.accept(n);
+                        else navigate(n);
+                    }
                 }
                 public void mouseReleased(MouseEvent e){
                     if(start==null)return;
@@ -532,7 +628,14 @@ final class Atlas implements Disposable {
                     }
                     start=e.getPoint();refresh();
                 }
-                public void mouseMoved(MouseEvent e){setCursor(Cursor.getPredefinedCursor(at(e)!=null?Cursor.HAND_CURSOR:Cursor.DEFAULT_CURSOR));}
+                public void mouseMoved(MouseEvent e){
+                    Node next=at(e);
+                    setCursor(Cursor.getPredefinedCursor(small&&ready||next!=null?Cursor.HAND_CURSOR:Cursor.DEFAULT_CURSOR));
+                    if(small&&hovered!=next){hovered=next;repaint();}
+                }
+                public void mouseExited(MouseEvent e){
+                    if(hovered!=null){hovered=null;repaint();}
+                }
                 public void mouseWheelMoved(MouseWheelEvent e){
                     if(small)return;
                     fit=false;
@@ -546,7 +649,11 @@ final class Atlas implements Disposable {
                 public void keyPressed(KeyEvent e){
                     if(!ready)return;
                     switch(e.getKeyCode()){
-                        case KeyEvent.VK_ENTER -> {if(chosen!=null)navigate(chosen);else expand();}
+                        case KeyEvent.VK_ENTER -> {
+                            if(chosen==null)expand();
+                            else if(small&&explore!=null&&!e.isShiftDown())explore.accept(chosen);
+                            else navigate(chosen);
+                        }
                         case KeyEvent.VK_ESCAPE -> {linkFrom=null;chosen=null;refresh();}
                         case KeyEvent.VK_F2 -> {if(chosen!=null)edit(chosen,chosen.note);}
                         case KeyEvent.VK_INSERT -> edit(null,false);
@@ -573,19 +680,19 @@ final class Atlas implements Disposable {
         Node at(MouseEvent e){Node n=null;for(var entry:hit.entrySet())if(entry.getValue().contains(e.getPoint()))n=entry.getKey();return n;}
         public String getToolTipText(MouseEvent e){
             Node n=at(e);
-            if(n==null)return small?"打开工程地图 · "+message:"拖动平移 · 滚轮缩放 · 双击空白新建 · 右键更多";
+            if(n==null)return small?"打开工程图 · "+message:"拖动平移 · 滚轮缩放 · 双击空白处新建 · 右键菜单";
             var task=history.forNode(n);
-            return (task==null?"":history.stage(n,task)+" · "+task.title+"  /  ")+"「"+n.title+"」 · "+STATES[n.state]+" · "+(n.anchors.isEmpty()?"未关联":n.anchors.getFirst().path())+" · 右键更多";
+            return (task==null?"":history.stage(n,task)+" · "+task.title+"  /  ")+"「"+n.title+"」 · "+STATES[n.state]+" · "+(n.anchors.isEmpty()?"未关联":n.anchors.getFirst().path())+" · 右键菜单";
         }
         void edit(Node n,boolean note){
             if(!ready||n==null&&data.nodes.size()>=300)return;
             var name=new JTextField(n==null?"":n.title,24);
             var state=new JComboBox<>(STATES);state.setSelectedIndex(n==null?1:n.state);
-            var description=new Ink.Entry("写下模块职责或已决定的事…");description.setRows(4);description.setColumns(24);
+            var description=new Ink.Entry("输入模块职责或设计决策…");description.setRows(4);description.setColumns(24);
             description.setText(n==null?"":n.description);
             var noteBox=new Ink.Round(10,Ink.field,Ink.edge,new BorderLayout());
             noteBox.setBorder(Ink.pad(9,10,9,10));noteBox.add(Ink.scroll(description));
-            if(JOptionPane.showConfirmDialog(this,new Object[]{"名称",name,"说明与决定",noteBox,"阶段",state},note?"便签":"功能节点",JOptionPane.OK_CANCEL_OPTION)!=JOptionPane.OK_OPTION)return;
+            if(JOptionPane.showConfirmDialog(this,new Object[]{"名称",name,"说明与决策",noteBox,"阶段",state},note?"便签":"功能节点",JOptionPane.OK_CANCEL_OPTION)!=JOptionPane.OK_OPTION)return;
             String title=name.getText().strip(),desc=description.getText().strip();
             if(title.isBlank()||title.length()>240||desc.length()>3000){status("请输入有效名称和说明");return;}
             if(n==null){
@@ -599,7 +706,7 @@ final class Atlas implements Disposable {
         boolean occupied(Node n){for(Node other:data.nodes)if(Math.abs(other.x-n.x)<190&&Math.abs(other.y-n.y)<84)return true;return false;}
         void chat(Node n){
             if(feature!=null){feature.accept(n);return;}
-            var draft=new StringBuilder("我们来讨论「"+n.title+"」（"+STATES[n.state]+"）。"+n.description);
+            var draft=new StringBuilder("请分析「"+n.title+"」（"+STATES[n.state]+"）。"+n.description);
             for(Anchor a:n.anchors.stream().limit(6).toList())draft.append("\n关联位置 ").append(a.caption());
             discuss.accept(draft.toString());
         }
@@ -610,8 +717,9 @@ final class Atlas implements Disposable {
                 chosen=n;refresh();
                 var task=history.forNode(n);
                 if(task!=null&&task.target!=null&&n.anchors.stream().anyMatch(a->a.path().equals(task.target.path())))
-                    m.add("回到上次任务位置").addActionListener(e->revisit(task.target));
-                m.add("讨论此处").addActionListener(e->chat(n));
+                    m.add("定位上次任务").addActionListener(e->revisit(task.target));
+                if(explore!=null)m.add("功能流程与实现").addActionListener(e->explore.accept(n));
+                m.add("讨论当前节点").addActionListener(e->chat(n));
                 m.add("编辑名称、说明与状态").addActionListener(e->edit(n,n.note));
                 m.add("关联最近的源码选区").addActionListener(e->bind(n));
                 if(!n.anchors.isEmpty()){
@@ -643,15 +751,15 @@ final class Atlas implements Disposable {
                     }
                 }
                 m.addSeparator();
-                m.add("删除地图节点…").addActionListener(e->{
-                    if(JOptionPane.showConfirmDialog(this,"仅移除地图节点与相关连线，不删除源码。","删除节点",JOptionPane.OK_CANCEL_OPTION)==JOptionPane.OK_OPTION){
+                m.add("删除工程图节点…").addActionListener(e->{
+                    if(JOptionPane.showConfirmDialog(this,"将删除该节点、设计决策和相关连线，保留源码。","删除节点",JOptionPane.OK_CANCEL_OPTION)==JOptionPane.OK_OPTION){
                         data.nodes.remove(n);data.edges.removeIf(a->a.from().equals(n.id)||a.to().equals(n.id));chosen=null;linkFrom=null;persist();
                     }
                 });
             }else{
                 m.add("添加功能").addActionListener(e->edit(null,false));
                 m.add("添加便签").addActionListener(e->edit(null,true));
-                if(small)m.add("展开地图").addActionListener(e->expand());
+                if(small)m.add("展开工程图").addActionListener(e->expand());
                 var scan=m.add("扫描并补充工程模块…");
                 scan.setEnabled(ready&&!scanning&&root!=null);
                 scan.addActionListener(e->scanModules(this));
@@ -664,12 +772,18 @@ final class Atlas implements Disposable {
                 int w=getWidth(),h=getHeight();hit.clear();
                 g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
                 g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-                g.setColor(color(0xf7f8fa,0x1e2025));g.fillRect(0,0,w,h);
-                g.setColor(color(0xdfe3eb,0x323640));
-                for(int x=8;x<w;x+=16)for(int y=8;y<h;y+=16)g.fillOval(x,y,2,2);
+                g.setColor(Ink.paper);g.fillRect(0,0,w,h);
+                if(!small){
+                    g.setColor(Ink.alpha(Ink.muted,43));
+                    for(int x=10;x<w;x+=20)for(int y=10;y<h;y+=20)g.fill(new Ellipse2D.Float(x,y,1.5f,1.5f));
+                }
                 g.setFont(Ink.font(12,false));
                 if(data.nodes.isEmpty()){
-                    g.setColor(muted());String msg=ready?(small?"点击这里创建工程地图":"双击空白，创建第一个功能"):message;
+                    if(small&&ready){
+                        String title="打开工程图";
+                        g.setColor(Ink.tint);g.drawString(title,(w-g.getFontMetrics().stringWidth(title))/2,h/2+5);return;
+                    }
+                    g.setColor(muted());String msg=ready?"双击空白处添加功能节点":message;
                     g.drawString(msg,Math.max(8,(w-g.getFontMetrics().stringWidth(msg))/2),h/2+5);return;
                 }
                 if(small)layoutMini(w,h);else layoutPage(w,h);
@@ -678,19 +792,21 @@ final class Atlas implements Disposable {
                     if(a==null||b==null)continue;
                     var r=hit.get(a);var t=hit.get(b);
                     if(r==null||t==null)continue;
-                    g.setColor(switch(edge.relation()){
+                    boolean active=small&&(a==hovered||b==hovered||a==workNode||b==workNode);
+                    g.setColor(small?(active?Ink.tint:Ink.alpha(Ink.muted,155)):switch(edge.relation()){
                         case "call"->Ink.semantic("","link");
                         case "data"->Ink.blue;
                         case "contains"->Ink.tint;
                         default->color(0x8598b1,0x727f98);
                     });
-                    g.setStroke(edge.inferred()?new BasicStroke(1.35f,1,1,1,new float[]{4,4},0):new BasicStroke(1.6f));
+                    float weight=small?(active?1.4f:1f):1.6f;
+                    g.setStroke(edge.inferred()?new BasicStroke(small?weight:1.35f,1,1,1,new float[]{4,4},0):new BasicStroke(weight));
                     boolean side=Math.abs(t.getCenterX()-r.getCenterX())>r.width*.9;
                     int sign=side?(r.x<t.x?1:-1):(r.y<t.y?1:-1);
                     double x=r.getCenterX()+(side?sign*r.width/2:0),y=r.getCenterY()+(side?0:sign*r.height/2);
                     double u=t.getCenterX()-(side?sign*t.width/2:0),v=t.getCenterY()-(side?0:sign*t.height/2);
                     g.draw(new CubicCurve2D.Double(x,y,side?(x+u)/2:x,side?y:(y+v)/2,side?(x+u)/2:u,side?v:(y+v)/2,u,v));
-                    g.setStroke(new BasicStroke(1.4f));for(int k:new int[]{-1,1})g.draw(new Line2D.Double(u,v,u+(side?-sign*5:k*3),v+(side?k*3:-sign*5)));
+                    g.setStroke(new BasicStroke(small?weight:1.4f));for(int k:new int[]{-1,1})g.draw(new Line2D.Double(u,v,u+(side?-sign*5:k*3),v+(side?k*3:-sign*5)));
                     if(!small&&!edge.relation().equals("related")&&Math.hypot(u-x,v-y)>52){
                         String caption=edge.caption();
                         g.drawString(caption,(int)((x+u-g.getFontMetrics().stringWidth(caption))/2),(int)((y+v)/2)-4);
@@ -706,7 +822,8 @@ final class Atlas implements Disposable {
         void layoutMini(int w,int h){
             List<Node> ns=new ArrayList<>(data.nodes);
             Node center=ns.stream().filter(Atlas.this::matches).findFirst().orElse(ns.getFirst());
-            int limit=h>=184?3:h>=129?2:1;
+            boolean tall=h>=300&&w>=190;
+            int limit=tall?Math.clamp((h-36)/88,3,6):h>=184?3:h>=129?2:1;
             if(ns.size()>limit+1){
                 ns.remove(center);ns.addFirst(center);
                 for(Edge edge:data.edges)if(edge.from().equals(center.id)||edge.to().equals(center.id)){
@@ -717,6 +834,16 @@ final class Atlas implements Disposable {
             int count=Math.min(ns.size()-1,limit);
             double width=count==0?Math.min(164,w-25):Math.max(70,Math.min(155,(w-56)/2.0)),height=Math.min(49,(h-16)/(double)Math.max(1,count)-7);
             double pad=count==0?(w-width)/2:Math.max(10,(w-2*width)*.26);
+            if(tall){
+                if(count<2){
+                    double cw=Math.min(252,w-34),ch=70,step=ch+Math.min(72,h*.14);
+                    for(int i=0;i<=count;i++)hit.put(ns.get(i),new Rectangle2D.Double(
+                        (w-cw)/2,(h-ch-count*step)/2+step*i,cw,ch));
+                    return;
+                }
+                width=Math.min(192,(w-46)/2.0);pad=(w-2*width-30)/2;
+                height=Math.min(78,(h-34.)/count-12);
+            }
             // Keep a two-way fork visible. A stack would draw the long edge through the other leaf.
             if(count==3&&ns.size()==4&&data.edges.size()==3){
                 for(Node hub:ns){
@@ -724,6 +851,15 @@ final class Atlas implements Disposable {
                     var roots=data.edges.stream().filter(e->e.to().equals(hub.id)).map(e->data.find(e.from())).toList();
                     if(leaves.size()!=2||roots.size()!=1||!ns.containsAll(leaves)||!ns.containsAll(roots)||
                        java.util.stream.Stream.of(roots.getFirst(),hub,leaves.get(0),leaves.get(1)).distinct().count()!=4)continue;
+                    if(tall){
+                        double ch=60,gap=Math.min(46,(h-3*ch-26)/2),first=(h-ch*3-gap*2)/2;
+                        double cw=Math.min(222,w-40),leaf=Math.min(192,(w-36)/2.);
+                        hit.put(roots.getFirst(),new Rectangle2D.Double((w-cw)/2,first,cw,ch));
+                        hit.put(hub,new Rectangle2D.Double((w-cw)/2,first+ch+gap,cw,ch));
+                        for(int i=0;i<2;i++)hit.put(leaves.get(i),new Rectangle2D.Double(
+                            i==0?w/2.-leaf-6:w/2.+6,first+2*(ch+gap),leaf,ch));
+                        return;
+                    }
                     double block=Math.min(49,(h-52)/3.0),top=(h-3*block-36)/2;
                     hit.put(roots.getFirst(),new Rectangle2D.Double((w-width)/2,top,width,block));
                     hit.put(hub,new Rectangle2D.Double((w-width)/2,top+block+16,width,block));
@@ -747,26 +883,60 @@ final class Atlas implements Disposable {
             }
             for(Node n:data.nodes)hit.put(n,new Rectangle2D.Double(n.x*scale+tx,n.y*scale+ty,192*scale,84*scale));
         }
+        // Keep the whole node clickable even when only its title and file are visible.
+        private void miniCard(Graphics2D g,Node n,int x,int y,int w,int h,boolean current,boolean work){
+            boolean focus=current||n==chosen||n==hovered;
+            String file=work?workPath:n.anchors.isEmpty()?"":n.anchors.getFirst().path();
+            file=file.substring(file.lastIndexOf('/')+1);
+            var task=history.forNode(n);
+            String status=n.note?"便签":STATES[n.state];
+            if(task!=null)status=(n.state==0&&!n.note?"":status+" · ")+history.stage(n,task);
+            if(work)status="Codex · "+workPhase;
+            else if(!n.note&&n.state==3&&task==null&&!file.isEmpty())status="";
+            String detail=status.isEmpty()?file:file.isEmpty()?status:status+" · "+file;
+            var accent=work&&workPhase.equals("冲突")?Ink.coral:work&&workPhase.equals("待答复")?Ink.amber:Ink.tint;
+            g.setColor(n==hovered?Ink.hover:Ink.paper);
+            g.fillRoundRect(x,y,w,h,12,12);
+            int room=w-8,mid=x+w/2;
+            var titleFont=Ink.font(h>=60?14:12,true);
+            var detailFont=Ink.font(h>=60?12:11,false);
+            int spacing=Math.min(h/2,g.getFontMetrics(titleFont).getHeight()+1);
+            boolean twoLines=h>=g.getFontMetrics(titleFont).getHeight()+g.getFontMetrics(detailFont).getHeight();
+            int line=y+h/2-(twoLines?spacing/2:0);
+            g.setFont(titleFont);var fm=g.getFontMetrics();
+            String name=Ink.fit(fm,work&&!twoLines?status:n.title,room);
+            g.setColor(focus?accent:Ink.text);
+            g.drawString(name,mid-fm.stringWidth(name)/2,line+(fm.getAscent()-fm.getDescent())/2);
+            if(twoLines){
+                g.setFont(detailFont);fm=g.getFontMetrics();
+                String text=Ink.fit(fm,detail,room);
+                g.setColor(work?accent:Ink.muted);
+                g.drawString(text,mid-fm.stringWidth(text)/2,line+spacing+(fm.getAscent()-fm.getDescent())/2);
+            }
+        }
         void card(Graphics2D g,Node n,Rectangle2D.Double r){
             if(!r.intersects(0,0,getWidth(),getHeight()))return;
-            boolean current=matches(n),selected=n==chosen||n==linkFrom;
-            var accent=current?color(0x2067ce,0x8db6ff):selected?color(0x5856ce,0xb4b3ff):accent(n);
+            boolean work=n==workNode&&!workPhase.isEmpty();
+            boolean current=work||matches(n),selected=n==chosen||n==linkFrom;
+            var accent=current?Ink.tint:selected?Ink.brass:accent(n);
             int x=(int)r.x,y=(int)r.y,w=(int)r.width,h=(int)r.height;
-            int radius=Math.min(h/2,small?15:18);
-            g.setColor(color(0xffffff,0x292d35));g.fillRoundRect(x,y,w,h,radius,radius);
+            if(small){miniCard(g,n,x,y,w,h,current,work);return;}
+            int radius=Math.min(h/2,18);
+            g.setColor(Ink.alpha(Color.BLACK,15));g.fillRoundRect(x,y+2,w,h,radius,radius);
+            g.setColor(Ink.field);g.fillRoundRect(x,y,w,h,radius,radius);
             if(current||selected){g.setColor(new Color(accent.getRed(),accent.getGreen(),accent.getBlue(),22));g.fillRoundRect(x,y,w,h,radius,radius);}
-            g.setColor(current||selected?accent:color(0xcfd7e4,0x424856));
+            g.setColor(current||selected?accent:Ink.edge);
             g.setStroke(n.state==1?new BasicStroke(1.25f,1,1,1,new float[]{4,3},0):new BasicStroke(current||selected?1.6f:1f));
             g.drawRoundRect(x,y,w,h,radius,radius);
-            if(!small&&scale<.37){g.setColor(accent);g.fillOval(x+w/2-3,y+h/2-3,6,6);return;}
-            int inset=small?9:Math.max(6,(int)(14*scale));
-            int first=y+(int)(h*(small?.43:.32))+1;
+            if(scale<.37){g.setColor(accent);g.fillOval(x+w/2-3,y+h/2-3,6,6);return;}
+            int inset=Math.max(6,(int)(14*scale));
+            int first=y+(int)(h*.32)+1;
             g.setColor(accent);g.setStroke(new BasicStroke(1.4f));
             if(n.note)g.drawRect(x+inset,first-8,8,8);
             else{g.drawOval(x+inset,first-8,8,8);if(current||selected)g.fillOval(x+inset+2,first-6,5,5);}
-            g.setFont(g.getFont().deriveFont(Font.BOLD,small?12f:(float)(15*scale)));
+            g.setFont(g.getFont().deriveFont(Font.BOLD,(float)(15*scale)));
             g.setColor(ink());g.drawString(ellipsis(g,n.title,w-2*inset-14),x+inset+14,first);
-            g.setFont(g.getFont().deriveFont(Font.PLAIN,small?11f:(float)(12*scale)));
+            g.setFont(g.getFont().deriveFont(Font.PLAIN,(float)(12*scale)));
             g.setColor(muted());String location=n.anchors.isEmpty()?"":n.anchors.getFirst().path();
             String tag=n.note?"便签":STATES[n.state];
             var task=history.forNode(n);
@@ -775,13 +945,12 @@ final class Atlas implements Disposable {
                 if(n.state==0&&!n.note)tag=stage;
                 else tag+=" · "+stage;
             }
-            if(small){
-                if(!location.isBlank())tag+=" · "+location.substring(location.lastIndexOf('/')+1);
-                g.drawString(ellipsis(g,tag,w-2*inset),x+inset,y+h-8);
-            }else{
-                g.drawString(ellipsis(g,n.description.isBlank()?(task==null?location:task.title):n.description.lines().findFirst().orElse(""),w-2*inset),x+inset,y+(int)(h*.61));
-                g.setColor(accent);g.drawString(ellipsis(g,tag+(n.anchors.isEmpty()?"":"   ·   "+n.anchors.size()+" 处实现"+(task!=null&&n.state==0?" · 结构推测":"")),w-2*inset),x+inset,y+(int)(h*.87));
+            if(work){
+                tag="Codex · "+workPhase;location=workPath;
+                g.setColor(workPhase.equals("冲突")?Ink.coral:workPhase.equals("待答复")?Ink.amber:Ink.tint);
             }
+            g.drawString(ellipsis(g,n.description.isBlank()?(task==null?location:task.title):n.description.lines().findFirst().orElse(""),w-2*inset),x+inset,y+(int)(h*.61));
+            g.setColor(accent);g.drawString(ellipsis(g,tag+(n.anchors.isEmpty()?"":"   ·   "+n.anchors.size()+" 处实现"+(task!=null&&n.state==0?" · 结构推测":"")),w-2*inset),x+inset,y+(int)(h*.87));
         }
     }
 }

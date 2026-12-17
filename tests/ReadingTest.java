@@ -21,6 +21,16 @@ public final class ReadingTest {
         for(String raw:List.of("L6 "+price,"L10 "+price,"L8 "+price,price,"L9 调用 calculate()","依据不足，请选择计算部分。")){
             try{GuideDraft.parse(raw,code,7);throw new AssertionError("bad evidence accepted");}catch(IllegalArgumentException expected){}
         }
+        String pair="[Habitat]\nL7 本地有图时直接返回。\n[代码翻译]\nL7 调用 cache.get(url)，将结果赋给 cached。";
+        String snippet="cached = cache.get(url)\n\nreturn cached";
+        var variants=GuideDraft.readings(pair,snippet,7,false);
+        expect(variants.translation().prose().contains("cache.get")&&variants.habitat().references().equals("L7"),"parallel readings");
+        expect(GuideDraft.readings(pair.substring(pair.indexOf("[代码翻译]")),snippet,7,true).translation().equals(variants.translation()),"supplement");
+        for(String bad:List.of(pair.replace("cache.get","cache.delete"),pair.replace("L7 调用","L8 调用"),
+                pair.replace("L7 调用","L10 调用"),pair.replace("[代码翻译]",""),pair.replace("本地有图时直接返回。","调用 load()"))){
+            try{GuideDraft.readings(bad,snippet,7,false);throw new AssertionError("bad alternate accepted");}
+            catch(IllegalArgumentException expected){}
+        }
         var addr=new Anchor("price.py",1,1,digest("x = 5"));
         for(String stale:List.of("x = 5\nx = 5","x = 6")){
             try{GuideDraft.destination("price.py",stale,addr,null,List.of());throw new AssertionError("ambiguous target");}
@@ -48,6 +58,15 @@ public final class ReadingTest {
             expect(book.all().getFirst().text().equals(manual),"manual lost");
             book.put(new ProjectNotes.Note(a,"我的原注释",List.of()));
             expect(book.protectedAt(a,null),"legacy lost");
+            var legacy=book.all().getFirst();
+            expect(legacy.view(true)==legacy,"legacy fallback");
+            var bilingual=GuideDraft.combine(a,legacy,legacy.prose(),"查看 total 的值。");
+            book.exchange(List.of(legacy),List.of(bilingual));book.load();
+            var dual=book.all().getFirst();
+            expect(dual.equals(bilingual)&&dual.view(true).text().contains("total")&&dual.view(true).view(true).equals(dual),"dual persistence");
+            book.put(new ProjectNotes.Note(a,manual,List.of()));
+            expect(book.all().getFirst().translation().equals(dual.translation()),"sibling lost on manual edit");
+            book.exchange(book.all(),List.of(legacy));
             var changed=new Anchor("price.py",1,1,digest("total + 1"));
             try{book.generated(auto.at(changed),a.digest());throw new AssertionError("removed former manual note");}
             catch(java.io.IOException expected){}

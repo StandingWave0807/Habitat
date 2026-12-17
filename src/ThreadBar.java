@@ -31,7 +31,7 @@ final class ThreadBar extends JPanel {
         this.opener=opener;
         this.clipboard=clipboard;
         setOpaque(false);
-        setBorder(pad(0,16,5,11));
+        setBorder(pad(0,16,0,0));
         reset.setRepeats(false);
         open.addActionListener(e->openThread());
         copy.addActionListener(e->copyId());
@@ -73,14 +73,14 @@ final class ThreadBar extends JPanel {
         caption.setText(name.isBlank()?"工程会话":name);
         caption.setToolTipText("Codex · "+(name.isBlank()?"":name+" · ")+id);
         open.setText("在 Codex 中打开 · "+suffix);
-        open.setToolTipText("交给 Codex 桌面端打开 · "+id);
+        open.setToolTipText("在 Codex 桌面端打开 · "+id);
         open.getAccessibleContext().setAccessibleName("在 Codex 中打开会话 "+suffix);
     }
 
     private void openThread(){
         if(!Session.validId(id))return;
         try{opener.open(URI.create("codex://threads/"+id));}
-        catch(Exception failed){notice("无法打开 · 可复制 ID",true);}
+        catch(Exception failed){notice("打开失败 · 可复制会话 ID",true);}
     }
 
     private void copyId(){

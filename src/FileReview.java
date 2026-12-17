@@ -55,12 +55,12 @@ final class FileReview extends JPanel {
         var header=clear(new BorderLayout(0,s(6)));
         var title=clear(new BorderLayout());
         title.add(caption);
-        clearFiles=new Key("清空",null,"取消所有勾选，包括被筛选隐藏的文件",26,()->{
+        clearFiles=new Key("清空",null,"取消全部选择，包括筛选隐藏的文件",26,()->{
             if(!visible||working)return;
             chosen.clear();if(!review(request))previous.clear();
-            ui.state.setText("已清空勾选");buttons();
+            ui.state.setText("已清空选择");buttons();
         });
-        reuse=new Key("用上次",null,"重新查找上次勾选的文件",26,()->{
+        reuse=new Key("恢复选择",null,"重新查找上次勾选的文件",26,()->{
             if(!visible||working||review(request))return;
             hideFiles();showFiles(ui.question.getText().strip(),true);
         });
@@ -99,13 +99,13 @@ final class FileReview extends JPanel {
         add(scroll(list));
         var footer=clear(new BorderLayout(0,s(4)));
         ui.share.setText("持续共享已打开的源码");ui.share.setOpaque(false);ui.share.setFont(font(12,false));
-        ui.share.setToolTipText("持续共享打开的工程源码，含未保存内容。再次点击可关闭");
+        ui.share.setToolTipText("持续共享已打开的工程源码，包含未保存内容");
         ui.share.addActionListener(e->{if(visible&&ui.share.isSelected())hideFiles();});
         footer.add(ui.share,BorderLayout.NORTH);
         var bar=clear(new BorderLayout(s(4),0));
-        remove=new Key("删除…",null,"逐项确认，再交给 IDE 删除",30,this::reviewDelete);
+        remove=new Key("删除…",null,"逐项确认后由 IDE 删除",30,this::reviewDelete);
         remove.danger=true;
-        plain=new Key("只发文字",null,"不附带文件或选区，只发送输入框内容",30,()->{
+        plain=new Key("仅发文本",null,"不附带文件或选区，只发送输入框内容",30,()->{
             if(visible&&!working&&!review(request)&&ready())ui.onlyQuestion();
         });
         var left=Ink.row();left.add(remove);left.add(plain);
@@ -156,7 +156,7 @@ final class FileReview extends JPanel {
         remove.setVisible(review(q));plain.setVisible(!review(q));
         confirm.setToolTipText(review(q)?"发送问题，只核对勾选的源码":"附加到输入框，含未保存文本，尚不发送");
         confirm.getAccessibleContext().setAccessibleName(confirm.getToolTipText());
-        desk.filesView(true);refresh();ui.state.setText("本机查找中…");
+        desk.filesView(true);refresh();ui.state.setText("正在本地查找…");
         Set<String> opened=new HashSet<>();
         var fm=FileEditorManager.getInstance(ui.project);
         for(var f:fm.getOpenFiles())if(f.isInLocalFileSystem()&&f.getPath().startsWith(ui.base+"/"))
@@ -176,7 +176,7 @@ final class FileReview extends JPanel {
                         remember();
                     }
                     working=false;refresh();
-                    ui.state.setText(chosen.size()<restore.size()?"部分文件已不可用，请核对":all.isEmpty()?"没有可用源码 · 可返回":"仅本机查找 · 尚未发送");
+                    ui.state.setText(chosen.size()<restore.size()?"部分文件已不可用，请核对":all.isEmpty()?"无可用源码":"仅本机查找 · 尚未发送");
                 });
             }catch(Exception e){later(ticket,()->error("无法读取目录，请检查工程路径"));}
         });
@@ -191,7 +191,7 @@ final class FileReview extends JPanel {
         String match=filter.getText().strip().toLowerCase(Locale.ROOT);
         var result=all.stream().filter(i->i.name().toLowerCase(Locale.ROOT).contains(match)).toArray(Item[]::new);
         list.setListData(result);
-        detail.setText(working?"正在核对本机文件…":result.length==0?(all.isEmpty()?"没有找到可用源码":"没有匹配项，试试其他名称"):
+        detail.setText(working?"正在核对本机文件…":result.length==0?(all.isEmpty()?"无可用源码":"无匹配项，请调整筛选条件"):
             result.length+(partial?" 项（部分）":" 项")+"   ·   勾选核对   ↗ 打开");
         detail.setToolTipText(partial?"仅显示扫描范围内的源码，生成目录、链接和过大文件等已跳过":"勾选文件，或点击行尾箭头打开");
         buttons();
@@ -308,8 +308,8 @@ final class FileReview extends JPanel {
         var lines=new JTextArea(String.join("\n",items.stream().map(Item::name).toList()));
         lines.setEditable(false);lines.setOpaque(false);lines.setFont(font(13,false));
         var paths=new JScrollPane(lines);paths.setPreferredSize(new Dimension(s(410),s(Math.min(230,36+items.size()*22))));
-        int choice=JOptionPane.showOptionDialog(this,new Object[]{"仅将以下 "+items.size()+" 个文件交给 IDE 删除。请核对完整路径。",paths},
-            "核对删除范围",JOptionPane.DEFAULT_OPTION,JOptionPane.WARNING_MESSAGE,null,new String[]{"取消","继续到 IDE 删除"},"取消");
+        int choice=JOptionPane.showOptionDialog(this,new Object[]{"仅将以下 "+items.size()+" 个文件提交至 IDE 删除。请核对完整路径。",paths},
+            "核对删除范围",JOptionPane.DEFAULT_OPTION,JOptionPane.WARNING_MESSAGE,null,new String[]{"取消","在 IDE 中确认删除"},"取消");
         if(choice!=1||!visible||!items.equals(List.copyOf(chosen)))return;
         resolve(items,files->{
             if(!request.equals(ui.question.getText().strip())){error("要求已更改，请重新选择");return;}
@@ -324,7 +324,7 @@ final class FileReview extends JPanel {
             }
             var array=targets.toArray(PsiElement[]::new);
             if(!DeleteHandler.shouldEnableDeleteAction(array)){error("当前无法删除，请在工程树中核对");return;}
-            hideFiles();ui.state.setText("已交给 IDE · 请核对结果");
+            hideFiles();ui.state.setText("已提交至 IDE · 请核对删除结果");
             DeleteHandler.deletePsiElement(array,ui.project);
         });
     }

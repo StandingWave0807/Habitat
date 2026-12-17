@@ -59,14 +59,14 @@ final class FeatureScope {
         if(atlas.root==null||!TrustedProjects.isProjectTrusted(ui.project)){error("需要可信本地工程");return;}
         var node=flow.deck.node;
         String question=ui.question.getText().strip();
-        if(question.isBlank()){error("请先写下要求");return;}
+        if(question.isBlank()){error("请输入任务要求");return;}
         List<Anchor> chosen=List.copyOf(flow.deck.checked);
         if(writing&&chosen.isEmpty()){error("请先选择要改写的代码段");return;}
         if(chosen.size()>MAX){error("请缩小范围");return;}
         if(flow.desk.deferForResume(()->send(writing)))return;
         String title=node.title,notes=node.description;
         int ticket=++generation;checking=true;
-        ui.state.setText("本机核对中 · 尚未发送");flow.desk.sync();
+        ui.state.setText("正在本地核对 · 未发送");flow.desk.sync();
         atlas.io.execute(()->{
             try{
                 var files=new LinkedHashMap<String,VirtualFile>();
@@ -119,7 +119,7 @@ final class FeatureScope {
                                 if(!updates.isEmpty()){
                                     flow.available.replaceAll((original,old)->updates.getOrDefault(old,old));
                                     flow.deck.choose(node,flow.available,blocks.stream().map(Block::anchor).toList());
-                                    error("位置移动，已更新行号 · 核对后再发送");return;
+                                    error("代码已移位 · 请核对更新后的行号");return;
                                 }
                                 var targets=new ArrayList<Target>();
                                 try{

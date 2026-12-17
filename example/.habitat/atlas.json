@@ -4,7 +4,7 @@
     {
       "id": "checkout",
       "title": "整单优惠",
-      "description": "在计价函数里决定金额，入口只负责显示。",
+      "description": "计价函数计算结算金额，入口负责显示结果。",
       "x": 0,
       "y": 0,
       "state": 3,

@@ -16,14 +16,26 @@ import java.util.ArrayList;
 import java.util.function.Consumer;
 import javax.swing.*;
 
-/** 管理当前工程的编辑器提示。阅读高亮、计划、AI 光标和改动回放各自维护状态，交互与绘制都在 Swing 事件线程上处理。 */
+/** 管理当前工程的编辑器提示。阅读高亮、计划和 AI 光标各自维护状态，交互与绘制都在 Swing 事件线程上处理。 */
 final class Presence implements Disposable {
     private final Project project;
     // detach 让用户接管视图，任务仍可继续。interrupt 请求停止当前任务。
     private final Runnable detach, interrupt;
     private final AWTEventListener wheels;
     private RangeHighlighter range;
-    Inlay<?> pointer, note, diagram;
+    Inlay<?> pointer, signature, note, diagram;
+    Inlay<?> landing,signal;
+    private RangeHighlighter edge;
+    private Document signalled;
+    private boolean blocked;
+    private long signalStamp;
+    private Document prepared;
+    private long preparedStamp;
+    private static final Color GOLD=Ink.tone(0x946415,0xE6C48B);
+    private boolean pointerHot;
+    private int paintedOffset=-1;
+    private final Timer settle=new Timer(720,e->clearLanding());
+    private static final Color PEN=GOLD;
     private Editor reader, planner, highlighted;
     private Inlay<?> reading;
     private int sourceLine;
@@ -40,6 +52,14 @@ final class Presence implements Disposable {
     private String stage="plan";
     private boolean writing;
     private int hoverRow=-1;
+    private Boolean planOpen;
+    private boolean compactPlan(){
+        return !steps.isEmpty()&&!(planOpen!=null?planOpen:stage.equals("plan")||stage.equals("waiting")||stage.equals("error"));
+    }
+    private boolean header(EditorMouseEvent e){
+        if(!hit(e,diagram)||diagram.getBounds()==null)return false;
+        return e.getMouseEvent().getY()-diagram.getBounds().y<px(7)+rowHeight(e.getEditor());
+    }
     private final Timer pulse = new Timer(85, e -> animate());
 
     // 颜色随 IDE 主题切换，尺寸按界面缩放比例换算。
@@ -55,12 +75,13 @@ final class Presence implements Disposable {
     private boolean hit(EditorMouseEvent e,Inlay<?> i){
         if(!valid(i)||e.getEditor()!=i.getEditor())return false;
         var b=i.getBounds();
-        if(i==pointer)return e.getInlay()==i||b!=null&&b.contains(e.getMouseEvent().getPoint());
+        if(i==pointer||i==signature)return e.getInlay()==i||b!=null&&b.contains(e.getMouseEvent().getPoint());
         return b!=null&&Ink.guideBounds(i,b).contains(e.getMouseEvent().getPoint());
     }
     // 把编辑器输入、文档变化和文件切换接到当前工程的跟随逻辑。
     Presence(Project p, Runnable detach, Runnable interrupt) {
         this.project=p; this.detach=detach; this.interrupt=interrupt;
+        settle.setRepeats(false);
         var events=EditorFactory.getInstance().getEventMulticaster();
         events.addVisibleAreaListener(e->{
             if(reader!=e.getEditor()||!valid(note)||e.getOldRectangle()!=null&&
@@ -78,29 +99,18 @@ final class Presence implements Disposable {
                     editReply.run();
                     return;
                 }
-                if(SwingUtilities.isLeftMouseButton(e.getMouseEvent())){
-                    for(var review:List.copyOf(reviews)){
-                        if(!hit(e,review.badge))continue;
-                        var bounds=Ink.guideBounds(review.badge,review.badge.getBounds());
-                        if(bounds==null)continue;
-                        int x=e.getMouseEvent().getX()-bounds.x;
-                        if(e.getMouseEvent().getY()>=bounds.y+bounds.height-px(14)){
-                            e.consume();
-                            review.seek(x,bounds.width);
-                            return;
-                        }
-                        if(x<0||x>=px(234))continue;
-                        e.consume();
-                        review.click(x);
-                        return;
-                    }
-                }
-                if(hit(e,pointer)||buildDetail!=null&&valid(pointer)&&hit(e,note)){
+                if(SwingUtilities.isLeftMouseButton(e.getMouseEvent())&&
+                        (hit(e,pointer)||hit(e,signature)||buildDetail!=null&&valid(pointer)&&hit(e,note))){
                     e.consume();interrupt.run();return;
                 }
                 if(navigating)return;
                 if(hit(e,diagram)){
                     e.consume();
+                    if(header(e)&&SwingUtilities.isLeftMouseButton(e.getMouseEvent())){
+                        planOpen=compactPlan();hoverRow=-1;diagram.update();
+                        if(valid(note)&&buildDetail!=null)note.update();
+                        return;
+                    }
                     int row=rowAt(e);
                     if(row>=0&&discuss!=null){
                         Step step=steps.get(row);
@@ -117,14 +127,15 @@ final class Presence implements Disposable {
                 }
                 detach.run();
             }
-            @Override public void mouseExited(EditorMouseEvent e){if(e.getEditor()==hovered)hover(null,-1);}
+            @Override public void mouseExited(EditorMouseEvent e){if(e.getEditor()==hovered){overPen(false);hover(null,-1);}}
         },this);
         // 鼠标经过计划时标出可讨论的步骤，移出后恢复原来的样式。
         events.addEditorMouseMotionListener(new EditorMouseMotionListener(){
             @Override public void mouseMoved(EditorMouseEvent e){
                 if(disposed||e.getEditor().getProject()!=p)return;
                 int row=rowAt(e);
-                hover((row>=0||hit(e,pointer)||buildDetail!=null&&valid(pointer)&&hit(e,note))&&e.getEditor() instanceof EditorEx ex?ex:null,row);
+                overPen(hit(e,pointer)||hit(e,signature));
+                hover((row>=0||header(e)||pointerHot||buildDetail!=null&&valid(pointer)&&hit(e,note))&&e.getEditor() instanceof EditorEx ex?ex:null,row);
             }
         },this);
         // 仅在用户主动导航时退出跟随。IDE 恢复光标或更新内嵌提示时也会触发选区变化。
@@ -156,8 +167,10 @@ final class Presence implements Disposable {
             @Override public void editorReleased(EditorFactoryEvent ev){
                 var ed=ev.getEditor();
                 if(hovered==ed)hover(null,-1);
+                if(signal!=null&&signal.getEditor()==ed)clearSignal();
                 if(highlighted==ed)clear();
                 if(pointer!=null&&pointer.getEditor()==ed)hidePointer();
+                if(landing!=null&&landing.getEditor()==ed)clearLanding();
                 if(reader==ed)forget();
                 if(planner==ed)clearPlan();
             }
@@ -166,7 +179,11 @@ final class Presence implements Disposable {
         events.addDocumentListener(new DocumentListener(){
             @Override public void documentChanged(DocumentEvent event){
                 var d=event.getDocument();
-                if(disposed||!(d==readDoc||d==planDoc||d==rangeDoc))return;
+                if(valid(landing)&&landing.getEditor().getDocument()==d){
+                    var old=landing;
+                    SwingUtilities.invokeLater(()->{if(landing==old)clearLanding();});
+                }
+                if(disposed||!(d==readDoc||d==planDoc||d==rangeDoc||d==signalled||d==prepared))return;
                 SwingUtilities.invokeLater(()->invalidate(d));
             }
         },this);
@@ -188,6 +205,8 @@ final class Presence implements Disposable {
     private void invalidate(Document d){
         if(disposed||project.isDisposed())return;
         long stamp=d.getModificationStamp();
+        if(d==signalled&&stamp!=signalStamp)clearSignal();
+        if(d==prepared&&stamp!=preparedStamp){hidePointer();forget();clearPlan();}
         if(d==rangeDoc&&rangeVersion!=stamp)clear();
         if(d==readDoc&&version!=stamp)forget();
         if(d==planDoc&&planVersion!=stamp){
@@ -207,7 +226,7 @@ final class Presence implements Disposable {
         if(hoverRow!=row){hoverRow=row;if(valid(diagram))diagram.repaint();}
     }
     private int rowAt(EditorMouseEvent e){
-        if(!hit(e,diagram)||diagram.getBounds()==null)return -1;
+        if(compactPlan()||!hit(e,diagram)||diagram.getBounds()==null)return -1;
         int h=rowHeight(e.getEditor());
         int y=e.getMouseEvent().getY()-diagram.getBounds().y-px(7)-h;
         return y>=0&&y/h<steps.size()?y/h:-1;
@@ -337,12 +356,14 @@ final class Presence implements Disposable {
     void planState(String state){
         stage=state==null?"plan":state;
         if(valid(diagram))diagram.update();
-        if(valid(pointer))pointer.update();
+        if(valid(note)&&buildDetail!=null)note.update();
+        if(valid(pointer))pointer.repaint();
+        if(valid(signature))signature.repaint();
         animate();
     }
     void clearPlan(){
         hover(null,-1);remove(diagram);diagram=null;planner=null;planDoc=null;
-        discuss=null;steps=List.of();stage="plan";animate();
+        discuss=null;steps=List.of();stage="plan";planOpen=null;animate();
     }
 
     // 统一计划行高和字体，使绘制位置与鼠标命中范围一致。
@@ -351,21 +372,23 @@ final class Presence implements Disposable {
         Font f=UIManager.getFont("Label.font");
         return f!=null?f:new Font(Font.DIALOG,Font.PLAIN,px(13));
     }
-    private enum Kind { CURSOR, NOTE, PLAN, READING }
+    private enum Kind { CURSOR, SIGNATURE, LANDING, NOTE, PLAN, READING, SIGNAL }
     // 根据任务阶段分别选择光标和计划栏的提示文字与颜色。
-    private String caption(boolean cursor){
+    private String caption(){
         return switch(stage){
-            case "waiting" -> "等待回答";
-            case "error" -> "遇到问题";
+            case "preparing" -> "准备写入";
+            case "waiting" -> "等待答复";
+            case "error" -> "执行异常";
             case "stopped" -> "已暂停";
             case "done" -> "已写入 · 待核验";
             case "unchanged" -> "内容未变";
-            case "writing" -> "撰写中";
-            default -> cursor?(writing?"撰写中":"思考中"):"预计逻辑";
+            case "writing" -> "正在写入";
+            default -> "执行计划";
         };
     }
     private Color tone(boolean cursor){
         return switch(stage){
+            case "preparing" -> BLUE;
             case "waiting","stopped" -> AMBER;
             case "error" -> RED;
             case "done" -> GREEN;
@@ -374,7 +397,13 @@ final class Presence implements Disposable {
             default -> cursor?(writing?INDIGO:BLUE):MUTED;
         };
     }
-    // 通过透明度变化表现工作状态，按需启停重绘计时器。
+    private void overPen(boolean hot){
+        if(pointerHot==hot)return;
+        pointerHot=hot;
+        if(valid(pointer))pointer.repaint();
+        if(valid(signature))signature.repaint();
+    }
+    // 计时器只改变亮度。位置由已写入的源码决定。
     private int alpha(){return 100+(int)(70*Math.sin(System.nanoTime()/350000000.0));}
     private void animate(){
         boolean live=!disposed&&(stage.equals("plan")||stage.equals("writing"));
@@ -402,18 +431,23 @@ final class Presence implements Disposable {
         private Ink.Explanation explanation;
         private Ink.Explanation layout(Inlay in){
             var ed=in.getEditor();
+            if(buildDetail!=null&&compactPlan()&&planner==ed&&lines!=null&&lines.length>=2)
+                return new Ink.Explanation(ed.getContentComponent(),calcWidthInPixels(in),ed.getLineHeight(),
+                        "点击停止",new String[]{lines[1].replaceFirst("^目标　","")},1);
             return new Ink.Explanation(ed.getContentComponent(),calcWidthInPixels(in),ed.getLineHeight(),
                     "",lines==null?new String[0]:lines,6);
-        }
-        private String cursorText(int line){
-            return "Codex   "+caption(true)+"  L"+line;
         }
         public int calcWidthInPixels(Inlay in){
             Editor ed=in.getEditor();
             var fm=ed.getContentComponent().getFontMetrics(font());
+            if(kind==Kind.SIGNAL)return fm.stringWidth(signalText())+px(24);
             if(kind==Kind.READING)return fm.stringWidth("Codex   读取位置")+px(30);
-            // 创建行内标记时，IDE 会在位置稳定之前请求宽度。测量只需要行号占几位。
-            if(kind==Kind.CURSOR)return fm.stringWidth(cursorText(ed.getDocument().getLineCount()))+px(45);
+            // 创建期间偏移量尚未稳定。只为竖线留位置，名字单独放在原生行尾。
+            if(kind==Kind.CURSOR||kind==Kind.LANDING)return px(4);
+            if(kind==Kind.SIGNATURE){
+                var label=ed.getContentComponent().getFontMetrics(Ink.font(11,true));
+                return px(34)+Math.max(label.stringWidth("Codex"),label.stringWidth("停止"));
+            }
             if(kind==Kind.NOTE)return Ink.explanationWidth(ed);
             int max=px(273);
             if(kind==Kind.PLAN)for(Step s:steps)max=Math.max(max,px(84)+fm.stringWidth(s.text));
@@ -421,8 +455,9 @@ final class Presence implements Disposable {
             return Math.min(max,Math.min(px(630),view>px(160)?view-px(24):px(480)));
         }
         public int calcHeightInPixels(Inlay in){
+            if(kind==Kind.SIGNAL)return rowHeight(in.getEditor());
             if(kind==Kind.NOTE)return (explanation=layout(in)).height();
-            int count=kind==Kind.PLAN?steps.size()+1:1;
+            int count=kind==Kind.PLAN&&!compactPlan()?steps.size()+1:1;
             return rowHeight(in.getEditor())*count+px(14);
         }
         @Override public void paint(Inlay in,Graphics graphics,Rectangle b,TextAttributes attr){
@@ -439,6 +474,13 @@ final class Presence implements Disposable {
                 var fm=g.getFontMetrics();
                 int x=b.x,y=b.y,w=Math.min(b.width,in.getWidthInPixels()),h=b.height;
                 int base=(fm.getAscent()-fm.getDescent())/2;
+                if(kind==Kind.SIGNAL){
+                    var color=blocked?Ink.coral:AMBER;
+                    g.setColor(fade(color,28));
+                    g.fillRoundRect(x+px(4),y+1,w-px(5),h-2,px(9),px(9));
+                    g.setColor(color);
+                    g.drawString(signalText(),x+px(12),y+h/2+base);return;
+                }
                 if(kind==Kind.READING){
                     int mid=y+h/2;
                     g.setColor(BLUE);
@@ -447,30 +489,42 @@ final class Presence implements Disposable {
                     g.drawString("Codex   读取位置",x+px(23),mid+base);
                     return;
                 }
-                if(kind==Kind.CURSOR){
-                    Color c=tone(true);
-                    if(!in.isValid())return;
-                    var doc=in.getEditor().getDocument();
-                    int offset=in.getOffset();
-                    if(offset<0||offset>doc.getTextLength())return;
-                    int mid=y+h/2;
-                    g.setColor(c);g.fillRoundRect(x+px(2),y+1,px(2),h-2,px(2),px(2));
-                    g.setColor(fade(c,32));g.fillRoundRect(x+px(6),y+1,w-px(8),h-2,px(8),px(8));
-                    g.setColor(fade(c,pulse.isRunning()?alpha():170));g.fillOval(x+px(11),mid-px(3),px(6),px(6));
-                    g.setColor(c);g.drawString(cursorText(doc.getLineNumber(offset)+1),x+px(23),mid+base);
-                    for(int i=0;i<2;i++)g.fillRect(x+w-px(16-i*4),mid-px(4),px(2),px(8));
+                if(kind==Kind.CURSOR||kind==Kind.LANDING){
+                    boolean active=kind==Kind.CURSOR;
+                    if(active&&writing&&in==pointer)paintedOffset=in.getOffset();
+                    Color ink=active?(pointerHot?Ink.coral:stage.equals("waiting")?AMBER:writing?PEN:tone(true)):GREEN;
+                    int margin=Math.max(1,h/12);
+                    g.setColor(fade(ink,active&&pulse.isRunning()?alpha()/2:48));
+                    g.fillRoundRect(x,y,w,h,px(3),px(3));
+                    g.setColor(ink);
+                    g.fillRoundRect(x+(w-px(2))/2,y+margin,px(2),h-2*margin,px(2),px(2));
+                    g.fillRoundRect(x,y+margin,w,px(3),px(2),px(2));
+                    return;
+                }
+                if(kind==Kind.SIGNATURE){
+                    Color ink=pointerHot?Ink.coral:stage.equals("waiting")?AMBER:writing?PEN:tone(true);
+                    int mid=y+h/2,height=Math.min(h-px(2),px(19));
+                    g.setColor(fade(ink,pointerHot?42:26));
+                    g.fillRoundRect(x+px(3),mid-height/2,w-px(5),height,px(10),px(10));
+                    var icon=new Ink.Iconic(pointerHot?"pause":"spark",ink,13);
+                    icon.paintIcon(null,g,x+px(8),mid-icon.getIconHeight()/2);
+                    g.setColor(ink);g.setFont(Ink.font(11,true));
+                    var label=g.getFontMetrics();
+                    g.drawString(pointerHot?"停止":"Codex",x+px(24),mid+(label.getAscent()-label.getDescent())/2);
                     return;
                 }
                 int step=rowHeight(in.getEditor()),mid=y+px(7)+step/2;
                 g.setColor(fade(INDIGO,15));g.fillRoundRect(x+px(3),y+px(3),w-px(6),h-px(6),px(12),px(12));
                 var c=tone(false);
-                g.setColor(INDIGO);g.drawString("Codex  ·  预计行为",x+px(14),mid+base);
-                int label=x+w-px(15)-fm.stringWidth(caption(false));
+                g.setColor(INDIGO);
+                g.drawString((compactPlan()?"▸  ":"▾  ")+"预计行为 · "+steps.size()+" 步",x+px(12),mid+base);
+                int label=x+w-px(15)-fm.stringWidth(caption());
                 if(label>x+px(147)){
                     g.setColor(fade(c,stage.equals("writing")?alpha():150));
                     g.fillOval(label-px(12),mid-px(3),px(6),px(6));
-                    g.setColor(c);g.drawString(caption(false),label,mid+base);
+                    g.setColor(c);g.drawString(caption(),label,mid+base);
                 }
+                if(compactPlan())return;
                 for(int i=0;i<steps.size();i++){
                     var s=steps.get(i);
                     mid+=step;
@@ -505,12 +559,16 @@ final class Presence implements Disposable {
             version=ed.getDocument().getModificationStamp();
             if(valid(note))at=note.getOffset();else if(showing)refresh();
         }
+        clearLanding();
         int pos=clamp(ed,offset);
-        if(valid(pointer)&&pointer.getEditor()==ed&&pointer.getOffset()==pos)pointer.update();
-        else{
+        if(!valid(pointer)||pointer.getEditor()!=ed||pointer.getOffset()!=pos){
             remove(pointer);
             pointer=ed.getInlayModel().addInlineElement(pos,true,new Paint(Kind.CURSOR));
         }
+        if(!valid(signature)||signature.getEditor()!=ed||signature.getOffset()!=pos){
+            remove(signature);
+            signature=ed.getInlayModel().addAfterLineEndElement(pos,true,new Paint(Kind.SIGNATURE));
+        }else signature.repaint();
         animate();
     }
     // IDEA 可将短方法折成一行，连同当中的写入目标和叫停按钮一起藏住。
@@ -550,9 +608,37 @@ final class Presence implements Disposable {
     // 将临时讲解绑定到当前文档版本和位置，源码变化后不再展示旧说明。
     private String buildDetail;
     private Color accent=INDIGO;
+    private String signalText(){return blocked?"存在冲突 · 已保留当前内容":"等待答复";}
+    void signal(Editor ed,int offset,boolean conflict){
+        clearSignal();
+        if(!alive(ed)||disposed)return;
+        clear();blocked=conflict;signalled=ed.getDocument();signalStamp=signalled.getModificationStamp();
+        int pos=clamp(ed,offset),line=signalled.getLineNumber(pos);
+        int left=signalled.getLineStartOffset(line),right=signalled.getLineEndOffset(line);
+        Color c=conflict?Ink.coral:AMBER;
+        edge=ed.getMarkupModel().addRangeHighlighter(left,right,HighlighterLayer.SELECTION-2,
+                new TextAttributes(null,fade(c,29),c,EffectType.LINE_UNDERSCORE,Font.PLAIN),HighlighterTargetArea.LINES_IN_RANGE);
+        edge.setErrorStripeTooltip(signalText());
+        signal=ed.getInlayModel().addBlockElement(pos,true,true,30,new Paint(Kind.SIGNAL));
+    }
+    void clearSignal(){
+        remove(signal);signal=null;
+        if(edge!=null&&edge.isValid())edge.dispose();
+        signalled=null;edge=null;
+    }
+    void prepare(Editor ed,int left,String goal){
+        clear();forget();clearLanding();editReply=null;
+        prepared=ed.getDocument();preparedStamp=prepared.getModificationStamp();
+        buildDetail=goal;planState("preparing");
+        display(ed,left,"准备写入 · 点击停止\n"+goal,BLUE);
+        point(ed,left,false);
+        var layer=project.getServiceIfCreated(NoteLayer.class);
+        if(layer!=null)layer.writingAt(ed,left);
+    }
     void building(Editor ed,LiveEdit edit,String detail){
         editReply=null;
         if(disposed||!alive(ed))return;
+        paintedOffset=-1;clearLanding();
         buildDetail=detail;
         progress(ed,edit);
         var layer=project.getServiceIfCreated(NoteLayer.class);
@@ -566,7 +652,7 @@ final class Presence implements Disposable {
         int last=doc.getLineNumber(Math.max(start,clamp(ed,edit.offset())-1))+1;
         String range="L"+first+(first==last?"":"–"+last);
         String status=edit.updates()==0?"准备写入":"正在写入";
-        display(ed,start,status+" · "+range+" · 点此叫停\n"+buildDetail,INDIGO);
+        display(ed,start,status+" · "+range+" · 点击停止\n"+buildDetail,INDIGO);
     }
     private Runnable editReply;
     void reply(Editor ed,int offset,String text,Runnable edit){
@@ -601,7 +687,7 @@ final class Presence implements Disposable {
         if(showing&&lines!=null&&lines.length>0&&alive(reader)&&version==reader.getDocument().getModificationStamp())
             note=reader.getInlayModel().addBlockElement(clamp(reader,at),true,true,0,new Paint(Kind.NOTE));
     }
-    // 阅读模式控制讲解、计划和阅读标签的显示，已写入代码的回放独立运行。
+    // 隐藏说明不影响实时光标。
     void mode(boolean on){showing=on;hover(null,-1);refresh();renderPlan();readLabel();}
     void forget(){editReply=null;endBuild();reader=null;readDoc=null;lines=null;refresh();}
     boolean marked(){return range!=null&&range.isValid();}
@@ -611,9 +697,13 @@ final class Presence implements Disposable {
         if(marked())range.dispose();
         range=null;rangeDoc=null;highlighted=null;
     }
-    void hidePointer(){remove(pointer);pointer=null;hover(null,-1);animate();}
-    // 每个编辑器只回放最近一次修改，整个工程最多同时保留四处回放。
-    private final List<Review> reviews=new ArrayList<>();
+    void hidePointer(){
+        prepared=null;remove(pointer);pointer=null;remove(signature);signature=null;pointerHot=false;
+        hover(null,-1);animate();
+    }
+    private void clearLanding(){
+        settle.stop();remove(landing);landing=null;
+    }
     // 使用从零开始、右端不含的行区间，保留换行符。
     record Change(int left,int leftEnd,int right,int rightEnd){}
     record Clip(String title,String before,String after){
@@ -658,165 +748,20 @@ final class Presence implements Disposable {
                 while(history.size()>24)history.removeFirst();
             }
         }
-        completed(ed,start,end);
-    }
-    void completed(Editor ed,int start,int end){
-        if(disposed||!alive(ed))return;
-        for(var old:List.copyOf(reviews))if(old.editor==ed)old.close();
-        if(reviews.size()>=4)reviews.getFirst().close();
-        var review=new Review(ed,clamp(ed,start),clamp(ed,end));
-        reviews.add(review);
-        review.tick();
-    }
-    // 播放只改变高亮，不重新执行写入。长段分成最多 48 组，避免快速跳过中间行。
-    private static final int LEAD=600,PER_GROUP=460;
-    static int replayGroup(int x,int width,int groups){
-        return (int)Math.min(groups-1,(long)Math.max(0,x)*groups/Math.max(1,width));
-    }
-    private int reviewSpeed=1;
-    private final class Review implements EditorCustomElementRenderer {
-        final Editor editor;
-        final Document doc;
-        final long stamp;
-        final int first,last,groups;
-        final Timer timer=new Timer(50,e->tick());
-        RangeHighlighter block,focus;
-        Inlay<?> badge;
-        long previous=System.nanoTime(),elapsed,hold;
-        int step=-1,opacity=100;
-        boolean paused,wasHidden;
-        void seek(int x,int width){
-            int target=replayGroup(x,width,groups);
-            paused=true;
-            elapsed=LEAD+(long)target*PER_GROUP;
-            hold=0;
-            previous=System.nanoTime();
-            tick();
-        }
-        Review(Editor ed,int start,int end){
-            editor=ed;doc=ed.getDocument();stamp=doc.getModificationStamp();
-            first=doc.getLineNumber(start);
-            last=doc.getLineNumber(Math.max(start,end-1));
-            groups=Math.min(48,last-first+1);
-            block=highlight(first,last,14);
-            // 尽量把控件放在当前视口内，不移动用户的输入光标。
-            var area=ed.getScrollingModel().getVisibleArea();
-            int top=ed.xyToLogicalPosition(new Point(area.x,area.y+ed.getLineHeight())).line;
-            int line=Math.max(first,Math.min(last,top));
-            badge=ed.getInlayModel().addBlockElement(doc.getLineStartOffset(line),false,true,50,this);
-            timer.start();
-        }
-        // 把主题背景色与绿色混合。整段使用浅色，当前扫过的行使用更深的颜色。
-        RangeHighlighter highlight(int a,int b,int percent){
-            Color bg=editor.getColorsScheme().getDefaultBackground();
-            int p=100-percent;
-            Color shade=new Color((bg.getRed()*p+GREEN.getRed()*percent)/100,
-                (bg.getGreen()*p+GREEN.getGreen()*percent)/100,
-                (bg.getBlue()*p+GREEN.getBlue()*percent)/100);
-            return editor.getMarkupModel().addRangeHighlighter(doc.getLineStartOffset(a),doc.getLineEndOffset(b),
-                HighlighterLayer.SELECTION-(percent>14?2:3),new TextAttributes(null,shade,null,null,0),
-                HighlighterTargetArea.LINES_IN_RANGE);
-        }
-        // 控件和 AI 叫停按钮互相独立，暂停或重播都不会影响后台任务。
-        void click(int x){
-            if(x<px(62)){
-                if(step>=groups)restart();
-                else paused=!paused;
-            }else if(x<px(120))reviewSpeed=(reviewSpeed+1)%3;
-            else if(x<px(182))restart();
-            else {close();return;}
-            previous=System.nanoTime();
-            timer.setInitialDelay(50);
-            timer.restart();
-            tick();
-        }
-        void restart(){
-            paused=false;elapsed=hold=0;step=-1;
-        }
-        void tick(){
-            if(disposed||!alive(editor)||!valid(badge)||doc.getModificationStamp()!=stamp){
-                close();return;
-            }
-            long now=System.nanoTime();
-            long delta=Math.min(100,(now-previous)/1_000_000);
-            previous=now;
-            var bounds=Ink.guideBounds(badge,badge.getBounds());
-            boolean visible=editor.getContentComponent().isShowing()&&bounds!=null&&
-                    editor.getScrollingModel().getVisibleArea().intersects(bounds);
-            timer.setDelay(paused||!visible?300:50);
-            if(!visible){wasHidden=true;return;}
-            if(wasHidden){delta=0;wasHidden=false;}
-            if(!paused){
-                if(step<groups)elapsed+=reviewSpeed==0?delta/2:reviewSpeed==1?delta:delta*2;
-                else hold+=delta;
-            }
-            if(hold>=4800){close();return;}
-            int next=(int)Math.min(groups,Math.max(0,elapsed-LEAD)/PER_GROUP);
-            int alpha=(int)Math.min(100,(4800-hold)/8);
-            if(alpha!=opacity){
-                opacity=alpha;
-                if(block.isValid())block.dispose();
-                block=highlight(first,last,14*alpha/100);
-            }
-            if(step!=next){
-                step=next;
-                if(focus!=null&&focus.isValid())focus.dispose();
-                if(step<groups){
-                    int count=last-first+1;
-                    int lo=first+step*count/groups,hi=first+(step+1)*count/groups-1;
-                    focus=highlight(lo,hi,34);
-                }
-            }
-            if(valid(badge))badge.repaint();
-        }
-        public int calcWidthInPixels(Inlay in){return px(350);}
-        public int calcHeightInPixels(Inlay in){return Math.max(px(44),editor.getLineHeight()+px(21));}
-        @Override public void paint(Inlay in,Graphics graphics,Rectangle b,TextAttributes attr){
-            b=Ink.guideBounds(in,b);
-            var g=(Graphics2D)graphics.create();
-            try{
-                g.setComposite(AlphaComposite.SrcOver.derive(opacity/100f));
-                g.setFont(font());
-                g.setColor(fade(GREEN,23));
-                g.fillRoundRect(b.x,b.y,b.width,b.height,px(8),px(8));
-                var fm=g.getFontMetrics();
-                int y=b.y+(b.height-px(14)+fm.getAscent()-fm.getDescent())/2;
-                g.setColor(GREEN);
-                g.drawString(step>=groups?"再看":paused?"继续":"暂停",b.x+px(12),y);
-                g.drawString(reviewSpeed==0?"0.5×":reviewSpeed==1?"1×":"2×",b.x+px(70),y);
-                g.drawString("重播",b.x+px(128),y);
-                g.setColor(MUTED);
-                g.drawString("关闭",b.x+px(188),y);
-                int current=Math.min(groups-1,Math.max(0,step));
-                int count=last-first+1;
-                int lo=first+current*count/groups+1,hi=first+(current+1)*count/groups;
-                String range=step>=groups?"已写入":"L"+lo+(lo==hi?"":"–"+hi);
-                g.drawString(fit(range,fm,b.width-px(246)),b.x+px(242),y);
-                int track=b.y+b.height-px(10);
-                g.setColor(fade(GREEN,55));
-                g.fillRoundRect(b.x,track,b.width,px(4),px(4),px(4));
-                g.setColor(GREEN);
-                int progress=b.width*(current+1)/groups;
-                g.fillRoundRect(b.x,track,progress,px(4),px(4),px(4));
-                int knob=Math.min(b.width-px(5),Math.max(px(5),b.width*(2*current+1)/(2*groups)));
-                g.fillOval(b.x+knob-px(4),track-px(2),px(8),px(8));
-            }finally{g.dispose();}
-        }
-        // 结束一次回放，停止计时并移除高亮和行尾标记。
-        void close(){
-            timer.stop();reviews.remove(this);remove(badge);
-            if(block!=null&&block.isValid())block.dispose();
-            if(focus!=null&&focus.isValid())focus.dispose();
+        // 最后一段写入与收笔可能落在同一帧。若终点还没显示过，短暂标明它，收笔后不再接受叫停。
+        clearLanding();
+        if(paintedOffset!=end&&end>start&&end<=doc.getTextLength()&&ed.getContentComponent().isShowing()){
+            landing=ed.getInlayModel().addInlineElement(end,true,new Paint(Kind.LANDING));
+            settle.restart();
         }
     }
-    // 释放整个组件时，停止所有回放和动画，并注销全局输入监听。
     @Override public void dispose(){
-        for(var review:List.copyOf(reviews))review.close();
+        clearLanding();
         if(disposed)return;
         disposed=true;pulse.stop();saved=null;
         trail.clear();history.clear();
         Toolkit.getDefaultToolkit().removeAWTEventListener(wheels);
-        clear();hidePointer();forget();clearPlan();
+        clearSignal();clear();hidePointer();forget();clearPlan();
     }
 }
 

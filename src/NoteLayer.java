@@ -37,6 +37,15 @@ public final class NoteLayer implements Disposable {
     final ProjectNotes book;
     final ExecutorService io=Executors.newSingleThreadExecutor(Thread.ofVirtual().factory());
     final List<Inlay<?>> marks=new ArrayList<>();
+    private Inlay<?> hovered;
+    private void hover(Inlay<?> next){
+        if(hovered==next)return;
+        if(hovered!=null&&hovered.isValid()){
+            ((Label)hovered.getRenderer()).hover=false;hovered.repaint();
+        }
+        hovered=next;
+        if(next!=null){((Label)next.getRenderer()).hover=true;next.repaint();}
+    }
     final List<Inlay<?>> discussions=new ArrayList<>();
     record ThreadLink(AtlasData.Anchor at,String caption) implements EditorCustomElementRenderer{
         public int calcWidthInPixels(Inlay i){return Ink.s(270);}
@@ -52,7 +61,21 @@ public final class NoteLayer implements Disposable {
     }
     final javax.swing.Timer timer=new javax.swing.Timer(280,e->update());
     private boolean resizing;
-    final Set<String> folded=new HashSet<>();
+    final ReadingLens lens=new ReadingLens(this);
+    private static final String FOLDS="habitat.guides.opened.v1";
+    // Only a fingerprint and the reader's choice are local. Source, names and paths stay out of preferences.
+    private final LinkedHashMap<String,Boolean> choices=new LinkedHashMap<>();
+    private void remember(Label label){
+        if(!label.stored())return;
+        String id=AtlasData.digest(label.key(path));
+        choices.remove(id);choices.put(id,label.expanded);
+        while(choices.size()>256)choices.remove(choices.keySet().iterator().next());
+        var lines=choices.entrySet().stream().map(v->(v.getValue()?"+":"-")+v.getKey()).toList();
+        com.intellij.ide.util.PropertiesComponent.getInstance(project).setValue(FOLDS,String.join(" ",lines));
+    }
+    private boolean folded(Label label){
+        return Boolean.FALSE.equals(choices.get(AtlasData.digest(label.key(path))));
+    }
     private List<ProjectNotes.Frame> frames=List.of();
     private Set<List<String>> shared=Set.of();
     volatile Editor seen;
@@ -60,13 +83,58 @@ public final class NoteLayer implements Disposable {
     volatile long token;
     volatile boolean loaded,dead;
     boolean visible=true;
+    private static final String STYLE="habitat.guides.showTranslation";
+    boolean literal;
+    Experience experience;
+    boolean canSwitch(){
+        return !dead&&!project.isDisposed()&&panels.stream().noneMatch(ui->ui.busy);
+    }
+    void choose(Experience value){
+        if(!canSwitch()||experience==value)return;
+        experience=value;
+        com.intellij.ide.util.PropertiesComponent.getInstance(project).setValue(Experience.KEY,value.name());
+        lens.close();
+        for(var ui:panels){
+            ui.session.experience=value;
+            ui.workbench.adapt();
+        }
+        clear();update();
+    }
+    void experiences(JPopupMenu menu){
+        var group=new ButtonGroup();
+        for(var e:Experience.values()){
+            var item=new JRadioButtonMenuItem(e.tag+"    "+e.title,experience==e);
+            item.setEnabled(canSwitch());item.addActionListener(event->choose(e));
+            group.add(item);menu.add(item);
+        }
+    }
+    void style(boolean code){
+        if(dead||project.isDisposed()||literal==code)return;
+        literal=code;
+        com.intellij.ide.util.PropertiesComponent.getInstance(project).setValue(STYLE,code,false);
+        clear();update();
+    }
+    void styles(JPopupMenu menu){
+        var choices=new ButtonGroup();
+        for(boolean code:new boolean[]{false,true}){
+            var item=new JRadioButtonMenuItem(code?"代码翻译":"Habitat 风格",literal==code);
+            choices.add(item);menu.add(item);
+            item.addActionListener(e->style(code));
+        }
+        menu.addSeparator();experiences(menu);
+    }
     String problem;
     String path;
     private List<ProjectNotes.Section> callSites=List.of();
     public NoteLayer(Project project){
         this.project=project;
+        experience=Experience.restore(com.intellij.ide.util.PropertiesComponent.getInstance(project).getValue(Experience.KEY));
+        literal=com.intellij.ide.util.PropertiesComponent.getInstance(project).getBoolean(STYLE,false);
         root=project.getBasePath()==null?null:Path.of(project.getBasePath()).toAbsolutePath().normalize();
         book=new ProjectNotes(root);
+        String state=com.intellij.ide.util.PropertiesComponent.getInstance(project).getValue(FOLDS,"");
+        for(String entry:state.split(" "))if(entry.matches("[+-][a-f0-9]{64}")&&choices.size()<256)
+            choices.put(entry.substring(1),entry.startsWith("+"));
         timer.setRepeats(false);
         if(root==null)return;
         io.execute(()->{
@@ -96,9 +164,18 @@ public final class NoteLayer implements Disposable {
             @Override public void documentChanged(DocumentEvent e){
                 var current=seen;
                 if(current!=null&&current.getDocument()==e.getDocument()&&!dead)timer.restart();
+                if(!dead)lens.changed(e.getDocument());
+            }
+        },this);
+        multi.addEditorMouseMotionListener(new EditorMouseMotionListener(){
+            @Override public void mouseMoved(EditorMouseEvent e){
+                if(dead||seen!=e.getEditor())return;
+                var mark=e.getInlay();
+                hover(mark!=null&&mark.isValid()&&mark.getRenderer() instanceof Label?mark:null);
             }
         },this);
         multi.addEditorMouseListener(new EditorMouseListener(){
+            @Override public void mouseExited(EditorMouseEvent e){if(seen==e.getEditor())hover(null);}
             @Override public void mousePressed(EditorMouseEvent e){
                 if(dead||seen!=e.getEditor()||seen.getDocument().getModificationStamp()!=stamp)return;
                 for(var i:discussions){
@@ -119,11 +196,33 @@ public final class NoteLayer implements Disposable {
                     int row=label.hit(i,e.getMouseEvent().getY()-bounds.y);
                     int dx=e.getMouseEvent().getX()-bounds.x;
                     int width=Math.min(bounds.width,i.getWidthInPixels());
+                    if(label.stored()&&row==-1&&SwingUtilities.isLeftMouseButton(e.getMouseEvent())&&
+                            dx>=label.detailStart(width)&&dx<width-Ink.s(29)){
+                        lens.open(seen,label.shown,label.note.anchor().first());return;
+                    }
                     if(SwingUtilities.isRightMouseButton(e.getMouseEvent())||
                             row==-1&&dx>=width-Ink.s(29)&&label.stored()){
                         long generation=token;
                         var menu=new JPopupMenu();
                         var pt=e.getMouseEvent().getPoint();
+                        if(label.stored())menu.add("查看说明与依据").addActionListener(event->{
+                            if(token==generation&&seen!=null&&!seen.isDisposed()&&seen.getDocument().getModificationStamp()==stamp)
+                                lens.open(seen,label.shown,label.note.anchor().first());
+                        });
+                        styles(menu);
+                        if(label.stored()&&label.note.translation()==null){
+                            var a=label.note.anchor();
+                            menu.add("生成代码翻译…").addActionListener(event->{
+                                var editor=e.getEditor();
+                                MapWindow.AskHere.activate(project,ui->{
+                                    if(token!=generation||seen!=editor||editor.isDisposed()||
+                                            editor.getDocument().getModificationStamp()!=stamp)return;
+                                    var doc=editor.getDocument();
+                                    ui.guides.open(editor,doc.getLineStartOffset(a.first()-1),doc.getLineEndOffset(a.last()-1),false);
+                                });
+                            });
+                        }
+                        menu.addSeparator();
                         if(label.stored()){
                             menu.add("嵌入源码").addActionListener(event->{
                                 if(token==generation)NoteConversion.run(NoteLayer.this,seen,NoteConversion.Op.EXPORT,label.note);
@@ -135,15 +234,15 @@ public final class NoteLayer implements Disposable {
                                         pin(ed,ui,label.note);
                                 });
                             });
-                            if(!panels.isEmpty()&&label.note.text().length()<=180){
+                            if(!panels.isEmpty()&&label.shown==label.note&&label.note.text().length()<=180){
                                 var panel=panels.getFirst();
                                 String key=panel.binding+".guideExample",hash=GuidePolicy.exampleKey(label.note);
                                 boolean chosen=hash.equals(panel.prefs.getValue(key));
-                                var sample=menu.add(chosen?"取消写作范例":"下次结对时发给 Codex 作写作范例");
+                                var sample=menu.add(chosen?"取消范例":"设为说明范例并随下次结对发送");
                                 sample.addActionListener(event->{
                                     if(token!=generation||panel.disposed)return;
                                     if(chosen)panel.prefs.unsetValue(key);else panel.prefs.setValue(key,hash);
-                                    panel.state.setText(chosen?"已取消范例":"已选为本工程的说明范例");
+                                    panel.state.setText(chosen?"已取消范例":"已设为工程说明范例");
                                 });
                             }
                             if(seen.getSelectionModel().hasSelection())
@@ -152,18 +251,22 @@ public final class NoteLayer implements Disposable {
                                 });
                             menu.addSeparator();
                         }
-                        menu.add("改这里会影响什么？").addActionListener(event->{
+                        menu.add("分析变更影响").addActionListener(event->{
                             if(token==generation)discuss(e.getEditor(),label.note.anchor(),
-                                    ProjectNotes.maintenanceQuestion(label.note.anchor().range()));
+                                    experience==Experience.PRO?experience.question():
+                                        ProjectNotes.maintenanceQuestion(label.note.anchor().range()));
                         });
-                        menu.add("讨论这里").addActionListener(event->{
+                        menu.add(experience==Experience.PRO?"定位异常路径":"排查异常").addActionListener(event->{
+                            if(token==generation)discuss(e.getEditor(),label.note.anchor(),experience.debug());
+                        });
+                        menu.add("讨论此处代码").addActionListener(event->{
                             if(token==generation)discuss(e.getEditor(),label.note.anchor(),"");
                         });
                         if(label.frame==null){menu.show(seen.getContentComponent(),pt.x,pt.y);return;}
                         var source=label.frame.source;
                         var editor=e.getEditor();
                         long version=stamp;
-                        var locate=menu.add("在 Graph 中定位 · L"+source.first());
+                        var locate=menu.add("在工程图中定位 · L"+source.first());
                         locate.addActionListener(event->{
                             if(token!=generation||editor!=seen||editor.isDisposed())return;
                             MapWindow.AskHere.activate(project,p->p.workbench.atlas.locate(editor,source.first(),source.last(),version));
@@ -178,7 +281,7 @@ public final class NoteLayer implements Disposable {
                             if(!ui.busy)ui.workbench.atlas.inferCalls(editor,version,offsets,
                                     message->{if(!ui.disposed&&!ui.busy)ui.state.setText(message);});
                         });
-                        menu.add("Shift 点击讨论 · Ctrl 点击调用查定义，点击声明查引用").setEnabled(false);
+                        menu.add("Shift+单击讨论 · Ctrl+单击查看定义或引用").setEnabled(false);
                         menu.show(seen.getContentComponent(),pt.x,pt.y);return;
                     }
                     if(row==-2){
@@ -201,12 +304,10 @@ public final class NoteLayer implements Disposable {
                             return;
                         }
                         label.expanded=!label.expanded;i.update();
-                        String key=label.key(path);
-                        if(label.expanded){folded.remove(key);opened.add(key);}
-                        else{folded.add(key);opened.remove(key);}
+                        remember(label);
                     }else{
                         var a=label.note.anchor();
-                        String detail=label.note.text();
+                        String detail=label.shown.text();
                         if(label.outline&&row>=0){
                             int index=label.page*8+row;
                             if(!label.expanded||row>=8||index>=label.size())return;
@@ -219,7 +320,7 @@ public final class NoteLayer implements Disposable {
                             if(step.target()!=null)a=step.target();
                         }
                         String draft=label.preview&&row<0
-                            ? (label.empty?"我想在 "+a.path()+" 里实现":ProjectNotes.maintenanceQuestion(a.path()))
+                            ? (label.empty?"请在 "+a.path()+" 中实现":ProjectNotes.maintenanceQuestion(a.path()))
                             : "关于 "+a.range()+" 的「"+detail+"」，";
                         discuss(e.getEditor(),a,draft);
                     }
@@ -287,7 +388,7 @@ public final class NoteLayer implements Disposable {
                       version!=doc.getModificationStamp()||ed.getCaretModel().getOffset()!=at||
                       FileEditorManager.getInstance(project).getSelectedTextEditor()!=ed)return;
               if(resolved)invokeSymbol(ed,action);
-              else if(ui!=null&&!ui.disposed&&!ui.busy)ui.state.setText("未确认唯一调用目标，已停在调用处");
+              else if(ui!=null&&!ui.disposed&&!ui.busy)ui.state.setText("无法唯一确定调用目标，已定位到调用处");
           }).submit(com.intellij.util.concurrency.AppExecutorUtil.getAppExecutorService());
     }
     private void invokeSymbol(Editor ed,String action){
@@ -326,7 +427,6 @@ public final class NoteLayer implements Disposable {
         if(!loaded)problem=text;
         for(var ui:panels)ui.state.setText(text);
     });}
-    private final Set<String> opened=new HashSet<>();
     // 解析器给出实际范围；没有语法支持时仅使用已核实的说明。
     private static void collectSections(com.intellij.psi.PsiFile file,String text,List<ProjectNotes.Section> out){
         int[] starts=new int[1+(int)text.chars().filter(c->c=='\n').count()];
@@ -414,6 +514,7 @@ public final class NoteLayer implements Disposable {
         }catch(com.intellij.openapi.project.IndexNotReadyException unavailable){result.clear();}
     }
     void clear(){
+        hovered=null;
         token++;
         for(var i:marks)if(i.isValid()&&!i.getEditor().isDisposed())i.dispose();
         for(var i:discussions)if(i.isValid()&&!i.getEditor().isDisposed())i.dispose();
@@ -424,6 +525,7 @@ public final class NoteLayer implements Disposable {
     }
     void editorChanged(){
         if(dead||project.isDisposed())return;
+        lens.selected(FileEditorManager.getInstance(project).getSelectedTextEditor());
         update();
         // 切回已有标签页时焦点可能稍后才跟上。等 IDE 完成切换再核对一次。
         timer.restart();
@@ -490,7 +592,7 @@ public final class NoteLayer implements Disposable {
                 }
                 for(var frame:frames){
                     // 每一条说明都来自工程或作者，语法结构只用于导航。
-                    if(frame.parent!=null&&frame.notes.isEmpty())continue;
+                    if(frame.notes.isEmpty()&&(frame.parent!=null||experience==Experience.PRO))continue;
                     if(panels.stream().anyMatch(p->p.presence!=null&&p.presence.covers(ed,frame.source.first(),frame.notes.isEmpty())))continue;
                     // 短文件里整条规则已经在眼前，不在上面原样重复一次。
                     if(frame.parent==null&&frame.notes.isEmpty()&&frame.children.size()==1&&d.getLineCount()<=8&&
@@ -505,30 +607,30 @@ public final class NoteLayer implements Disposable {
     private void display(ProjectNotes.Frame frame,ProjectNotes.Note hint){
         int line=frame.source.first();
         var note=frame.notes.isEmpty()?hint:frame.notes.getFirst();
-        if(note==null)note=new ProjectNotes.Note(new AtlasData.Anchor(path,line,line,""),"这段代码保证了什么？",List.of());
-        boolean hide=shared.contains(note.logic())&&note.anchor().label().isBlank()&&note.comment()==null;
-        var steps=frame.reading(note,hide);
+        if(note==null)note=new ProjectNotes.Note(new AtlasData.Anchor(path,line,line,""),"实现概览",List.of());
+        var shown=note.view(literal);
+        boolean hide=shared.contains(shown.logic())&&note.anchor().label().isBlank()&&shown.comment()==null;
+        var steps=frame.reading(shown,hide);
         if(frame.notes.isEmpty()&&hint==null&&steps.isEmpty())return;
         var label=new Label(note,!steps.isEmpty(),false);
-        label.frame=frame;
+        label.frame=frame;label.shown=shown;
         label.preview=frame.notes.isEmpty();
         label.empty=seen.getDocument().getTextLength()==0;
         label.flow=steps;
-        String key=label.key(path);
-        label.expanded=label.outline&&!folded.contains(key)&&(frame.parent==null||
-                !hide&&!note.logic().isEmpty()||opened.contains(key));
+        label.expanded=label.outline&&(label.preview&&experience==Experience.LEARN||
+            Boolean.TRUE.equals(choices.get(AtlasData.digest(label.key(path)))));
         add(seen,seen.getDocument().getLineStartOffset(line-1),30,label);
         // 本行若有多条历史批注，仍可单独编辑和嵌入，不再绘制第二个框架。
         for(int n=1;n<frame.notes.size();n++){
             var other=new Label(frame.notes.get(n),false,false);
-            other.frame=frame;
+            other.frame=frame;other.shown=other.note.view(literal);
             add(seen,seen.getDocument().getLineStartOffset(line-1),20,other);
         }
     }
     private void reveal(int line){
         for(var mark:marks){
             if(!mark.isValid()||!(mark.getRenderer() instanceof Label l)||l.frame==null||l.frame.source.first()!=line)continue;
-            if(l.outline&&!l.expanded&&!folded.contains(l.key(path)))l.expanded=true;
+            if(experience==Experience.LEARN&&l.outline&&!l.expanded&&!folded(l))l.expanded=true;
             if(!l.outline)l.arrived=true;
             mark.update();
             return;
@@ -557,7 +659,7 @@ public final class NoteLayer implements Disposable {
     String generated(AtlasData.Anchor a,String text,List<String> steps,String previous){
         String issue=GuidePolicy.issue(text,steps);
         if(issue!=null)return issue;
-        if(dead||root==null||!loaded||!TrustedProjects.isProjectTrusted(project))return "工程说明尚不可用";
+        if(dead||root==null||!loaded||!TrustedProjects.isProjectTrusted(project))return "工程说明尚未就绪";
         if(book.protectedAt(a,previous))return "保留已有人工说明";
         store(a,text.strip(),steps,previous,true);return null;
     }
@@ -565,11 +667,11 @@ public final class NoteLayer implements Disposable {
         if(dead||root==null||!TrustedProjects.isProjectTrusted(project))return;
         var note=new ProjectNotes.Note(a,text,List.copyOf(steps));
         io.execute(()->{
-            if(!loaded){error("注释未载入，未覆盖 project.hab");return;}
+            if(!loaded){error("说明未加载，已保留原 project.hab");return;}
             try{
                 if(generated)book.generated(note,replacedDigest);else book.put(note,replacedDigest);
                 SwingUtilities.invokeLater(()->{if(!dead){refreshLinks();clear();update();}});
-            }catch(Exception e){error("注释未保存 · "+e.getMessage());}
+            }catch(Exception e){error("说明未保存 · "+e.getMessage());}
         });
     }
     void pin(Editor ed,MapWindow.Panel ui){pin(ed,ui,null);}
@@ -589,7 +691,7 @@ public final class NoteLayer implements Disposable {
         if(reply!=null){a=d.getLineNumber(reply.start());b=d.getLineNumber(Math.max(reply.start(),reply.end()-1));}
         if(exact!=null){a=exact.anchor().first()-1;b=exact.anchor().last()-1;}
         int lo=d.getLineStartOffset(a),hi=d.getLineEndOffset(b);
-        if(!ProjectFiles.accepted(f)||d.getTextLength()>ProjectFiles.MAX_CHARS||hi-lo>100000){error("请选择工程内较短的源码段");return;}
+        if(!ProjectFiles.accepted(f)||d.getTextLength()>ProjectFiles.MAX_CHARS||hi-lo>100000){error("请缩小选区并确认源码位于当前工程");return;}
         String source=d.getImmutableCharSequence().subSequence(lo,hi).toString();
         if(source.isBlank()){error("请选择非空的代码行");return;}
         long version=d.getModificationStamp();
@@ -598,17 +700,29 @@ public final class NoteLayer implements Disposable {
         for(var i:marks)if(ed==seen&&i.isValid()&&i.getRenderer() instanceof Label l&&
                 !l.preview&&!l.note.anchor().digest().isEmpty()&&l.note.anchor().first()==a+1)old=l.note;
         var prior=exact==null?old:exact;
-        var entry=new Ink.Entry("这段代码为什么这样写？");
+        boolean code=literal&&prior!=null&&prior.translation()!=null;
+        var displayed=prior==null?null:prior.view(code);
+        var entry=new Ink.Entry("输入代码说明…");
         if(reply!=null){
             entry.setText(response.strip().replaceAll("\\s+"," "));
             entry.setCaretPosition(0);
-        }else if(prior!=null)entry.setText(prior.text());
+        }else if(prior!=null)entry.setText(displayed.text());
         var ok=new Ink.Key(reply!=null&&prior!=null?"替换原说明":"保存到浮现层","book","保存到 .habitat/project.hab",31,()->{
-            if(ed.isDisposed()||d.getModificationStamp()!=version){error("代码已变动，请重新定位");ui.closePopup();return;}
+            if(ed.isDisposed()||d.getModificationStamp()!=version){error("源码已变化，请重新定位");ui.closePopup();return;}
             String s=entry.getText().strip();
             try{ProjectNotes.body(s);}catch(IllegalArgumentException e){error(e.getMessage());return;}
             boolean keep=prior!=null&&(reply!=null||exact!=null||!sel.hasSelection()||prior.anchor().digest().equals(anchor.digest()));
-            if(!keep||!prior.text().equals(s))save(keep?prior.anchor():anchor,s,keep?prior.logic():List.of());
+            if(keep&&prior.translation()!=null&&!displayed.text().equals(s)){
+                var at=prior.anchor();
+                var file=FileDocumentManager.getInstance().getFile(d);
+                var original=book.all().stream().filter(n->n.at(at).equals(prior)&&
+                        n.anchor().path().equals(at.path())&&n.anchor().digest().equals(at.digest())).findFirst().orElse(null);
+                if(original==null){error("说明已变化，请重新选择");return;}
+                int left=d.getLineStartOffset(at.first()-1),right=d.getLineEndOffset(at.last()-1);
+                var selection=new MapWindow.Selection(ed,file,d.getImmutableCharSequence().subSequence(left,right).toString(),left,right,version);
+                var next=new ProjectNotes.Note(at,s,displayed.logic()).withTranslation(displayed.translation()).view(code);
+                NoteConversion.keep(this,selection,at,next,original);
+            }else if(!keep||!displayed.text().equals(s))save(keep?prior.anchor():anchor,s,keep?prior.logic():List.of());
             if(reply!=null)ui.presence.forget();
             if(!ui.readMode.isSelected())ui.readMode.doClick(0);
             ui.closePopup();
@@ -617,19 +731,20 @@ public final class NoteLayer implements Disposable {
         ui.closePopup();
         var secondary=prior!=null?new Ink.Key("取消",null,"取消",30,ui::closePopup):
                 new Ink.Key("嵌入源码",null,"作为注释写入当前文件",30,()->{
-                    if(ed.isDisposed()||d.getModificationStamp()!=version){error("代码已改变，请重新选择");ui.closePopup();return;}
+                    if(ed.isDisposed()||d.getModificationStamp()!=version){error("源码已变化，请重新选择");ui.closePopup();return;}
                     try{
                         var note=new ProjectNotes.Note(anchor,ProjectNotes.body(entry.getText()),List.of());
                         ui.closePopup();
                         NoteConversion.run(this,ed,NoteConversion.Op.DRAFT,note);
                     }catch(IllegalArgumentException ex){error(ex.getMessage());}
                 });
-        ui.pausePopup=ui.popup(ed,lo,"说明",prior!=null?prior.anchor().range():anchor.range(),entry,secondary,ok);
+        ui.pausePopup=ui.popup(ed,lo,code?"代码翻译":"说明",prior!=null?prior.anchor().range():anchor.range(),entry,secondary,ok);
     }
-    @Override public void dispose(){dead=true;timer.stop();clear();panels.clear();io.shutdown();}
+    @Override public void dispose(){dead=true;lens.close();timer.stop();clear();panels.clear();io.shutdown();}
 
     static final class Label implements EditorCustomElementRenderer{
         final ProjectNotes.Note note;
+        ProjectNotes.Note shown;
         final boolean outline;
         ProjectNotes.Frame frame;
         boolean stored(){return !preview&&!note.anchor().digest().isBlank();}
@@ -650,10 +765,11 @@ public final class NoteLayer implements Disposable {
         static int pageDirection(int x,int leftEnd,int rightStart){
             return x<0?0:x<leftEnd?-1:x>=rightStart?1:0;
         }
-        int pagerStart(int width){return width-Ink.s(stored()?119:90);}
-        boolean expanded,preview,empty;
+        int detailStart(int width){return width-Ink.s(stored()?73:0);}
+        int pagerStart(int width){return detailStart(width)-Ink.s(90);}
+        boolean expanded,preview,empty,hover;
         Label(ProjectNotes.Note note,boolean outline,boolean expanded){
-            this.note=note;this.outline=outline;this.expanded=expanded;
+            this.note=note;this.shown=note;this.outline=outline;this.expanded=expanded;
         }
         private Ink.Explanation explanation;
         int row(Inlay i){return Math.max(i.getEditor().getLineHeight()+Ink.s(3),Ink.s(22));}
@@ -672,13 +788,18 @@ public final class NoteLayer implements Disposable {
             return measureFlow(i);
         }
         static String prose(String step){return step.replaceFirst("^[├└│↳─ ]+","");}
+        boolean compact(){return stored()&&!expanded;}
         private int measureFlow(Inlay i){
+            if(compact()){
+                lines.clear();explanation=null;
+                return row(i)+(hasPath()?row(i):0);
+            }
             var view=i.getEditor().getContentComponent();
             int width=calcWidthInPixels(i);
-            int right=Ink.s((stored()?29:0)+(expanded&&pages()>1?90:0));
+            int right=Ink.s((stored()?73:0)+(expanded&&pages()>1?90:0));
             int left=outline?Ink.s(18):0;
             explanation=new Ink.Explanation(view,Math.max(Ink.s(36),width-left-right),i.getEditor().getLineHeight(),
-                    preview&&empty?"新文件":"",new String[]{note.text()},Integer.MAX_VALUE);
+                    preview&&empty?"新文件":"",new String[]{shown.text()},Integer.MAX_VALUE);
             int top=explanation.height()+(hasPath()?row(i):0);
             lines.clear();
             if(expanded)for(int k=8*page;k<Math.min(8*page+8,size());k++){
@@ -719,12 +840,22 @@ public final class NoteLayer implements Disposable {
                 }
                 int left=outline?Ink.s(18):0;
                 Color accent=Ink.semantic(note.text(),preview?"detail":"logic");
-                explanation.paint(g,new Rectangle(b.x+left,y0,explanation.width,explanation.height()),accent);
-                int cx=b.x+Ink.s(10),cy=y0+Ink.s(5)+explanation.step/2,w=Ink.s(4);
+                int cx=b.x+Ink.s(10),cy=y0+(compact()?row(i)/2:Ink.s(5)+explanation.step/2),w=Ink.s(4);
+                if(compact()){
+                    p.setFont(Ink.font(12,false));p.setColor(Ink.sub);
+                    if(!outline){p.setColor(accent);p.fillOval(cx-Ink.s(2),cy-Ink.s(2),Ink.s(4),Ink.s(4));p.setColor(Ink.sub);}
+                    int y=cy+(p.getFontMetrics().getAscent()-p.getFontMetrics().getDescent())/2;
+                    draw(p,shown.text(),b.x+Ink.s(22),y,Math.max(0,detailStart(width)-Ink.s(27)));
+                }else explanation.paint(g,new Rectangle(b.x+left,y0,explanation.width,explanation.height()),accent);
                 p.setFont(Ink.font(12,false));
                 p.setColor(Ink.sub);
                 int baseline=cy+(p.getFontMetrics().getAscent()-p.getFontMetrics().getDescent())/2;
-                if(stored())p.drawString("···",b.x+width-Ink.s(21),baseline);
+                if(stored()&&(expanded||hover)){
+                    p.drawString("···",b.x+width-Ink.s(21),baseline);
+                    p.setFont(Ink.font(11,false));p.setColor(Ink.tint);
+                    p.drawString("详情",b.x+detailStart(width)+Ink.s(10),baseline);
+                    p.setFont(Ink.font(12,false));p.setColor(Ink.sub);
+                }
                 if(!outline)return;
                 if(expanded&&pages()>1){
                     int start=b.x+pagerStart(width);

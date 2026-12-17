@@ -9,11 +9,15 @@
         "last": 9,
         "digest": "35b7f34003a8fb60ea79cfe21ebf98452e03c21fa1bfd94ab53b92e0568c95c5"
       },
-      "text": "相册只表达是否需要新图，缓存策略交给加载器。",
+      "text": "图片加载正常返回后，界面才调用显示回调。",
       "logic": [
-        "接收图片地址和刷新要求",
-        "加载成功后显示图片"
-      ]
+        "将图片地址和刷新标志传给加载器",
+        "加载抛出异常时跳过显示回调"
+      ],
+      "translation": {
+        "text": "show_photo 把 url 和 force_refresh 传给 load_image，再调用 display(image)。",
+        "logic": []
+      }
     },
     {
       "anchor": {
@@ -22,14 +26,23 @@
         "last": 19,
         "digest": "cc9a8983a34afbc0833a1f3457c51435c6fda2505ce48254408e7fb88e89d048"
       },
-      "text": "再打开同一张图，还要重新下载吗？",
+      "text": "强制刷新跳过缓存读取，下载异常会中断本次更新。",
       "logic": [
-        "平时先看本地有没有这张图",
-        "├─ 有 → 直接用，不用联网",
-        "└─ 没有，或你点了刷新 → 重新下载",
-        "│  ├─ 成功 → 存好新图，再交给相册",
-        "│  └─ 失败 → 告诉相册出错了，旧图还在"
-      ]
+        "普通请求先读取缓存",
+        "├─ 缓存命中 → 返回缓存内容，包括空字节串",
+        "└─ 缓存未命中或强制刷新 → 发起下载",
+        "   ├─ 下载正常返回 → 写入缓存后返回数据",
+        "   └─ 下载抛出异常 → 跳过写入，向调用方传播异常"
+      ],
+      "translation": {
+        "text": "force_refresh 决定是否执行缓存查询。",
+        "logic": [
+          "未强制刷新时，调用 cache.get(url) 并将结果赋给 cached。",
+          "cached is not None 时直接返回 cached。",
+          "其余路径调用 download(url)，将返回值赋给 data。",
+          "执行 cache.put(url, data) 后返回 data。"
+        ]
+      }
     },
     {
       "anchor": {
@@ -37,10 +50,14 @@
         "first": 12,
         "last": 15,
         "digest": "e965f31ac8633f5eb1a21ffdbe84ddb748a8a72f8f1dfc9ba2f8df44d75e3485",
-        "label": "平时先看本地有没有这张图"
+        "label": "普通请求先读取缓存"
       },
-      "text": "点了刷新就跳过本地副本。平时只有读到 None，才说明本地没有这张图。",
-      "logic": []
+      "text": "缓存以 None 表示未命中。空字节串仍然命中，改用真值判断会触发额外下载。",
+      "logic": [],
+      "translation": {
+        "text": "force_refresh 为假时才调用 cache.get(url)。只要 cached 不是 None，就立即返回 cached。",
+        "logic": []
+      }
     },
     {
       "anchor": {
@@ -48,10 +65,14 @@
         "first": 17,
         "last": 19,
         "digest": "2adb802370cf211f4dc95a2046bbc05027627f09e4fb10bf11f2bdf605b5c54b",
-        "label": "没有，或你点了刷新 → 重新下载"
+        "label": "缓存未命中或强制刷新 → 发起下载"
       },
-      "text": "下载成功才会覆盖旧图，所以中途断网也不会丢掉上次存的那张。",
-      "logic": []
+      "text": "下载抛出异常时，本次调用不会写缓存。写入本身失败时，这段代码没有回滚逻辑。",
+      "logic": [],
+      "translation": {
+        "text": "先调用 download(url) 得到 data，再调用 cache.put(url, data)，最后返回 data。",
+        "logic": []
+      }
     },
     {
       "anchor": {
@@ -60,11 +81,15 @@
         "last": 19,
         "digest": "cd466c8066efd7a7b4685bdd18e06d6786d1e45a7e9fbadda0a919d755d0e449"
       },
-      "text": "把文件路径和读写规则放在一起，其他模块也能用。",
+      "text": "缓存读写共用同一种路径映射，键由完整的 URL 字符串决定。",
       "logic": [
-        "按地址生成文件名",
-        "读取本地文件或保存内容"
-      ]
+        "对地址编码后计算 SHA-256 摘要",
+        "在缓存目录下按摘要读写文件"
+      ],
+      "translation": {
+        "text": "DiskStore 将根目录保存在 self.root，get 和 put 通过 _path(url) 定位文件。",
+        "logic": []
+      }
     },
     {
       "anchor": {
@@ -73,8 +98,12 @@
         "last": 11,
         "digest": "9d82775b26281e035b0ba3284e3b676dc2e0195c43e585a48e85aa72829d0859"
       },
-      "text": "把地址转换成固定长度的文件名，避免路径里的斜杠影响目录结构。",
-      "logic": []
+      "text": "按原始地址计算文件名。即使指向同一资源，字符串不同也可能使用不同的缓存文件。",
+      "logic": [],
+      "translation": {
+        "text": "对 url.encode() 的结果计算 SHA-256，将十六进制摘要拼到 self.root 下。",
+        "logic": []
+      }
     },
     {
       "anchor": {
@@ -83,8 +112,12 @@
         "last": 15,
         "digest": "a48e0eb3b8f495670f5b9af89175acbd9fb0b07365894740ee787de6f6d31967"
       },
-      "text": "文件不存在时返回 None，由加载器决定要不要下载。",
-      "logic": []
+      "text": "仅当路径指向普通文件时才读取内容，否则返回 None。读取时抛出的异常会向上传播。",
+      "logic": [],
+      "translation": {
+        "text": "path.is_file() 为真时返回 path.read_bytes()，否则返回 None。",
+        "logic": []
+      }
     },
     {
       "anchor": {
@@ -93,8 +126,12 @@
         "last": 19,
         "digest": "98ca4b7fb67b4f46ca5193024f9acb54ba2f70a423726f4d2fc1c605308bd520"
       },
-      "text": "只在需要保存时创建目录。",
-      "logic": []
+      "text": "数据直接写入目标文件，写入失败时没有恢复旧内容的步骤。",
+      "logic": [],
+      "translation": {
+        "text": "调用 self.root.mkdir 创建缺失的目录，再用 write_bytes(data) 写入文件。",
+        "logic": []
+      }
     },
     {
       "anchor": {
@@ -103,11 +140,15 @@
         "last": 9,
         "digest": "ee39c17595c526e7e6608c25ee4322aca5e963b3e61979ea33ba59970cd4750a"
       },
-      "text": "给请求设置超时，避免无限等待。",
+      "text": "网络请求设置了超时参数。读取响应时抛出的异常会传给加载器。",
       "logic": [
-        "请求远端资源",
-        "读取图片字节"
-      ]
+        "打开远端资源",
+        "在响应关闭前读取全部字节"
+      ],
+      "translation": {
+        "text": "调用 urlopen 时将 timeout 设为 TIMEOUT，随后返回 response.read() 的结果。",
+        "logic": []
+      }
     },
     {
       "anchor": {
@@ -116,8 +157,12 @@
         "last": 20,
         "digest": "702b66e5a1aafda9510596932dee40a9506eec4ed348f6bac6af52a7417a1102"
       },
-      "text": "连续看两次同一张图片，应该只下载一次。",
-      "logic": []
+      "text": "同一地址连续两次普通加载应只触发一次下载。",
+      "logic": [],
+      "translation": {
+        "text": "连续调用两次 show_photo，用 assert_called_once_with 检查 download 只收到了一个请求。",
+        "logic": []
+      }
     },
     {
       "anchor": {
@@ -126,8 +171,12 @@
         "last": 43,
         "digest": "63ac1cad17b3c4835f356735f868ea7d147caf322ef49f77b50697d038cf5ec0"
       },
-      "text": "刷新成功后，再次查看同一地址应该直接得到新图。",
-      "logic": []
+      "text": "强制刷新后，下一次普通读取应命中新内容，且不增加下载次数。",
+      "logic": [],
+      "translation": {
+        "text": "先用 force_refresh=True 调用 show_photo，再按默认参数调用一次，检查两次都得到新内容。",
+        "logic": []
+      }
     },
     {
       "anchor": {
@@ -136,8 +185,12 @@
         "last": 59,
         "digest": "0646ef3c0371066400cc09f0e645916d5302fb84367565e2b2546ff90981188b"
       },
-      "text": "下载失败要报告错误，下一次普通读取仍然能找到旧图。",
-      "logic": []
+      "text": "下载异常应原样传出，界面不显示新内容。下一次普通请求仍应命中原缓存。",
+      "logic": [],
+      "translation": {
+        "text": "用 side_effect 让 download 抛出 OSError，再检查下一次 show_photo 仍读到旧内容。",
+        "logic": []
+      }
     }
   ]
 }

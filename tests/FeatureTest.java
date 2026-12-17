@@ -72,6 +72,10 @@ public final class FeatureTest {
         var node=new Node("优惠",0,0,false);node.id="checkout";node.anchors.add(a);
         String saved=mem.save();
         var restored=TaskMemory.restore(saved);
+        check(restored.last().label().startsWith("已停止 · ")&&restored.stage(node,restored.last()).equals("已停止")&&
+            restored.last().phase.equals("已叫停")&&restored.last().parts.getFirst().phase.equals("已叫停")&&
+            TaskMemory.phaseLabel("撰写中").equals("正在写入")&&TaskMemory.phaseLabel("保留现场").equals("已保留当前内容"),
+            "task presentation changed persisted state");
         check(!saved.contains(target)&&!saved.contains("UNSHARED"),"persisted code");
         check(restored.forNode(node).decisions.contains("只打一次折")&&restored.latest(node,a).equals(newer),"task reload");
         check(TaskMemory.restore(saved.replace("已叫停","forged")).last()==null,"invalid phase");

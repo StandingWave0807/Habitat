@@ -6,7 +6,17 @@ import static habitat.AtlasData.*;
 /** Per-project local task diary. No code, model outputs or user messages in the shared map. */
 final class TaskMemory {
     static final int LIMIT=24;
-    static final Set<String> PHASES=Set.of("未完成","运行通过","运行失败","已讨论","待核验","已还原","已叫停","有冲突","需检查");
+    // 已存任务沿用原始状态值。仅在显示时转换，避免影响恢复与冲突判断。
+    static String phaseLabel(String phase){
+        return switch(phase){
+            case "已叫停" -> "已停止";
+            case "撰写中" -> "正在写入";
+            case "保留现场" -> "已保留当前内容";
+            case "读过" -> "已读取";
+            default -> phase;
+        };
+    }
+    static final Set<String> PHASES=Set.of("验收通过","部分验证","历史记录","结果过期","待开始","未完成","运行通过","运行失败","已讨论","待核验","已还原","已叫停","有冲突","需检查");
     static final Set<String> STAGES=Set.of("待处理","待开始","撰写中","待核验","已核验","未改动","已还原","已叫停","有冲突","需检查","保留现场");
     static final class Part {
         Anchor original,position;
@@ -50,15 +60,18 @@ final class TaskMemory {
             }
         }
         boolean valid(){
-            return verification!=null&&verification.length()<=100&&changes!=null&&changes.size()<=24&&changes.stream().allMatch(a->a!=null&&relative(a.path())&&
+            return (report==null||report.valid())&&verification!=null&&verification.length()<=100&&changes!=null&&changes.size()<=24&&changes.stream().allMatch(a->a!=null&&relative(a.path())&&
                 a.first()>=1&&a.last()>=a.first()&&a.last()<=250001&&a.digest()!=null&&a.digest().matches("[0-9a-f]{64}"))&&
                 nodeId!=null&&nodeId.length()<=240&&feature!=null&&feature.length()<=240&&parts!=null&&
                 parts.size()<=FeatureTask.MAX&&parts.stream().allMatch(p->p!=null&&p.valid())&&decisions!=null&&
                 decisions.size()<=4&&decisions.stream().allMatch(s->s!=null&&s.length()<=240);
         }
+        Acceptance report;
         String verification="";
         String title,phase="未完成";
-        boolean write;
+        boolean write,planned,assigned;
+        // A stopped task is still a development goal, even if it produced no edits.
+        boolean development(){return assigned||planned||write||!nodeId.isBlank()||!changes.isEmpty()||!phase.equals("已讨论");}
         Anchor target;
         // Multiple files in one Pair turn. These positions are for history, never for granting write access.
         List<Anchor> changes=new ArrayList<>();
@@ -69,7 +82,7 @@ final class TaskMemory {
             if(changes.size()>24)changes.removeFirst();
         }
         List<String> reads=new ArrayList<>();
-        String label(){return phase+" · "+title;}
+        String label(){return phaseLabel(phase)+" · "+title;}
         boolean overlaps(Anchor link,Anchor a){
             return a!=null&&a.path().equals(link.path())&&
                     (link.digest().isEmpty()||a.first()<=link.last()&&a.last()>=link.first());
@@ -94,6 +107,14 @@ final class TaskMemory {
                    t.reads.size()>12||t.reads.stream().anyMatch(p->!relative(p)))continue;
                 Anchor a=t.target;
                 if(a!=null&&(!relative(a.path())||a.first()<1||a.last()<a.first()||a.digest()==null||!a.digest().matches("[0-9a-f]{64}")))continue;
+                if(t.report!=null){
+                    t.report.previous=true;
+                    if(t.report.exit!=null||!t.report.syntax.isEmpty())t.verification="历史结果 · 需重新验证";
+                }
+                if(Set.of("验收通过","部分验证","运行通过","运行失败").contains(t.phase)){
+                    t.phase="历史记录";
+                    if(t.report==null)t.verification="上次运行记录 · 需重新验证";
+                }
                 result.entries.add(t);if(result.entries.size()==LIMIT)break;
             }
         }catch(RuntimeException ignore){/* malformed local history must not break the project */}
@@ -104,12 +125,30 @@ final class TaskMemory {
         while(json.length()>250000&&entries.size()>1){entries.removeLast();json=G.toJson(entries);}
         return json;
     }
-    Task begin(String request,boolean write,Anchor anchor){
-        var t=new Task();t.write=write;t.target=anchor;
+    transient Task pending;
+    Task plan(String goal){
+        String title=goal.strip();
+        if(title.isEmpty()||title.codePointCount(0,title.length())>46||title.startsWith("```")||
+                title.codePoints().anyMatch(Character::isISOControl))return null;
+        var task=new Task();
+        task.title=title;task.phase="待开始";task.planned=true;
+        entries.addFirst(task);if(entries.size()>LIMIT)entries.removeLast();
+        return task;
+    }
+    Task begin(String request,boolean write,Anchor anchor){return begin(request,write,anchor,false);}
+    Task begin(String request,boolean write,Anchor anchor,boolean feature){
+        var t=pending;pending=null;
+        if(t==null||!t.phase.equals("待开始")||!t.title.equals(request.strip())||!entries.remove(t))t=new Task();
+        t.phase="未完成";t.write=write;t.target=anchor;
         String line=request.strip().lines().findFirst().orElse("").replaceAll("[\\p{Cntrl}]+"," ").strip();
         if(line.isBlank()||line.startsWith("```"))line=write?"改写选区":"讨论代码";
         t.title=line.codePointCount(0,line.length())>46?line.substring(0,line.offsetByCodePoints(0,46))+"…":line;
-        entries.addFirst(t);if(entries.size()>LIMIT)entries.removeLast();
+        // A one-off question already lives in Conversations. Keep all 24 slots for development.
+        t.assigned=write||feature;
+        if(t.assigned||t.planned){
+            entries.addFirst(t);
+            if(entries.size()>LIMIT)entries.removeLast();
+        }
         return t;
     }
     Anchor latest(Node n,Anchor original){
@@ -122,16 +161,17 @@ final class TaskMemory {
     Task last(){return entries.isEmpty()?null:entries.getFirst();}
     Task forNode(Node n){
         for(Task t:entries){
+            if(!t.development())continue;
             if(t.nodeId.equals(n.id))return t;
             for(Anchor a:n.anchors)if(t.targets(a))return t;
         }
-        for(Task t:entries)for(Anchor a:n.anchors)if(t.touches(a))return t;
+        for(Task t:entries)if(t.development())for(Anchor a:n.anchors)if(t.touches(a))return t;
         return null;
     }
     String stage(Node n,Task t){
         if(t==null)return "";
-        if(t.nodeId.equals(n.id))return t.phase;
-        for(Anchor a:n.anchors)if(t.touches(a)&&t.stage(a).equals(t.phase))return t.phase;
-        return "读过";
+        if(t.nodeId.equals(n.id))return phaseLabel(t.phase);
+        for(Anchor a:n.anchors)if(t.touches(a)&&t.stage(a).equals(t.phase))return phaseLabel(t.phase);
+        return phaseLabel("读过");
     }
 }

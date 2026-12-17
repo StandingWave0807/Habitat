@@ -33,6 +33,7 @@ final class FeatureFlow implements FeatureTask.Sink {
     boolean reviewing(){return visible&&deck.review;}
     boolean hasChanges(){return !changes.isEmpty();}
     void show(){
+        desk.library.close();
         if(desk.picker.visible)desk.picker.hideFiles();
         desk.picker.attached=java.util.List.of();
         if(!visible){desk.remove(desk.feed);desk.add(deck,java.awt.BorderLayout.CENTER);visible=true;}
@@ -61,7 +62,7 @@ final class FeatureFlow implements FeatureTask.Sink {
         ui.state.setText("核对范围后发送");
         if(old!=null&&ui.question.getText().isBlank()){
             String original=old==last?request:old.title;
-            ui.question.setText("继续「"+original+"」。仅处理这次勾选的剩余位置。");
+            ui.question.setText("继续「"+original+"」。仅处理本轮所选的剩余位置。");
         }
         var w=ToolWindowManager.getInstance(ui.project).getToolWindow("Habitat");
         if(w!=null)w.activate(()->{if(!ui.disposed)ui.question.requestFocusInWindow();},true);
@@ -78,9 +79,9 @@ final class FeatureFlow implements FeatureTask.Sink {
             deck.revalidate();deck.repaint();return;
         }
         boolean more=task.parts.stream().anyMatch(p->Set.of("待处理","待开始","撰写中","已叫停","需检查","有冲突").contains(p.phase));
-        deck.action(more&&task.write?"继续或改口":"再讨论","ask",()->{
+        deck.action(more&&task.write?"调整并继续":"继续讨论","ask",()->{
             Node n=desk.atlas.data.find(task.nodeId);
-            if(n==null){ui.state.setText("请等待地图或重新关联");return;}
+            if(n==null){ui.state.setText("请等待工程图加载完成或重新关联");return;}
             choose(n,task);
         });
         if(task==last&&hasChanges()&&conflict==null)deck.action("回退","undo",this::undo);
@@ -106,7 +107,7 @@ final class FeatureFlow implements FeatureTask.Sink {
         stream.accept(text);
     }
     @Override public void plan(List<Step> steps){
-        last.plan(steps);ui.state.setText("逻辑已就绪 · 共 "+steps.size()+" 处");
+        last.plan(steps);ui.state.setText("计划已生成 · 共 "+steps.size()+" 处");
         saveProgress();
     }
     private void saveProgress(){
@@ -118,7 +119,7 @@ final class FeatureFlow implements FeatureTask.Sink {
         var t=prepared.targets().get(step.number()-1);
         if(!t.valid()||!t.block().anchor().path().equals(desk.atlas.relativePath(t.file()))){
             last.parts.get(step.number()-1).phase="需检查";
-            throw bad("下一处代码有变化，已停在写入前");
+            throw bad("下一处源码已变化，写入已停止");
         }
         return t;
     }
@@ -133,7 +134,7 @@ final class FeatureFlow implements FeatureTask.Sink {
         }
         if(ui.cancelled||ui.disposed||!active())throw bad("已停止");
         if(editor==null||editor.isDisposed()||editor.isViewer()||editor.getDocument()!=t.doc()||!t.valid())
-            throw bad("目标编辑器不可用 · 跟回后可继续");
+            throw bad("目标编辑器不可用 · 恢复跟随后可继续");
         int start=t.marker().getStartOffset(),end=t.marker().getEndOffset();
         ui.anchor=new MapWindow.Selection(editor,t.file(),t.block().text(),start,end,t.doc().getModificationStamp());
         ui.edit=new LiveEdit(ui.project,editor,start,end);
@@ -152,10 +153,10 @@ final class FeatureFlow implements FeatureTask.Sink {
     @Override public void commit(Step step,String candidate){
         var edit=ui.edit;
         edit.finish(true);
-        if(edit.conflict())throw bad("检测到重叠修改，等待你的决定");
+        if(edit.conflict())throw bad("检测到重叠修改，等待处理");
         if(!edit.completeCandidate()||!candidate.equals(edit.candidate())||!edit.canRestore()||
               !(edit.status().startsWith("已写入")||edit.status().equals("内容未变")))
-            throw bad("代码没有完整写入");
+            throw bad("代码写入不完整");
         if(edit.changed()){
             var result=ui.taskAnchor(ui.anchor,true);
             if(result==null)throw bad("无法核对写入结果");
@@ -213,23 +214,26 @@ final class FeatureFlow implements FeatureTask.Sink {
             !success||last.parts.stream().anyMatch(p->p.phase.equals("需检查"))?"需检查":unchanged?"未改动":"待核验";
         ui.presence.hidePointer();ui.presence.forget();
         ui.presence.planState(ui.cancelled?"stopped":!success||conflict!=null?"error":unchanged?"unchanged":"done");
-        String msg=issue!=null?issue:unchanged?"内容未变":success?"任务完成 · 请核验":ui.cancelled?"已叫停 · 等你继续":result;
+        String msg=issue!=null?issue:unchanged?"内容未变":success?"任务完成 · 请核验":ui.cancelled?"任务已停止 · 可手动继续":result;
         ui.answer.append(msg+"\n");
-        for(var p:last.ordered())ui.answer.append("\n"+p.phase+"  ·  "+p.position.caption());
-        if(conflict!=null)ui.answer.append("\n\n已保留现场。候选"+(conflict.edit.completeCandidate()?"":"（未完成）")+"\n"+conflict.edit.candidate());
+        for(var p:last.ordered())ui.answer.append("\n"+TaskMemory.phaseLabel(p.phase)+"  ·  "+p.position.caption());
+        if(conflict!=null){
+            ui.answer.append("\n\n已保留当前内容。");
+            ui.workbench.chats.showCandidate(conflict.edit.completeCandidate()?"候选修改":"候选修改（未完成）",conflict.edit.candidate());
+        }
         ui.state.setText(msg);ui.checkpoint();record(last);
         if((issue!=null||!success&&!ui.cancelled)&&conflict==null)deck.line(msg,Ink.amber);
     }
     void undo(){
         if(ui.busy||!hasChanges())return;
         if(!Rollback.ready(changes,change->change.edit.canRestore())){
-            ui.state.setText("有位置已变化，未回退任何代码");return;
+            ui.state.setText("源码位置已变化，未执行回退");return;
         }
         ui.presence.clearPlan();ui.presence.forget();
         while(!changes.isEmpty()){
             var change=changes.getLast();
             if(!change.edit.restore()){
-                ui.state.setText("回退中遇到变化，已停止");ui.checkpoint();return;
+                ui.state.setText("回退期间内容已变化，操作已停止");ui.checkpoint();return;
             }
             change.part.phase="已还原";change.part.position=change.previous;
             change.task.target=change.previous;

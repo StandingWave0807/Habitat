@@ -18,14 +18,41 @@ final class Ink {
     private Ink(){}
     static int s(int x){return JBUI.scale(x);}
     static Color tone(int light,int dark){return new JBColor(light,dark);}
-    static final Color paper=tone(0xF9FAFC,0x1E2025), field=tone(0xFFFFFF,0x282B32),
-        line=tone(0xDDE1EA,0x363942), edge=tone(0xCBD1DE,0x484D59),
-        text=tone(0x202735,0xE3E6ED), sub=tone(0x606C80,0xABB2C1),
-        muted=tone(0x69778C,0x969FB2), tint=tone(0x6745B8,0xC0A6FF),
-        hi=tone(0xEAEDFF,0x343B58), blue=tone(0x245FA8,0x85BFFF),
-        inverse=tone(0xffffff,0x1B2245), mint=tone(0x167E69,0x71D7B5),
-        hover=tone(0xECEFF6,0x343741), coral=tone(0xB44635,0xFFA588),
-        amber=tone(0x9E5C17,0xF1BA78);
+    // Neutral planes, jade selection and a single warm accent. Resolve JBColor only while painting.
+    static final Color paper=tone(0xF8F8F5,0x1D2024), field=tone(0xFFFFFF,0x282C31),
+        line=tone(0xE1E3DE,0x363B40), edge=tone(0xCCD1CA,0x484F54),
+        text=tone(0x212C2D,0xEBECE8), sub=tone(0x546261,0xB9C2C4),
+        muted=tone(0x626F6E,0xA0ABAE), tint=tone(0x176457,0x96D9C5),
+        hi=tone(0xE1EFEA,0x29443F), blue=tone(0x305F96,0x99C6F4),
+        inverse=tone(0xFFFFFF,0x1B2424), mint=tone(0x127155,0x79CEAD),
+        hover=tone(0xECEEEA,0x363B40), coral=tone(0xA64131,0xFFAA96),
+        amber=tone(0x95500C,0xF3BB77), brass=tone(0x86622D,0xDEBF90),
+        track=tone(0xF0F2EF,0x202429), bubble=tone(0xEBEFEB,0x2C3337);
+    static Color alpha(Color color,int opacity){
+        return new Color(color.getRed(),color.getGreen(),color.getBlue(),opacity);
+    }
+    static String fit(FontMetrics metrics,String value,int width){
+        if(metrics.stringWidth(value)<=width)return value;
+        int room=width-metrics.stringWidth("…");
+        if(room<0)return "";
+        int end=0;
+        while(end<value.length()){
+            int cp=value.codePointAt(end);
+            room-=metrics.charWidth(cp);
+            if(room<0)break;
+            end+=Character.charCount(cp);
+        }
+        return value.substring(0,end).stripTrailing()+"…";
+    }
+    // Keep the line number visible even when the file name runs out of room.
+    static String fitLocation(FontMetrics fm,String label,int width){
+        int split=label.lastIndexOf("  L");
+        if(split<0||fm.stringWidth(label)<=width)return fit(fm,label,width);
+        String line=label.substring(split);
+        int room=width-fm.stringWidth(line);
+        if(room<fm.stringWidth("…"))return fit(fm,line.stripLeading(),width);
+        return fit(fm,label.substring(0,split),room)+line;
+    }
     static Color semantic(String title,String role){
         if(role.equals("link")||role.equals("callSite"))return tone(0x006D80,0x79D8E8);
         if(role.equals("error")||title.matches(".*(失败|异常|冲突|错误).*"))return coral;
@@ -111,10 +138,10 @@ final class Ink {
                 g.translate(bounds.x,bounds.y);
                 int w=Math.min(bounds.width,width),h=Math.min(bounds.height,height());
                 g.clipRect(0,0,w,h);
-                g.setColor(new Color(accent.getRed(),accent.getGreen(),accent.getBlue(),17));
-                g.fillRoundRect(s(3),s(2),w-s(6),h-s(4),s(10),s(10));
+                g.setPaint(new GradientPaint(0,0,alpha(accent,23),Math.max(1,w),0,alpha(accent,9)));
+                g.fillRoundRect(s(3),s(2),w-s(6),h-s(4),s(12),s(12));
                 g.setColor(accent);
-                g.fillRoundRect(s(9),s(8),s(2),h-s(16),s(2),s(2));
+                g.fillRoundRect(s(9),s(9),s(2),h-s(18),s(2),s(2));
                 int mid=s(5)+step/2;
                 if(!title.isEmpty()){
                     g.setFont(tag);
@@ -162,6 +189,18 @@ final class Ink {
                 case "search" -> {g.drawOval(2,2,11,11);poly(g,12,12,18,18);}
                 case "history" -> {g.drawArc(3,3,14,14,146,304);poly(g,2,3,2,8,7,8);poly(g,10,6,10,10,13,12);}
                 case "add" -> {poly(g,10,3,10,17);poly(g,3,10,17,10);}
+                case "more" -> {for(int dx:new int[]{3,9,15})g.fillOval(dx,9,3,3);}
+                case "attach" -> {
+                    var clip=new Path2D.Double();
+                    clip.moveTo(7,10);clip.lineTo(12.5,4.5);
+                    clip.curveTo(16,1,21,6,17.5,9.5);clip.lineTo(10,17);
+                    clip.curveTo(5,22, -2,15,3,10);clip.lineTo(11,2);
+                    g.draw(clip);
+                    var inside=new Path2D.Double();
+                    inside.moveTo(7,10);inside.lineTo(6,11);
+                    inside.curveTo(4,13,7,16,9,14);inside.lineTo(15,8);
+                    g.draw(inside);
+                }
                 case "fold" -> poly(g,5,8,10,13,15,8);
                 case "right" -> poly(g,8,5,13,10,8,15);
                 case "alias" -> {poly(g,3,17,16,4);poly(g,7,4,16,4,16,13);}
@@ -171,6 +210,10 @@ final class Ink {
                 case "book" -> {poly(g,10,5,6,3.5,2,3.5,2,15,6,15,10,16.5,14,15,18,15,18,3.5,14,3.5,10,5,10,16);}
                 case "code" -> {poly(g,6,5,1.5,10,6,15);poly(g,14,5,18.5,10,14,15);poly(g,12,3,8,17);}
                 case "file" -> {poly(g,4,2,11,2,16,7,16,18,4,18,4,2);poly(g,11,2,11,7,16,7);poly(g,7,11,13,11);poly(g,7,14,11,14);}
+                case "model" -> {
+                    poly(g,10,1.5,17.5,5.75,17.5,14.25,10,18.5,2.5,14.25,2.5,5.75,10,1.5);
+                    poly(g,2.5,5.75,10,10,17.5,5.75);poly(g,10,10,10,18.5);
+                }
                 case "stack" -> {poly(g,1.5,6,10,2,18.5,6,10,10,1.5,6);poly(g,2,10,10,14,18,10);poly(g,2,14,10,18,18,14);}
                 case "undo" -> {poly(g,7,3,2,8,7,13);g.draw(new CubicCurve2D.Double(2,8,13,7,17,8,17,16));}
                 case "ask" -> {g.draw(new RoundRectangle2D.Double(2,3,16,12,5,5));poly(g,5,15,5,18,9,15);}
@@ -183,6 +226,7 @@ final class Ink {
                 case "tick" -> poly(g,3,10,8,15,17,5);
                 case "copy" -> {g.drawRoundRect(7,7,10,11,3,3);poly(g,4,13,2.5,13,2.5,2,13,2,13,4);}
                 case "dot" -> g.fillOval(5,5,10,10);
+                case "close" -> {poly(g,4,4,16,16);poly(g,16,4,4,16);}
                 case "go" -> {poly(g,3,10,17,10);poly(g,11,4,17,10,11,16);}
             }
             g.dispose();
@@ -205,7 +249,7 @@ final class Ink {
     }
     // Independent vector buttons keep the same metrics under Darcula, Islands and light themes.
     static class Key extends JButton {
-        String glyph; int height; boolean on,primary,danger;
+        String glyph; int height; boolean on,primary,danger,segment,heading,quiet,iconOnly,dropdown;
         Key(String label,String glyph,String tip,int height,Runnable run){
             super(label);
             this.glyph=glyph;this.height=height;setToolTipText(tip);
@@ -217,37 +261,82 @@ final class Ink {
         void on(boolean selected){if(on!=selected){on=selected;repaint();}}
         public Dimension getPreferredSize(){
             int w=s(height);
-            if(!getText().isEmpty())w=getFontMetrics(getFont()).stringWidth(getText())+s(glyph==null?16:primary?45:35);
+            if(!iconOnly&&!getText().isEmpty())w=getFontMetrics(getFont()).stringWidth(getText())+s(glyph==null?16:primary?45:35);
             return new Dimension(w,s(height));
         }
         public Dimension getMaximumSize(){return getPreferredSize();}
         public Dimension getMinimumSize(){return getPreferredSize();}
         @Override protected void paintComponent(Graphics raw){
             Graphics2D g=pen(raw);
-            var m=getModel();int w=getWidth(),h=getHeight(),r=s(primary?11:7);
-            boolean hot=m.isRollover()&&isEnabled();
-            if(!isEnabled())g.setComposite(AlphaComposite.SrcOver.derive(.45f));
-            Color ink=primary?inverse:danger?coral:on?tint:hot?text:sub;
-            if(primary||on||hot){
-                g.setColor(primary?(danger?coral:blue):on?hi:hover);
-                g.fillRoundRect(0,0,w,h,2*r,2*r);
-                if(m.isPressed()||hot&&primary){
-                    g.setColor(new Color(255,255,255,m.isPressed()?56:30));g.fillRoundRect(0,0,w,h,2*r,2*r);
+            try{
+                var m=getModel();
+                int w=getWidth(),h=getHeight(),r=s(primary?(getText().isEmpty()?16:10):segment?8:7);
+                boolean hot=m.isRollover()&&isEnabled(),pressed=m.isPressed()&&m.isArmed();
+                if(!isEnabled())g.setComposite(AlphaComposite.SrcOver.derive(.46f));
+                Color ink=primary?inverse:danger?coral:on?tint:hot||heading?text:sub;
+                var face=new RoundRectangle2D.Float(.5f,.5f,w-1,h-1,2*r,2*r);
+                if(dropdown&&!quiet&&!on&&!hot){
+                    g.setColor(alpha(muted,20));g.fill(face);
                 }
-            }
-            if(isFocusOwner()){g.setColor(tint);g.drawRoundRect(1,1,w-2,h-2,2*r,2*r);}
-            if(m.isPressed())g.translate(0,s(1));
-            boolean labeled=!getText().isEmpty();
-            if(glyph!=null){
-                Iconic ic=new Iconic(glyph,ink,primary?18:15);
-                ic.paintIcon(this,g,labeled?s(primary?10:8):(w-ic.getIconWidth())/2,(h-ic.getIconHeight())/2);
-            }
-            if(labeled){
-                g.setColor(ink);g.setFont(getFont());var fm=g.getFontMetrics();
-                g.drawString(getText(),glyph==null?(w-fm.stringWidth(getText()))/2:s(primary?33:27),(h+fm.getAscent()-fm.getDescent())/2);
-            }
-            g.dispose();
+                if(primary){
+                    g.setColor(danger?coral:tint);
+                    g.fill(face);
+                }else if(on&&!quiet||hot||danger){
+                    g.setColor(danger?alpha(coral,28):on&&!quiet?(segment?field:hi):hover);
+                    g.fill(face);
+                    if(on&&segment){g.setColor(alpha(tint,65));g.draw(face);}
+                }
+                if(pressed||hot&&(primary||on&&!quiet||danger)){
+                    g.setColor(alpha(ink,pressed?36:16));g.fill(face);
+                }
+                if(isFocusOwner()){
+                    g.setColor(primary?inverse:tint);
+                    g.setStroke(new BasicStroke(Math.max(1.3f,s(1))));
+                    g.draw(new RoundRectangle2D.Float(2,2,w-4,h-4,2*r,2*r));
+                }
+                if(pressed)g.translate(0,s(1));
+                boolean labeled=!iconOnly&&!getText().isEmpty();
+                if(glyph!=null){
+                    Iconic ic=new Iconic(glyph,heading?muted:ink,primary?17:15);
+                    int x=labeled?(dropdown?w-s(20):s(primary?10:8)):(w-ic.getIconWidth())/2;
+                    ic.paintIcon(this,g,x,(h-ic.getIconHeight())/2);
+                }
+                if(labeled)paintLabel(g,ink,w,h);
+            }finally{g.dispose();}
         }
+        void paintLabel(Graphics2D g,Color ink,int w,int h){
+            g.setColor(ink);g.setFont(getFont());var fm=g.getFontMetrics();
+            int start=glyph==null?0:s(dropdown?9:primary?33:27);
+            String value=fit(fm,getText(),w-start-s(dropdown&&glyph!=null?21:4));
+            g.drawString(value,glyph==null?(w-fm.stringWidth(value))/2:start,(h+fm.getAscent()-fm.getDescent())/2);
+        }
+    }
+    static JPanel segments(Key... keys){
+        var group=new Round(10,track,null,null);
+        group.setLayout(new BoxLayout(group,BoxLayout.X_AXIS));group.setBorder(pad(2,2,2,2));
+        for(var key:keys){key.segment=true;group.add(key);}
+        return group;
+    }
+    static JPanel heading(String icon,String name,String detail){
+        var header=clear(new BorderLayout(s(10),0));
+        var title=label(name,14,text,true);
+        title.setIcon(new Iconic(icon,brass,17));title.setIconTextGap(s(7));
+        header.add(title,BorderLayout.WEST);
+        if(!detail.isBlank()){
+            var location=new JLabel(){
+                @Override public void setBounds(int x,int y,int w,int h){
+                    super.setBounds(x,y,w,h);
+                    String caption=fitLocation(getFontMetrics(getFont()),detail,w);
+                    if(!caption.equals(getText()))setText(caption);
+                }
+            };
+            location.putClientProperty("html.disable",true);
+            location.setFont(font(12,false));location.setForeground(sub);
+            location.getAccessibleContext().setAccessibleName(detail);
+            location.setHorizontalAlignment(SwingConstants.RIGHT);
+            location.setToolTipText(detail);header.add(location);
+        }
+        return header;
     }
     static Key key(String icon,String tool,Runnable r){return new Key("",icon,tool,28,r);}
     static void bind(JComponent c,String stroke,Runnable action){
@@ -280,11 +369,7 @@ final class Ink {
             var g=pen(raw);g.setColor(muted);g.setFont(getFont());
             var fm=g.getFontMetrics();String value=prompt;
             int width=getWidth()-s(5);
-            if(fm.stringWidth(value)>width){
-                int n=value.length();
-                while(n>0&&fm.stringWidth(value.substring(0,n)+"…")>width)n--;
-                value=value.substring(0,n)+"…";
-            }
+            value=fit(fm,value,width);
             g.drawString(value,s(2),getInsets().top+fm.getAscent());g.dispose();
         }
     }
@@ -318,12 +403,31 @@ final class Ink {
         final Entry entry;
         final JScrollPane sc;
         final JPanel foot;
-        final JLabel context=label("",12,tint,false);
+        final boolean composer;
+        final JLabel context=new JLabel(){
+            @Override protected void paintComponent(Graphics raw){
+                // The complete path stays in the label and tooltip. Preserve the line at narrow widths.
+                var g=pen(raw);
+                g.setFont(getFont());g.setColor(getForeground());
+                var fm=g.getFontMetrics();int x=getInsets().left,h=getHeight();
+                if(getIcon()!=null){
+                    getIcon().paintIcon(this,g,x,(h-getIcon().getIconHeight())/2);
+                    x+=getIcon().getIconWidth()+getIconTextGap();
+                }
+                g.drawString(fitLocation(fm,getText(),getWidth()-x-getInsets().right),x,
+                        (h+fm.getAscent()-fm.getDescent())/2);
+                g.dispose();
+            }
+        };
         int maxRows=6;
         boolean focused;
-        Frame(Entry ed,JComponent bottom){
-            super(15,field,edge,new BorderLayout(0,s(9)));entry=ed;
-            setBorder(pad(12,12,10,10));
+        Frame(Entry ed,JComponent bottom){this(ed,bottom,false);}
+        Frame(Entry ed,JComponent bottom,boolean composer){
+            super(composer?11:16,field,null,new BorderLayout(0,s(composer?5:10)));
+            entry=ed;this.composer=composer;
+            setBorder(composer?pad(10,10,8,9):pad(13,12,11,11));
+            context.putClientProperty("html.disable",true);
+            context.setFont(font(12,false));context.setForeground(muted);
             context.setBorder(pad(0,2,0,2));
             context.setVisible(false);
             add(context,BorderLayout.NORTH);
@@ -346,18 +450,24 @@ final class Ink {
         }
         void resizeText(){
             int row=entry.getFontMetrics(entry.getFont()).getHeight();
-            int h=Math.max(row*2,Math.min(row*maxRows,entry.getPreferredSize().height))+s(3);
+            int min=composer?row:row*2;
+            int h=Math.max(min,Math.min(row*maxRows,entry.getPreferredSize().height))+s(3);
             if(sc.getPreferredSize().height!=h)sc.setPreferredSize(new Dimension(s(100),h));
         }
         @Override protected void paintComponent(Graphics raw){
-            super.paintComponent(raw);
-            if(focused){
-                var p=pen(raw);
-                p.setPaint(new GradientPaint(0,0,blue,getWidth(),getHeight(),tone(0x786BD9,0xAA92EA)));
-                p.setStroke(new BasicStroke(s(1)+.4f));
-                p.draw(new RoundRectangle2D.Double(1,1,getWidth()-2,getHeight()-2,s(30),s(30)));
-                p.dispose();
-            }
+            var p=pen(raw);
+            try{
+                int w=getWidth(),h=getHeight(),d=s(radius*2);
+                float inset=s(2);
+                var shape=new RoundRectangle2D.Float(inset,inset,w-2*inset,h-2*inset,d,d);
+                if(!composer){
+                    p.setStroke(new BasicStroke(2*inset));
+                    p.setColor(focused?alpha(tint,28):alpha(text,9));p.draw(shape);
+                }
+                p.setColor(field);p.fill(shape);
+                p.setStroke(new BasicStroke(focused?1.25f:1f));
+                p.setColor(focused?alpha(tint,195):edge);p.draw(shape);
+            }finally{p.dispose();}
         }
     }
 }

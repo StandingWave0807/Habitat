@@ -1,0 +1,91 @@
+[
+  {
+    "id": "price",
+    "name": "阈值与扣减范围",
+    "source": "return count * 7 - (2 if count >= 5 else 0)",
+    "facts": [
+      "包含等于阈值的输入",
+      "固定扣减额不随数量累加"
+    ],
+    "reply": "[Habitat]\nL1 数量达到 5 时扣减固定值 2。\nL1 数量继续增加时，扣减额保持不变。\n[代码翻译]\nL1 将 count 乘以 7，若 count >= 5 则减去 2，否则减去 0。",
+    "bad": "L1 将 count 乘以 7，若 count > 5 则减去 2，否则减去 0。"
+  },
+  {
+    "id": "cache",
+    "name": "缓存覆盖",
+    "source": "data = download(url)\ncache.put(url, data)",
+    "facts": [
+      "先下载后写入",
+      "抛出异常不会继续到写入"
+    ],
+    "reply": "[Habitat]\nL2 下载正常返回后才发起缓存写入。\nL1 下载抛出异常时，不会执行后面的写入。\n[代码翻译]\nL1 调用 download(url)，把结果赋给 data。\nL2 将 data 交给 cache.put。",
+    "bad": "L1 调用 download2(url)，把结果赋给 data。\nL2 将 data 交给 cache.put。"
+  },
+  {
+    "id": "transaction",
+    "name": "事务回滚",
+    "source": "try:\n    store.save(order)\n    db.commit()\nexcept WriteError:\n    db.rollback()\n    raise",
+    "facts": [
+      "保存后提交",
+      "捕获指定异常时回滚",
+      "回滚返回后重新抛出"
+    ],
+    "reply": "[Habitat]\nL3 保存操作正常返回后才发起提交。\nL5 捕获 WriteError 时请求回滚。\nL6 回滚返回后，原异常继续向外传递。\n[代码翻译]\nL2 调用 store.save(order)。\nL3 再调用 db.commit()。\nL5 进入异常分支时调用 db.rollback()。\nL6 执行 raise 重新抛出异常。",
+    "bad": "L2 调用 store.close(order)。\nL3 再调用 db.commit()。\nL5 进入异常分支时调用 db.rollback()。\nL6 执行 raise 重新抛出异常。"
+  },
+  {
+    "id": "access",
+    "name": "登录次数",
+    "source": "if (attempts >= 3) return false;\nreturn verify(password);",
+    "facts": [
+      "计数值达到三即触发",
+      "提前返回会跳过密码核对"
+    ],
+    "reply": "[Habitat]\nL1 尝试计数达到 3 时直接拒绝。\nL2 次数不足三次才核对密码。\n[代码翻译]\nL1 当 attempts >= 3 时立即返回 false。\nL2 其余情况返回 verify(password) 的结果。",
+    "bad": "L1 当 attempts > 3 时立即返回 false。\nL2 其余情况返回 verify(password) 的结果。"
+  },
+  {
+    "id": "mutex",
+    "name": "互斥更新",
+    "source": "with lock:\n    counter += 1",
+    "facts": [
+      "更新发生在锁内",
+      "不能由此推出其他路径都用了锁"
+    ],
+    "reply": "[Habitat]\nL2 计数加一发生在持锁期间。\n[代码翻译]\nL1 进入 lock 的上下文。\nL2 将 counter 增加 1。",
+    "bad": "L1 进入 lock2 的上下文。\nL2 将 counter 增加 1。"
+  },
+  {
+    "id": "conversion",
+    "name": "格式转换",
+    "source": "try:\n    return int(text)\nexcept ValueError:\n    return None",
+    "facts": [
+      "成功得到整数",
+      "只处理指定异常"
+    ],
+    "reply": "[Habitat]\nL2 能解析时返回整数。\nL4 捕获 ValueError 时返回 None。\n[代码翻译]\nL2 调用 int(text) 并返回结果。\nL3 只捕获 ValueError。\nL4 发生该异常时返回 None。",
+    "bad": "L2 调用 float(text) 并返回结果。\nL3 只捕获 ValueError。\nL4 发生该异常时返回 None。"
+  },
+  {
+    "id": "empty",
+    "name": "空结果",
+    "source": "if not items:\n    return []\nreturn items[:3]",
+    "facts": [
+      "上限三项",
+      "空列表处理"
+    ],
+    "reply": "[Habitat]\nL3 最多取前三项，保留原顺序。\nL2 没有数据时返回空列表。\n[代码翻译]\nL1 检查 items 是否为空。\nL2 为空时返回空列表。\nL3 否则取 items 的前三项。",
+    "bad": "L1 检查 rows 是否为空。\nL2 为空时返回空列表。\nL3 否则取 items 的前三项。"
+  },
+  {
+    "id": "timeouts",
+    "name": "超时处理",
+    "source": "try:\n    return fetch(key)\nexcept TimeoutError:\n    return fallback(key)",
+    "facts": [
+      "只捕获超时",
+      "不声称备用查询总能成功"
+    ],
+    "reply": "[Habitat]\nL2 正常返回时直接使用查询结果。\nL4 捕获超时后改用备用查询。\n[代码翻译]\nL2 返回 fetch(key) 的结果。\nL3 捕获 TimeoutError。\nL4 返回 fallback(key) 的结果。",
+    "bad": "L2 返回 fetchAll(key) 的结果。\nL3 捕获 TimeoutError。\nL4 返回 fallback(key) 的结果。"
+  }
+]

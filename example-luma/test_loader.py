@@ -58,6 +58,34 @@ class CacheTests(TestCase):
                     fetch.assert_called_once_with("sunrise")
             self.assertEqual(photos, [b"old"])
 
+    def test_empty_bytes_are_a_cache_hit(self):
+        with TemporaryDirectory() as directory:
+            store = DiskStore(Path(directory))
+            store.put("empty", b"")
+            with patch.object(loader, "cache", store), patch.object(loader, "download") as fetch:
+                self.assertEqual(loader.load_image("empty"), b"")
+                fetch.assert_not_called()
+
+    def test_write_failure_after_partial_replacement(self):
+        # Inject a failure after a partial write. This tests the loader, not OS failure semantics.
+        with TemporaryDirectory() as directory:
+            store = DiskStore(Path(directory))
+            store.put("sunrise", b"old")
+            error = OSError("injected write failure")
+            photos = []
+
+            def partial_write(url, data):
+                store._path(url).write_bytes(data[:1])
+                raise error
+
+            with patch.object(loader, "cache", store), patch.object(loader, "download", return_value=b"new"):
+                with patch.object(store, "put", side_effect=partial_write):
+                    with self.assertRaises(OSError) as raised:
+                        show_photo("sunrise", photos.append, force_refresh=True)
+                self.assertIs(raised.exception, error)
+                self.assertEqual(photos, [])
+                self.assertEqual(loader.load_image("sunrise"), b"n")
+
 
 if __name__ == "__main__":
     main()

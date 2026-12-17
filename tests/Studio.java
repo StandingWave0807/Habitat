@@ -56,10 +56,12 @@ public final class Studio implements ProjectActivity,ToolWindowFactory,DumbAware
         started=System.nanoTime();project=p;
         log(live?"Live integration. Single project and capped transport.":"Offline integration. In-memory protocol.");
         later(2700,()->{
+            if(!live)Capture.theme(!System.getProperty("studio.ide").contains("PyCharm"));
             var w=ToolWindowManager.getInstance(project).getToolWindow("Habitat");
             w.show(()->later(430,()->{
                 ui=(MapWindow.Panel)w.getContentManager().getContent(0).getComponent();
-                until(()->ui.workbench.atlas.ready,()->begin(0));
+                // Don't race initial indexing when the offline fixture opens the first file.
+                until(()->ui.workbench.atlas.ready&&(live||!DumbService.getInstance(project).isDumb()),()->begin(0));
             }));
         });return Unit.INSTANCE;
     }
@@ -84,6 +86,7 @@ public final class Studio implements ProjectActivity,ToolWindowFactory,DumbAware
     int logged;
     void begin(int index){
         phase=index;logged=0;
+        if(!live)ui.notes.choose(index==0?Experience.LEARN:Experience.PRO);
         var manager=RunManager.getInstance(project);
         var type=ConfigurationTypeUtil.findConfigurationType(Type.class);
         var selected=manager.createConfiguration(names[index],type.getConfigurationFactories()[0]);
@@ -102,6 +105,24 @@ public final class Studio implements ProjectActivity,ToolWindowFactory,DumbAware
     void report(){
         var a=ui.agent;
         while(logged<a.ledger.size())log("  "+a.ledger.get(logged++));
+    }
+    List<String> visibleResults(){
+        return Arrays.stream(ui.workbench.library.column.getComponents())
+            .filter(ProjectBook.Criterion.class::isInstance).map(ProjectBook.Criterion.class::cast)
+            .map(line->line.state).toList();
+    }
+    long testIds(){
+        return Arrays.stream(ui.workbench.library.column.getComponents())
+            .filter(c->c instanceof JTextArea text&&text.getText().startsWith("test_")).count();
+    }
+    void toggleDetails(String text){
+        for(var section:ui.workbench.library.column.getComponents()){
+            if(!(section instanceof JPanel bar))continue;
+            for(var element:bar.getComponents())if(element instanceof JButton btn&&text.equals(btn.getText())){
+                btn.doClick(0);return;
+            }
+        }
+        throw new AssertionError("missing details "+text);
     }
     void monitor(){
         report();
@@ -124,8 +145,76 @@ public final class Studio implements ProjectActivity,ToolWindowFactory,DumbAware
         log("Turn completed. "+ui.agent.commits+" changes, "+ui.agent.verification.attempts+" runs. "+ui.task.phase);
         if(ui.agent.commits==0||!ui.agent.verification.passed())log("REVIEW required for phase "+(phase+1));
         if(!live){
-            check(ui.agent.verification.passed()&&ui.task.phase.equals("运行通过"),"profile result");
+            var proof=ui.task.report;
+            log("Evidence "+proof.summary()+" · "+ui.task.phase+" / "+proof.verified()+" of "+proof.items.size());
+            check(ui.agent.verification.passed()&&proof.complete&&proof.attempts==2,"profile result");
+            if(phase==0)check(proof.verified()==4&&proof.skipped==1&&!proof.accepted()&&proof.items.get(4).result().equals("已跳过")
+                &&proof.items.get(5).result().equals("未验证")&&proof.items.getFirst().source()!=null,"cache goals");
+            else check(proof.accepted()&&proof.verified()==2,"final automatic run");
+            ui.workbench.sync();
+            var desk=ui.workbench;
+            check(desk.delivery.isVisible(),"missing acceptance, disposed="+ui.disposed+", library="+desk.library.showing()+
+                ", feature="+desk.flow.visible+", picker="+desk.picker.visible+", connecting="+desk.connecting+
+                ", conflict="+desk.conflict.isVisible()+", reselect="+desk.reopenFiles.isVisible());
+            ui.workbench.delivery.doClick(0);
+            check(ui.workbench.library.showing(),"missing report");
+            Capture.take(ui,base,phase==0?"receipt":"accepted");
+            if(phase==0){
+                String memory=ui.memory.save();
+                ui.notes.choose(Experience.PRO);
+                check(testIds()==0&&ui.workbench.library.displaysResult(ui.task),"expanded by default");
+                Capture.take(ui,base,"pro-receipt");
+                check(visibleResults().equals(List.of("已跳过","未验证")),"missing or duplicate exceptions");
+                check(!ui.workbench.library.categories.isVisible()&&ui.workbench.library.back.isVisible(),"detail navigation");
+                var tests=Arrays.stream(ui.workbench.library.column.getComponents())
+                    .filter(c->c instanceof ProjectBook.Row row&&row.getText().equals("查看测试")).findFirst().orElseThrow();
+                check(((ProjectBook.Row)tests).detail.equals("4 处代码"),"missing direct access to passed tests");
+                log("Compact receipt keeps both gaps and all four test targets.");
+                toggleDetails("详情");
+                check(visibleResults().equals(proof.items.stream().map(Acceptance.Item::result).toList()),"full report lost evidence");
+                check(testIds()==5&&memory.equals(ui.memory.save()),"missing test ids or mutated evidence");
+                Capture.take(ui,base,"pro-details");
+                toggleDetails("收起");
+                check(testIds()==0&&visibleResults().equals(List.of("已跳过","未验证"))&&memory.equals(ui.memory.save()),"detail state persisted to task");
+                log("All six criteria restored. Test metadata expanded and collapsed locally.");
+                ui.notes.choose(Experience.LEARN);
+                check(script.prompts.size()==1&&ui.session.id().equals(thread)&&ui.workbench.nextRun==null,"switch sent or authorized");
+                log("Identical receipt, five named tests and six goals. No new turn or grant.");
+            }
+            if(phase==0){
+                var components=ui.workbench.library.column.getComponents();
+                for(var title:List.of("查看实现","查看测试","继续讨论")){
+                    var row=Arrays.stream(components).filter(k->k instanceof ProjectBook.Row button&&button.getText().equals(title)).findFirst().orElseThrow();
+                    check(row.isEnabled(),"inactive "+title);
+                    if(title.equals("查看测试")){
+                        ((JButton)row).doClick(0);
+                        check(ui.workbench.library.column.getComponentCount()==4,"show the four test locations");
+                        ui.workbench.library.back();
+                    }
+                }
+                ui.question.setText("保留草稿");
+                for(var item:ui.workbench.library.column.getComponents())
+                    if(item instanceof ProjectBook.Row button&&button.getText().equals("继续讨论"))button.doClick(0);
+                check(!ui.workbench.library.showing()&&ui.question.getText().startsWith("保留草稿")&&
+                    ui.question.getText().contains("关于")&&!ui.busy&&script.prompts.size()==1,"discussion must not send");
+                ui.question.setText("");
+                log("Opened four test locations. Continued in draft without sending.");
+            }
+            ui.workbench.library.close();
+            var archived=TaskMemory.restore(ui.memory.save()).last();
+            check(archived.report.previous&&!archived.report.accepted()&&archived.phase.equals("历史记录"),"historical proof");
+            log("Goal counts and history checked. No green verdict after restore.");
             check(script.starts.get()==1,"extra thread");
+            if(phase==1){
+                var doc=ui.agent.modified.values().iterator().next();
+                var original=doc.getText();
+                com.intellij.openapi.command.WriteCommandAction.runWriteCommandAction(project,()->doc.insertString(0," "));
+                ui.workbench.sync();
+                check(proof.stale&&!proof.accepted()&&ui.task.phase.equals("结果过期"),"edit did not expire evidence");
+                com.intellij.openapi.command.WriteCommandAction.runWriteCommandAction(project,()->doc.setText(original));
+                com.intellij.openapi.fileEditor.FileDocumentManager.getInstance().saveDocument(doc);
+                log("Source edit invalidated the completed run.");
+            }
         }
         if(phase==0){
             log("Session retained. Next task in same IDE.");
@@ -154,6 +243,10 @@ public final class Studio implements ProjectActivity,ToolWindowFactory,DumbAware
         // Insert a controlled regression only in this disposable offline project. Restore the exact
         // original line through the same IDE edit action after the real configuration reports failure.
         check(!live&&ui.busy,"offline only");
+        Experience requested=phase==0?Experience.LEARN:Experience.PRO;
+        ui.notes.choose(phase==0?Experience.PRO:Experience.LEARN);
+        check(ui.session.experience==requested&&script.rules.getLast().contains("Audience: "+requested.tag+".")&&
+            script.rules.getLast().contains("This turn permits verify"),"in-flight audience and grant");
         script.tool("map","",0,"",false);script.tool("files","",0,"",false);
         String file=phase==0?"example-luma/images/loader.py":"src/IdeTool.java";
         String match=phase==0?"if not force_refresh:":"String english = ";
@@ -162,7 +255,17 @@ public final class Studio implements ProjectActivity,ToolWindowFactory,DumbAware
             var lines=Files.readAllLines(base.resolve("sample").resolve(file));
             String original=lines.stream().filter(row->row.contains(match)).findFirst().orElseThrow();
             int line=lines.indexOf(original)+1;
-            script.toolRequest("show_plan",Map.of("steps",phase==0?List.of("验证强制刷新","检查失败后的旧图"):List.of("识别停笔请求","避免截断普通提问")));
+            String tests="example-luma/test_loader.py";
+            var goals=phase==0?List.of(
+                Map.of("behavior","同一张图片只下载一次","test","test_repeated_image","file",tests),
+                Map.of("behavior","重开后仍能读到各自的图片","test","test_two_addresses_and_reopen","file",tests),
+                Map.of("behavior","强制刷新后换成新图","test","test_refresh_replaces_cached_image","file",tests),
+                Map.of("behavior","下载失败后保留旧图","test","test_failed_refresh_preserves_cached_image","file",tests),
+                Map.of("behavior","磁盘空间不足时提示用户","test","test_disk_quota"),
+                Map.of("behavior","两个窗口同时刷新仍能正常显示")):
+                List.of(Map.of("behavior","叫停时立即停笔，普通提问继续","test","InterruptionAcceptance"),
+                    Map.of("behavior","保留原有的结对操作","test","PairTest","file","tests/PairTest.java"));
+            script.toolRequest("show_plan",Map.of("steps",phase==0?List.of("验证强制刷新","检查失败后的旧图"):List.of("识别停笔请求","避免截断普通提问"),"acceptance",goals));
             patch(file,line,regressed);
             verify();waitForTool(()->{
                 var r=script.responses.getLast();
@@ -170,11 +273,30 @@ public final class Studio implements ProjectActivity,ToolWindowFactory,DumbAware
                 if(!r.contains(expected))log(r);
                 check(r.contains("运行失败")&&r.contains(expected),"no real failing diagnostic");
                 log("Received controlled failure in IDE run output");
+                var proof=ui.task.report;
+                log("First run evidence "+proof.summary()+" · "+proof.passed+" passed, "+proof.failed+" failed, "+proof.skipped+" skipped");
+                check(proof.failed>0&&!proof.accepted(),"missing structured failure");
+                int runnable=proof.passed+proof.failed;
+                if(phase==0){
+                    ui.workbench.sync();ui.workbench.delivery.doClick(0);
+                    check(ui.workbench.library.showing(),"missing progress");
+                    Capture.take(ui,base,"failed");ui.workbench.library.close();
+                }
                 patch(file,line,original);
+                if(phase==1){
+                    waitForTool(()->{script.end("completed");later(310,this::monitor);});
+                    return;
+                }
                 verify();waitForTool(()->{
                     var out=script.responses.getLast();
-                    if(!out.contains("运行通过"))log(out);
-                    check(out.contains("运行通过")&&out.contains("PASS"),"no real successful output");
+                    var rerun=ui.task.report;
+                    // The two cache edge cases exercise the implementation outside the four linked goals.
+                    check(rerun.complete&&rerun.passed==runnable&&rerun.failed==0&&rerun.skipped==1
+                        &&rerun.passed>rerun.verified(),"test counts and accepted goals must be independent");
+                    check(out.contains(rerun.passed+" 项测试通过")&&out.contains("PASS")
+                        &&out.contains("test_empty_bytes_are_a_cache_hit")&&out.contains("test_write_failure_after_partial_replacement"),
+                        "cache regression checks missing from IDE output");
+                    log("Rerun: "+rerun.passed+" tests passed, "+rerun.verified()+" goals verified.");
                     script.end("completed");later(320,this::monitor);
                 });
             });
@@ -196,6 +318,7 @@ public final class Studio implements ProjectActivity,ToolWindowFactory,DumbAware
     }
     void stopRunning(){
         var manager=RunManager.getInstance(project);
+        ui.workbench.pairMode();
         var original=manager.getSelectedConfiguration();
         var selected=manager.createConfiguration(names[2],ConfigurationTypeUtil.findConfigurationType(Type.class).getConfigurationFactories()[0]);
         manager.addConfiguration(selected);manager.setSelectedConfiguration(selected);
@@ -248,6 +371,12 @@ public final class Studio implements ProjectActivity,ToolWindowFactory,DumbAware
         @Override public RunProfileState getState(com.intellij.execution.Executor ex,ExecutionEnvironment environment){
             int selected=phase;
             return new CommandLineState(environment){
+                @Override protected com.intellij.execution.ui.ConsoleView createConsole(com.intellij.execution.Executor executor)
+                    throws com.intellij.execution.ExecutionException{
+                    if(selected==2)return super.createConsole(executor);
+                    var props=new com.intellij.execution.testframework.sm.runner.SMTRunnerConsoleProperties(Profile.this,"HabitatTests",executor);
+                    return com.intellij.execution.testframework.sm.SMTestRunnerConnectionUtil.createConsole(props);
+                }
                 protected ProcessHandler startProcess()throws com.intellij.execution.ExecutionException{
                     if(!allowed(getProject())||!getName().equals(names[selected]))throw new com.intellij.execution.ExecutionException("scope");
                     var command=new GeneralCommandLine(System.getProperty("studio.python"),"-I","-B","-X","utf8",

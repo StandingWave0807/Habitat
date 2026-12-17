@@ -54,10 +54,17 @@ final class ModeProbe {
                 }
                 return;
             }
+            var catalog=session.catalog("");
+            if(!catalog.selected().id().equals("fixture")||!session.needsResume())
+                throw new AssertionError("Metadata must not bind the session or switch providers");
+            session.prefer(catalog.choose("habitat-fixture",""));
             if(!session.resumeOnly())throw new AssertionError("Failed to reacquire released thread");
             complete(session.run(Map.of(),"PAIR_INPUT_SENTINEL",false,partner));
             if(partner.calls!=1)throw new AssertionError("Missing tool response");
+            session.experience=Experience.PRO;
+            session.prefer(catalog.choose("habitat-fixture-b",""));
             complete(session.run(Map.of("Sample.java","class Sample {}"),"ASK_INPUT_SENTINEL",false,client));
+            session.prefer(catalog.choose("habitat-fixture",""));
             complete(session.run(Map.of(),"WRITE_INPUT_SENTINEL",true,client));
             String source="int n = 1;";
             var a=new AtlasData.Anchor("Sample.java",1,1,AtlasData.digest(source));
@@ -65,6 +72,7 @@ final class ModeProbe {
             complete(session.runFeature(task,"FEATURE_INPUT_SENTINEL",true,client));
             partner.grant=true;
             complete(session.run(Map.of(),"GRANTED_INPUT_SENTINEL",false,partner));
+            session.experience=Experience.LEARN;
             partner.grant=false;
             complete(session.run(Map.of(),"CLOSED_INPUT_SENTINEL",false,partner));
             if(!args[0].equals(session.id())||partner.calls!=1)throw new AssertionError("Unexpected test lifecycle");

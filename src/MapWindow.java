@@ -112,17 +112,18 @@ public final class MapWindow implements ToolWindowFactory, com.intellij.openapi.
         final PropertiesComponent prefs=PropertiesComponent.getInstance();
         final JCheckBox follow=new JCheckBox("跟随",true),readMode=new JCheckBox("说明",true);
         final JCheckBox share=new JCheckBox("可读取已打开的工程源码");
-        final JButton stop=new JButton("叫停"),ask=new JButton("提问"),write=new JButton("改写选区"),
-                back=new JButton("跟回去"),undo=new JButton("还原上次写入");
-        final JLabel state=new JLabel("Codex · 选中代码或直接提问");
+        final JButton stop=new JButton("停止"),ask=new JButton("提问"),write=new JButton("改写选区"),
+                back=new JButton("恢复跟随"),undo=new JButton("还原上次写入");
+        final JLabel state=new JLabel("Codex · 就绪");
         final JTextArea answer=new JTextArea();
-        final Ink.Entry question=new Ink.Entry("问 Codex，或说说你的想法…");
+        final Ink.Entry question=new Ink.Entry("输入问题或任务…");
         final DefaultListModel<Spot> trail=new DefaultListModel<>();
 
         final Map<String,Source> sources=new LinkedHashMap<>();
         final Presence presence;
         final NoteLayer notes;
         ProjectBridge agent;
+        final java.util.concurrent.atomic.AtomicLong sourceVersion=new java.util.concurrent.atomic.AtomicLong();
         boolean agentActive(){return agent!=null&&!agent.ended&&agent.epoch==epoch;}
         final Session session;
         LiveEdit edit;
@@ -157,14 +158,14 @@ public final class MapWindow implements ToolWindowFactory, com.intellij.openapi.
             return new AtlasData.Anchor(path,first+1,last+1,AtlasData.digest(text));
         }
         void checkpoint(){
-            if(disposed||project.isDisposed()||memory.last()==null)return;
-            prefs.setValue(binding+".tasks",memory.save());
+            if(disposed||project.isDisposed()||memory.last()==null&&task==null)return;
+            if(memory.last()!=null)prefs.setValue(binding+".tasks",memory.save());
             var map=workbench.atlas;
             if(map.ready&&!hasMapCopy&&map.data.original==null&&!map.data.nodes.isEmpty()){
                 String snapshot=AtlasData.G.toJson(map.data);
                 if(snapshot.length()<=200000){
                     prefs.setValue(binding+".map",snapshot);hasMapCopy=true;
-                    if(map.message.startsWith("本地推测"))map.status("本机地图 · 虚线关系待确认");
+                    if(map.message.startsWith("本地推测"))map.status("本机工程图 · 虚线关系待确认");
                 }
             }
             map.refresh();
@@ -187,8 +188,10 @@ public final class MapWindow implements ToolWindowFactory, com.intellij.openapi.
             String label=System.getProperty("habitat.lab")==null?"Habitat · "+product:"Habitat 测试 · "+product;
             session=channel==null?new Session(executable(),base,prefs.getValue(binding),label):
                 new Session(channel,prefs.getValue(binding),label);
+            session.restorePreference(prefs.getValue(binding+".model"));
             memory=TaskMemory.restore(prefs.getValue(binding+".tasks"));
             presence=new Presence(p,()->{if(busy && follow.isSelected())follow.setSelected(false);},this::pauseHere);
+            Verification.watch(this);
             stop.setEnabled(false);back.setEnabled(false);undo.setEnabled(false);
             stop.addActionListener(e->cancel());
             back.addActionListener(e->{follow.setSelected(true);if(agentActive())agent.locate();else if(writing&&busy&&edit!=null)locateWrite();else if(!trail.isEmpty())showSpot(trail.lastElement());});
@@ -204,13 +207,14 @@ public final class MapWindow implements ToolWindowFactory, com.intellij.openapi.
                         if(ok)lastWrite.target=beforeWrite;
                         checkpoint();
                     }
-                    state.setText(ok?"已还原这个选区":"选区已变化，保留你的修改");
+                    state.setText(ok?"已还原选区":"选区已变化，已保留当前修改");
                     undo.setEnabled(false);
                 }
             });
             ask.addActionListener(e->start(false));write.addActionListener(e->start(true));
-            workbench=new Workbench(this);
             notes=project.getService(NoteLayer.class);
+            session.experience=notes.experience;
+            workbench=new Workbench(this);
             notes.attach(this);
             ApplicationManager.getApplication().getMessageBus().connect(presence).subscribe(ProjectManager.TOPIC,new ProjectManagerListener(){
                 @Override public void projectClosingBeforeSave(Project closing){
@@ -250,7 +254,7 @@ public final class MapWindow implements ToolWindowFactory, com.intellij.openapi.
         }
         void endDecision(String reply){
             var future=pending;
-            pending=null;
+            pending=null;presence.clearSignal();
             if(decisionPopup!=null&&!decisionPopup.isDisposed())decisionPopup.cancel();
             decisionPopup=null;
             if(future!=null)future.complete(reply);
@@ -259,18 +263,20 @@ public final class MapWindow implements ToolWindowFactory, com.intellij.openapi.
             if(disposed||epoch!=n||!busy||cancelled){future.complete(null);return;}
             pending=future;
             decisionQuestion=message;decisionInput=null;
-            decisionAt=message.startsWith("【架构】")?null:decisionTarget();
+            boolean atPen=agentActive()&&(agent.current!=null||agent.preparing!=null);
+            decisionAt=message.startsWith("【架构】")||atPen?null:decisionTarget();
             workbench.chats.close();
             try{
                 remember();
                 presence.bookmark();
                 presence.planState("waiting");
                 if(agentActive()&&message.startsWith("【架构】"))workbench.atlas.expand();
+                else if(atPen)agent.locate();
                 else if(anchor!=null&&anchor.valid()){
                     var ed=presence.open(anchor.file);
                     if(ed!=null)ed.getScrollingModel().scrollTo(ed.offsetToLogicalPosition(anchor.start),ScrollType.CENTER);
                 }else if(!trail.isEmpty())showSpot(trail.lastElement());
-                state.setText("等待你的决定");
+                state.setText("等待确认");
                 answer.append("\n"+message+"\n");
                 reopenDecision();
             } catch(RuntimeException ex){failed="提问失败 · "+ex.getMessage();cancel();}
@@ -279,20 +285,21 @@ public final class MapWindow implements ToolWindowFactory, com.intellij.openapi.
             if(pending==null||disposed)return;
             if(decisionPopup!=null&&decisionPopup.isVisible()){decisionInput.requestFocusInWindow();return;}
             String previous=decisionInput==null?"":decisionInput.getText();
-            var field=new Ink.Entry("在这里回答 Codex…");
+            var field=new Ink.Entry("输入答复…");
             field.setText(previous);decisionInput=field;
-            var send=new Ink.Key("回答并继续","send","按你的回答继续本轮",32,()->{
+            var send=new Ink.Key("答复并继续","send","提交答复并继续当前任务",32,()->{
                 String reply=field.getText().strip();if(reply.isBlank()||pending==null)return;
-                answer.append("你  ·  "+reply+"\n\n");
-                presence.planState("plan");
+                if(IdeTool.stopWords(reply)){cancel();return;}
+                answer.append(Conversations.USER_PREFIX+reply+"\n\n");
+                presence.planState(agentActive()&&agent.current!=null?"writing":agentActive()&&agent.preparing!=null?"preparing":"plan");
                 if(task!=null&&(agentActive()||!task.nodeId.isBlank())){task.rememberDecision(reply);checkpoint();}
                 workbench.chats.decision(decisionQuestion,reply,decisionAt);
                 endDecision(reply);
-                state.setText("已回答 · 继续工作");
+                state.setText("已答复 · 任务继续执行");
             });
             send.primary=true;decisionSend=send;field.shortcuts(()->send.doClick(0));
             Editor ed=FileEditorManager.getInstance(project).getSelectedTextEditor();
-            var secondary=new Ink.Key("停止本轮",null,"不做决定，停止本轮",30,this::cancel);
+            var secondary=new Ink.Key("停止本轮",null,"停止本轮，不提交答复",30,this::cancel);
             int pos=anchor!=null&&anchor.editor==ed&&anchor.valid()?anchor.start:-1;
             if(decisionAt!=null&&pos<0&&sources.containsKey(decisionAt.path())){
                 var src=sources.get(decisionAt.path());
@@ -301,8 +308,17 @@ public final class MapWindow implements ToolWindowFactory, com.intellij.openapi.
                     if(ed!=null&&ed.getDocument()==src.doc())pos=src.doc().getLineStartOffset(decisionAt.first()-1);
                 }
             }
+            if(!decisionQuestion.startsWith("【架构】")){
+                if(agentActive()&&(agent.current!=null||agent.preparing!=null)&&agent.target!=null){
+                    ed=presence.open(agent.target.file());
+                    if(ed!=null&&ed.getDocument()==agent.target.editor().getDocument())
+                        pos=agent.current!=null?agent.current.offset():agent.target.start();
+                    presence.planState("waiting");
+                }
+                if(pos>=0)presence.signal(ed,pos,false);
+            }
             decisionPopup=popup(ed,pos,
-                    "需要你的决定",decisionQuestion,field,secondary,send);
+                    "需要确认",decisionQuestion,field,secondary,send);
         }
         com.intellij.openapi.ui.popup.JBPopup popup(Editor ed,int offset,String title,String detail,
                 Ink.Entry field,Ink.Key secondary,Ink.Key primary){
@@ -314,11 +330,8 @@ public final class MapWindow implements ToolWindowFactory, com.intellij.openapi.
                 Ink.Entry field,Ink.Key secondary,Ink.Key primary){
             var shell=new JPanel(new BorderLayout(0,Ink.s(9)));
             shell.setBorder(Ink.pad(12,12,12,12));shell.setBackground(Ink.paper);
-            var badge=Ink.label("Codex    /    "+title,13,Ink.text,true);
-            badge.setIcon(new Ink.Iconic("spark",Ink.tint,18));badge.setIconTextGap(Ink.s(7));
-            badge.setBorder(Ink.pad(0,2,0,0));
-            shell.add(badge,BorderLayout.NORTH);
-            int width=Ink.s(342);
+            shell.add(Ink.heading("spark","Codex",title),BorderLayout.NORTH);
+            int width=Ink.s(370);
             if(ed!=null&&!ed.isDisposed())width=Math.min(width,Math.max(Ink.s(254),ed.getContentComponent().getWidth()-Ink.s(42)));
             if(desc!=null){
                 desc.setSize(width,Short.MAX_VALUE);
@@ -356,17 +369,17 @@ public final class MapWindow implements ToolWindowFactory, com.intellij.openapi.
             cancel();
             if(edit.conflict()||target.editor.isDisposed())return;
             if(workbench.flow.active()){
-                var note=new Ink.Entry("改变要求，或留空继续原任务…");revision=note;
-                var backToDesk=new Ink.Key("留在这里",null,"保持停止",30,this::closePopup);
-                var prepare=new Ink.Key("核对剩余范围","right","恢复草稿，等待你明确发送",31,()->{
+                var note=new Ink.Entry("调整要求（留空沿用原任务）");revision=note;
+                var backToDesk=new Ink.Key("保持停止",null,"保持停止",30,this::closePopup);
+                var prepare=new Ink.Key("核对剩余范围","right","恢复草稿，不自动发送",31,()->{
                     if(busy||disposed)return;
                     closePopup();var node=workbench.atlas.data.find(task.nodeId);
-                    if(node==null){state.setText("地图节点已变化");return;}
+                    if(node==null){state.setText("工程图节点已变化");return;}
                     workbench.flow.choose(node,task);
                     if(!note.getText().isBlank())question.setText(note.getText());
                 });
                 rewrite=prepare;prepare.on(true);prepare.setEnabled(!busy);
-                pausePopup=popup(target.editor,edit.start(),"已停笔", "当前段已还原，已完成的段落保留。可回到侧栏改口或回退。",note,backToDesk,prepare);
+                pausePopup=popup(target.editor,edit.start(),"写入已停止", "已还原未完成的代码段，已完成的修改保留。可在侧栏调整要求或回退。",note,backToDesk,prepare);
                 return;
             }
             int left=edit.start(),right=edit.offset();
@@ -374,11 +387,11 @@ public final class MapWindow implements ToolWindowFactory, com.intellij.openapi.
             if(left<0||right>doc.getTextLength()||left>=right||
                     !target.text.equals(doc.getImmutableCharSequence().subSequence(left,right).toString()))return;
             long stamp=doc.getModificationStamp();
-            var field=new Ink.Entry("改个方向，或留空重试…");revision=field;
-            var discuss=new Ink.Key("带到侧栏",null,"带到侧栏讨论",30,()->{
+            var field=new Ink.Entry("调整要求（留空按原要求重试）");revision=field;
+            var discuss=new Ink.Key("转至侧栏",null,"在侧栏继续讨论",30,()->{
                 closePopup();workbench.discuss(field.getText());
             });
-            var button=new Ink.Key("按要求重写","edit","在原选区重新开始",32,()->{
+            var button=new Ink.Key("重新改写","edit","在原选区重新开始",32,()->{
                 if(busy||disposed)return;
                 closePopup();
                 if(target.editor.isDisposed()||!target.file.isValid()||doc.getModificationStamp()!=stamp||
@@ -392,7 +405,7 @@ public final class MapWindow implements ToolWindowFactory, com.intellij.openapi.
             });
             rewrite=button;button.primary=true;rewrite.setEnabled(!busy);
             field.shortcuts(()->rewrite.doClick(0));
-            pausePopup=popup(target.editor,left,"已停笔，原文已恢复",null,field,discuss,button);
+            pausePopup=popup(target.editor,left,"写入已停止，原文已恢复",null,field,discuss,button);
         }
         JButton retainConflict,adoptConflict;
         Selection singleConflict;
@@ -406,12 +419,12 @@ public final class MapWindow implements ToolWindowFactory, com.intellij.openapi.
             var pendingEdit=edit;
             resolve(singleConflict,pendingEdit,()->{
                 if(edit!=pendingEdit)return;
-                singleConflict=null;pendingEdit.dispose();edit=null;
+                presence.clearSignal();singleConflict=null;pendingEdit.dispose();edit=null;
                 if(lastWrite!=null)lastWrite.phase="需检查";
                 checkpoint();workbench.sync();
             },result->{
                 if(edit!=pendingEdit){result.edit.dispose();return;}
-                singleConflict=null;pendingEdit.dispose();edit=result.edit;beforeWrite=result.prior;undo.setEnabled(true);
+                presence.clearSignal();singleConflict=null;pendingEdit.dispose();edit=result.edit;beforeWrite=result.prior;undo.setEnabled(true);
                 if(lastWrite!=null){lastWrite.phase="待核验";lastWrite.target=taskAnchor(result.selected,true);}
                 checkpoint();workbench.sync();
             });
@@ -420,7 +433,7 @@ public final class MapWindow implements ToolWindowFactory, com.intellij.openapi.
                 java.util.function.Consumer<Adoption> adopted){
             if(busy||disposed)return;
             if(!original.file.isValid()){
-                if(JOptionPane.showConfirmDialog(this,"原文件不可用。保留现有文件并结束冲突？","处理冲突",JOptionPane.OK_CANCEL_OPTION)==JOptionPane.OK_OPTION)keep.run();
+                if(JOptionPane.showConfirmDialog(this,"原文件不可用。是否保留现有文件并结束冲突处理？","处理冲突",JOptionPane.OK_CANCEL_OPTION)==JOptionPane.OK_OPTION)keep.run();
                 return;
             }
             var ed=presence.open(original.file);
@@ -428,9 +441,9 @@ public final class MapWindow implements ToolWindowFactory, com.intellij.openapi.
             var sel=ed.getSelectionModel();var doc=ed.getDocument();
             int left=sel.getSelectionStart(),right=sel.getSelectionEnd();
             var before=new Selection(ed,original.file,sel.getSelectedText(),left,right,doc.getModificationStamp());
-            var field=new Ink.Entry("也可以写下第三种做法，带回侧栏…");
-            var retain=new Ink.Key("保留现场",null,"保留当前文档，结束冲突",30,()->{
-                if(busy)return;closePopup();keep.run();state.setText("已保留现场");
+            var field=new Ink.Entry("输入替代方案，在侧栏继续讨论…");
+            var retain=new Ink.Key("保留当前内容",null,"保留当前文档，结束冲突",30,()->{
+                if(busy)return;closePopup();keep.run();state.setText("已保留当前内容");
             });
             boolean usable=candidate.completeCandidate()&&right>left&&right-left<=120000;
             var apply=new Ink.Key("替换选区","edit","只用完整候选替换当前选区",30,()->{
@@ -443,9 +456,9 @@ public final class MapWindow implements ToolWindowFactory, com.intellij.openapi.
                 var replacement=new LiveEdit(project,ed,left,right);
                 replacement.feed("<<<CODE>>>"+candidate.candidate()+"<<<END>>>");replacement.finish(true);
                 if(replacement.conflict()||!replacement.canRestore()){
-                    replacement.dispose();state.setText("范围已变化，未采用候选");return;
+                    replacement.dispose();state.setText("范围已变化，未应用候选修改");return;
                 }
-                closePopup();adopted.accept(new Adoption(replacement,before,prior));state.setText("已采用候选 · 待核验");
+                closePopup();adopted.accept(new Adoption(replacement,before,prior));state.setText("已应用候选修改 · 待核验");
             });
             retainConflict=retain;adoptConflict=apply;
             apply.setEnabled(usable);apply.on(usable);
@@ -454,8 +467,8 @@ public final class MapWindow implements ToolWindowFactory, com.intellij.openapi.
                     closePopup();workbench.flow.hide();workbench.discuss(field.getText());
                 }
             });
-            String detail=(usable?"候选会替换当前选中的 "+(right-left)+" 个字符。":
-                candidate.completeCandidate()?"先在原文件选中要替换的范围，再次点击处理冲突。":"仅保留不完整候选，不可写入。");
+            String detail=(usable?"候选修改将替换选区中的 "+(right-left)+" 个字符。":
+                candidate.completeCandidate()?"请在原文件中选择替换范围，然后重新处理冲突。":"候选修改不完整，无法写入。");
             pausePopup=popup(ed,left,"处理冲突",detail+"\n\n"+candidate.candidate(),field,retain,apply);
         }
 
@@ -487,10 +500,10 @@ public final class MapWindow implements ToolWindowFactory, com.intellij.openapi.
             if(agentActive()){agent.verification.stop();agent.abort();task.phase="已叫停";checkpoint();}
             else if(workbench.flow.active())workbench.flow.interrupt();
             else{
-                if(writing)edit.finish(false);
+                if(writing){edit.finish(false);workbench.paused(anchor,edit);}
                 recordTask(false);
             }
-            state.setText("已停笔 · 等待本轮结束");
+            state.setText("写入已停止 · 等待任务结束");
             question.requestFocusInWindow();
         }
         void showSpot(Spot s){
@@ -519,6 +532,26 @@ public final class MapWindow implements ToolWindowFactory, com.intellij.openapi.
             start(wantWrite,null);
         }
         void askFiles(java.util.List<VirtualFile> files){start(false,files);}
+        // A deictic question may refer to the visible caret line. Never attach a whole file implicitly.
+        void askLine(){
+            var ed=FileEditorManager.getInstance(project).getSelectedTextEditor();
+            if(ed==null||ed.isDisposed()||!TrustedProjects.isProjectTrusted(project)||base==null){onlyQuestion();return;}
+            var d=ed.getDocument();var f=FileDocumentManager.getInstance().getFile(d);
+            String path=workbench.atlas.relativePath(f);
+            if(f==null||!ProjectFiles.accepted(path)){onlyQuestion();return;}
+            try{ProjectBridge.safePath(java.nio.file.Path.of(base),path,false);}
+            catch(java.io.IOException invalid){state.setText("源码不可用 · 未发送");return;}
+            int line=d.getLineNumber(ed.getCaretModel().getOffset());
+            int a=d.getLineStartOffset(line),b=d.getLineEndOffset(line);
+            if(a==b){onlyQuestion();return;}
+            if(b-a>12000){state.setText("选区长度不能超过 12000 个字符");return;}
+            String code=d.getImmutableCharSequence().subSequence(a,b).toString();
+            if(code.isBlank()){onlyQuestion();return;}
+            if(workbench.deferForResume(this::askLine))return;
+            String q=question.getText().strip();
+            dispatch(q,false,new Selection(ed,f,code,a,b,d.getModificationStamp()),Map.of(),Map.of(),
+                    q+"\nSelected "+path+" L"+(line+1)+" (selection as JSON): "+new com.google.gson.Gson().toJson(code),null);
+        }
         void onlyQuestion(){start(false,java.util.List.of());}
         void start(boolean wantWrite,java.util.List<VirtualFile> reviewed){
             if(disposed||busy)return;
@@ -528,7 +561,8 @@ public final class MapWindow implements ToolWindowFactory, com.intellij.openapi.
             var dm=FileDocumentManager.getInstance();
             var picker=workbench.picker;
             String q=question.getText().strip();
-            if(reviewed==null&&ProjectFiles.review(q)&&(!wantWrite||ed==null||!ed.getSelectionModel().hasSelection()
+            boolean fileReview=Intent.fileReview(q,wantWrite);
+            if(reviewed==null&&fileReview&&(!wantWrite||ed==null||!ed.getSelectionModel().hasSelection()
                     ||q.matches("(?s).*(文件|程序|脚本|目录|\\bfiles?\\b).*"))){picker.showFiles(q);return;}
             Selection a=null;
             if(reviewed==null&&ed!=null&&ed.getSelectionModel().hasSelection()){
@@ -540,10 +574,10 @@ public final class MapWindow implements ToolWindowFactory, com.intellij.openapi.
                     a=new Selection(ed,f,sm.getSelectedText(),sm.getSelectionStart(),sm.getSelectionEnd(),d.getModificationStamp());
                 }
             }
-            if(a==null&&(wantWrite||q.isEmpty())){state.setText("请先在原生编辑器选中代码");return;}
+            if(a==null&&(wantWrite||q.isEmpty())){state.setText("请在编辑器中选择代码");return;}
             if(wantWrite&&(q.isEmpty()||!a.file.isWritable()||!a.editor.getDocument().isWritable()||a.editor.isViewer()
                     ||!a.file.isInLocalFileSystem()||!a.file.getPath().startsWith(base+"/"))){
-                state.setText("请填写要求并选择工程内可写的代码");return;
+                state.setText("请输入改写要求并选择工程内可写的代码");return;
             }
             if(q.isEmpty())q="解释这段代码的功能和逻辑。";
             Map<String,String> files=new LinkedHashMap<>();
@@ -570,16 +604,13 @@ public final class MapWindow implements ToolWindowFactory, com.intellij.openapi.
                 String name=f.getPath().substring(base.length()+1);
                 files.put(name,d.getText());lookup.put(name,new Source(f,d,d.getModificationStamp()));
             }
-            if(reviewed==null&&!wantWrite&&a==null&&files.isEmpty()&&ProjectFiles.wantsFiles(q)){
-                picker.showFiles(q);return;
-            }
             if(workbench.deferForResume(()->{
                 // A reviewed attachment must go through timestamp and path checks again.
                 if(reviewed!=null&&!reviewed.isEmpty())picker.send();
                 else start(wantWrite,reviewed);
                 if(busy&&!workbench.connecting)workbench.compose=false;
             }))return;
-            picker.deletionQuestion=reviewed!=null&&!reviewed.isEmpty()&&ProjectFiles.review(q)?q:"";
+            picker.deletionQuestion=reviewed!=null&&!reviewed.isEmpty()&&fileReview?q:"";
             if(picker.visible){picker.dismiss();workbench.filesView(false);}
             String target="";
             if(a!=null){
@@ -588,10 +619,10 @@ public final class MapWindow implements ToolWindowFactory, com.intellij.openapi.
                 target="Selected "+path+" L"+(1+d.getLineNumber(a.start))+"–"+(1+d.getLineNumber(a.end-1))+
                     " (selection as JSON): "+new com.google.gson.Gson().toJson(a.text)+"\n";
             }
-            String prompt=q+"\n"+target;
+            String prompt=target.isEmpty()?q:q+"\n"+target;
             if(reviewed!=null&&!reviewed.isEmpty()){
                 prompt+="\n本轮仅核对勾选的工程文件，使用 inspect_code 按行读取，结论附文件名和行号。";
-                if(ProjectFiles.removal(q))prompt+="只核对这些候选的用途与保留风险，区分测试基础设施、示例和正式实现。不确定用户指的是哪一种时只解释区别，先问对方想保留哪一类，不猜测应删哪项。只在结论中说明还未删除。文件删除由用户在 Habitat 的「文件」列表重新勾选并通过 IDE 确认，禁止声称已经删除。";
+                if(fileReview)prompt+="只核对这些候选的用途与保留风险，区分测试基础设施、示例和正式实现。不确定用户指的是哪一种时只解释区别，先问对方想保留哪一类，不猜测应删哪项。只在结论中说明还未删除。文件删除由用户在 Habitat 的回形针列表重新勾选并通过 IDE 确认，禁止声称已经删除。";
             }
             dispatch(q,wantWrite,a,files,lookup,prompt,null);
         }
@@ -601,7 +632,8 @@ public final class MapWindow implements ToolWindowFactory, com.intellij.openapi.
         void dispatch(String q,boolean wantWrite,Selection a,Map<String,String> files,
                       Map<String,Source> lookup,String request,FeatureScope.Prepared bundle){
             var flow=workbench.flow;
-            agent=null;
+            if(bundle==null)workbench.consumed();
+            presence.clearSignal();agent=null;
             if(bundle==null)flow.hide();
             trail.clear();sources.clear();sources.putAll(lookup);presence.clear();presence.forget();
             presence.clearPlan();presence.trackActiveFile();
@@ -616,7 +648,7 @@ public final class MapWindow implements ToolWindowFactory, com.intellij.openapi.
                     presence.building(a.editor,edit,q);
                 }
             }
-            task=memory.begin(q,wantWrite,taskAnchor(a,false));
+            task=memory.begin(q,wantWrite,taskAnchor(a,false),bundle!=null);
             if(wantWrite){lastWrite=task;beforeWrite=task.target;}
             checkpoint();
             var chats=workbench.chats;
@@ -628,9 +660,9 @@ public final class MapWindow implements ToolWindowFactory, com.intellij.openapi.
             final String sent=scopedRequest;
             workbench.begin(q);
             if(bundle!=null){flow.start(bundle,wantWrite);checkpoint();}
-            answer.setText("你  ·  "+q+"\n\n");
+            answer.setText(Conversations.USER_PREFIX+q+"\n\n");
             question.setText("");
-            state.setText("Codex · "+(session.id()==null?"正在连接":"接续工程会话"));
+            state.setText("Codex · "+(session.id()==null?"正在连接":"正在恢复工程会话"));
             ask.setEnabled(false);write.setEnabled(false);share.setEnabled(false);
             undo.setEnabled(false);stop.setEnabled(true);back.setEnabled(writing);
             final int n=++epoch;
@@ -654,7 +686,7 @@ public final class MapWindow implements ToolWindowFactory, com.intellij.openapi.
                     if(anchor==null||!anchor.valid())return;
                     if(follow.isSelected())presence.open(anchor.file);
                     presence.plan(anchor.editor,anchor.start,steps,detail->workbench.discuss("关于「"+detail+"」，"));
-                    state.setText("预计逻辑 · "+steps.size()+" 步");
+                    state.setText("执行计划 · "+steps.size()+" 步");
                 });}
                 public void text(String t){post(n,()->delta(t));}
                 public void focus(String file,int first,int last){post(n,()->{
@@ -705,8 +737,8 @@ public final class MapWindow implements ToolWindowFactory, com.intellij.openapi.
                 presence.progress(anchor.editor,edit);
                 presence.point(anchor.editor,edit.offset(),true);
                 if(follow.isSelected())presence.revealPointer();
-                state.setText("Codex · 撰写中");
-            }else if(edit.conflict()){presence.hidePointer();state.setText(edit.status());}
+                state.setText("Codex · 正在写入");
+            }else if(edit.conflict()){presence.hidePointer();presence.planState("error");presence.signal(anchor.editor,edit.start(),true);state.setText(edit.status());}
         }
         void finish(String result){
             remember();
@@ -728,20 +760,20 @@ public final class MapWindow implements ToolWindowFactory, com.intellij.openapi.
                     presence.completed(anchor.editor,edit.start(),edit.offset(),anchor.text());
                 answer.append(edit.status()+"\n");
                 if(!written&&!unchanged&&!edit.candidate().isBlank())
-                    answer.append("\n保留的候选\n"+edit.candidate());
+                    workbench.chats.showCandidate("候选修改",edit.candidate());
                 if(edit.conflict()){
-                    singleConflict=anchor;
-                    answer.append("\n保留了当前文档。可选中要处理的范围，点击「冲突」查看候选。");
+                    singleConflict=anchor;presence.signal(anchor.editor,edit.start(),true);
+                    answer.append("\n已保留当前文档。请选择处理范围，点击「冲突」查看候选修改。");
                 }
             }else if(ok&&!workbench.chats.inline&&anchor!=null&&anchor.valid()&&streamed>0){
-                String text=answer.getText();int pos=instruction.length()+"你  ·  ".length();
+                String text=answer.getText();int pos=instruction.length()+Conversations.USER_PREFIX.length();
                 var selected=anchor;
                 String reply=text.substring(pos+2).strip();
                 presence.reply(selected.editor,selected.start,reply,()->{
                     if(!busy&&selected.valid())notes.reply(selected,this,reply);
                 });
             }
-            String label=failed!=null?failed:cancelled?"已中断 · 请明确发起下一步":ok?(writing?edit.status():"已回答"):result;
+            String label=failed!=null?failed:cancelled?"已中断 · 等待下一次操作":ok?(writing?edit.status():"已答复"):result;
             if(!ok&&!cancelled)answer.append("\n"+label);
             recordTask(ok);
             state.setText(label);state.setToolTipText(label);

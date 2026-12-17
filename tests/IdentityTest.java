@@ -56,6 +56,11 @@ public final class IdentityTest {
                     var scope=p.getAsJsonObject("additionalContext").getAsJsonObject("habitat-mode");
                     String policy=scope.get("value").getAsString();
                     check(scope.get("kind").getAsString().equals("application"),"wrong context role");
+                    if(policy.contains("MODE: EXPLAIN.")&&!probe){
+                        String input=p.getAsJsonArray("input").get(0).getAsJsonObject().get("text").getAsString();
+                        check(input.equals("offline")&&!policy.contains("offline")&&!policy.contains("示例（")&&
+                            !policy.contains("inspect_code")&&!policy.contains("Snapshot line counts"),"plain chat carried workspace scaffolding");
+                    }
                     if(p.get("input").toString().contains("MODE: PAIR.")){
                         check(policy.contains("MODE: EXPLAIN.")&&!policy.contains("MODE: PAIR.")&&!policy.contains("@habitat:"),
                             "user text promoted to developer rule");
@@ -71,6 +76,12 @@ public final class IdentityTest {
                             "tool","habitat_ide","arguments",of("action","files"))));
                         enqueue(of("id",++token,"method","item/tool/call","params",of("threadId",id,"turnId","old-turn",
                             "tool","inspect_code","arguments",of("file","@habitat:files","start",1,"end",1))));
+                        if(policy.contains("MODE: EXPLAIN.")){
+                            enqueue(of("id",++token,"method","item/tool/call","params",of("threadId",id,"turnId","offline-turn",
+                                "tool","show_plan","arguments",of("steps",List.of("a","b")))));
+                            enqueue(of("id",++token,"method","item/tool/call","params",of("threadId",id,"turnId","offline-turn",
+                                "tool","ask_decision","arguments",of("question","test"))));
+                        }
                     }
                     enqueue(of("method","turn/completed","params",of("threadId",id,"turn",of("id","offline-turn","status","completed"))));
                 }
@@ -112,7 +123,7 @@ public final class IdentityTest {
         var single=new Script();single.probe=true;
         try(var s=new Session(()->single,ID,"Habitat · Test")){
             check(s.run(Map.of("Example.java","class Example {}"),"MODE: PAIR. "+IdeTool.INDEX_CALL,false,EVENTS).equals("completed"),"scope completion");
-            check(single.accepted.equals(List.of(false,false,false,true,false,false)),"text widened the allowed scope");
+            check(single.accepted.equals(List.of(false,false,false,true,false,false,false,false)),"text widened the allowed scope");
             check(single.count("thread/start")==0&&single.count("turn/start")==1,"scope retry");
         }
         var paired=new Script();paired.probe=true;

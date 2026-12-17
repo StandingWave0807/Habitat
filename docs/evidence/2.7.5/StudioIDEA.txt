@@ -1,0 +1,51 @@
+Offline integration. In-memory protocol.
+Phase 1 / Luma · 刷新与缓存
+  查看工程图　14 个节点
+  工程工具 · habitat_ide
+  工程文件 · 61
+  预计逻辑　验证强制刷新 → 检查失败后的旧图
+  读取　example-luma/images/loader.py   ·   L12–12
+  开始写入　example-luma/images/loader.py
+  已写入 example-luma/images/loader.py   L12 · 待核验　模拟故障，点刷新也只读本地副本。
+  正在运行 · Luma · 刷新与缓存
+  Luma · 刷新与缓存　进程退出码 1 · 运行失败 · 3 项失败
+Received controlled failure in IDE run output
+First run evidence 运行失败 · 3 项失败 · 3 passed, 3 failed, 1 skipped
+  读取　example-luma/images/loader.py   ·   L12–12
+  开始写入　example-luma/images/loader.py
+  已写入 example-luma/images/loader.py   L12 · 待核验　点刷新会跳过旧副本，下载成功后才覆盖旧图。
+  正在运行 · Luma · 刷新与缓存
+  Luma · 刷新与缓存　进程退出码 0 · 6 项测试通过 · 1 项跳过
+Rerun: 6 tests passed, 4 goals verified.
+Turn completed. 2 changes, 2 runs. 部分验证
+Evidence 6 项测试通过 · 1 项跳过 · 部分验证 / 4 of 6
+Compact receipt keeps both gaps and all four test targets.
+All six criteria restored. Test metadata expanded and collapsed locally.
+Identical receipt, five named tests and six goals. No new turn or grant.
+Opened four test locations. Continued in draft without sending.
+Goal counts and history checked. No green verdict after restore.
+Session retained. Next task in same IDE.
+Phase 2 / Habitat · 口语叫停
+  查看工程图　14 个节点
+  工程工具 · habitat_ide
+  工程文件 · 61
+  预计逻辑　识别停笔请求 → 避免截断普通提问
+  读取　src/IdeTool.java   ·   L138–138
+  开始写入　src/IdeTool.java
+  已写入 src/IdeTool.java   L138 · 待核验　模拟故障，普通提问也会被当成叫停。
+  正在运行 · Habitat · 口语叫停
+  Habitat · 口语叫停　进程退出码 1 · 运行失败 · 1 项失败
+Received controlled failure in IDE run output
+First run evidence 运行失败 · 1 项失败 · 0 passed, 1 failed, 0 skipped
+  读取　src/IdeTool.java   ·   L138–138
+  开始写入　src/IdeTool.java
+  已写入 src/IdeTool.java   L138 · 待核验　只有明确的叫停请求才中断写入。
+  正在运行 · Habitat · 口语叫停
+  Habitat · 口语叫停　进程退出码 0 · 2 项测试通过
+Turn completed. 2 changes, 2 runs. 验收通过
+Evidence 2 项测试通过 · 验收通过 / 2 of 2
+Goal counts and history checked. No green verdict after restore.
+Source edit invalidated the completed run.
+Two turns attached to the same binding.
+Grant expired. Configuration substitution refused. Spoken stop terminated the running verification.
+END

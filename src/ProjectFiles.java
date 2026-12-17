@@ -18,14 +18,9 @@ final class ProjectFiles {
     static final Pattern PRIVATE=Pattern.compile("(^|[./_-])(secrets?|credentials?|passwords?|private[-_]?keys?|tokens?|api[-_]?keys?)([./_-]|$)");
     static final Pattern REMOVE=Pattern.compile("删|清理|清除|移除|丢掉|扔掉|\\b(?:delete|remove|clean(?:up| up)?|trash)\\b");
     static final Pattern TEST=Pattern.compile("测试|样例|示例|演示|临时|试验|实验|调试|demo|example|test|sample|sandbox|scratch");
-    static final Pattern REQUEST=Pattern.compile("项目|工程|源[码文]|代码|程序|文件|目录|模块|实现在哪|入口|找[出到下]|这个类|这段|这个函数|调用[链方]|\\b(?:project|codebase|source|files?|repo|implementation)\\b|\\.[a-z]{1,5}\\b");
     record Item(String name,long bytes,FileTime modified,Object key,String reason,int rank){}
     record Result(List<Item> items,boolean partial){}
     static boolean removal(String q){return REMOVE.matcher(q.toLowerCase(Locale.ROOT)).find();}
-    static boolean wantsFiles(String q){
-        String lower=q.toLowerCase(Locale.ROOT);
-        return REQUEST.matcher(lower).find()||TEST.matcher(lower).find();
-    }
     static boolean review(String q){
         String s=q.toLowerCase(Locale.ROOT);
         return removal(s)&&(TEST.matcher(s).find()||s.matches("(?s).*(文件|程序|脚本|源码|目录|\\bfiles?\\b|\\bprograms?\\b|\\bscripts?\\b|\\.[a-z]{1,5}\\b).*"));
@@ -61,7 +56,7 @@ final class ProjectFiles {
         if(score>0&&!preferTests)score=1;
         if(opened.contains(name)){score+=6;if(score==6)reason="已打开";}
         if(name.equals(active)){score+=8;if(score<=14)reason="当前文件";}
-        if(q.contains(leaf.toLowerCase(Locale.ROOT))){score+=200;reason="提到了文件名";}
+        if(q.contains(leaf.toLowerCase(Locale.ROOT))){score+=200;reason="文件名匹配";}
         else if(stem.length()>=3&&q.contains(stem.toLowerCase(Locale.ROOT))){score+=35;reason="名称匹配";}
         return new Item(name,a.size(),a.lastModifiedTime(),a.fileKey(),reason,score);
     }

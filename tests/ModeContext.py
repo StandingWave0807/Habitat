@@ -26,7 +26,7 @@ class Local(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path!='/v1/responses' or self.headers.get('Authorization'):self.send_error(403);return
         body=json.loads(self.rfile.read(int(self.headers['Content-Length'])))
-        if body['model']!=model:self.send_error(400);return
+        if body['model']!=(model+'-b' if len(requests)==2 else model):self.send_error(400);return
         requests.append(body)
         self.send_response(200)
         self.send_header('Content-Type','text/event-stream')
@@ -112,14 +112,20 @@ def run(occupied=False):
                 break
             if source=='driver':
                 method=m.get('method')
-                assert method in {'initialize','initialized','thread/resume','turn/start',None}
+                assert method in {'initialize','initialized','account/read','modelProvider/list','model/list','thread/resume','turn/start',None}
+                if method in ('account/read','modelProvider/list','model/list'):
+                    assert not resumed and not starts and not requests and not occupied
+                    if method=='account/read':assert m['params']=={'refreshToken':False}
+                    if method=='model/list':assert m['params']['modelProvider']=='fixture' and not m['params']['includeHidden']
                 if method=='thread/resume':
+                    if not occupied:assert m['params']['modelProvider']=='fixture' and m['params']['model']==model
                     assert m['params']['threadId']==tid and 'dynamicTools' not in m['params'] and not resumed and not denied
                     # Resolve the synthetic record directly. Never look up a desktop thread.
                     m['params']['path']=str(record)
                     resume_id=m['id']
                 if method=='turn/start':
                     assert not occupied and resumed and starts<6 and m['params']['threadId']==tid
+                    assert m['params']['model']==(model+'-b' if starts==1 else model)
                     starts+=1
                 if method is None:assert 'result' in m or 'error' in m
                 target=app
@@ -143,7 +149,13 @@ def run(occupied=False):
             print('PASS. Writer conflict returned by local CLI. No turn, no model traffic, binding kept.')
             return
         assert starts==6 and len(requests)==7
+        assert [r['model'] for r in requests]==[model,model,model+'-b',model,model,model,model]
         assert any(m.get('type')=='function_call_output' and 'FixtureEntry.java' in str(m) for m in requests[1]['input'])
+        for index,data in enumerate(requests):
+            rules=policy(data)
+            assert ("Audience: Pro." in rules)==(2<=index<=5)
+            assert ("Audience: Learn." in rules)==(index<2 or index==6)
+        print("PASS. Learn to Pro and back on the same binding, across request modes.")
         for data,mode in zip(requests,['PAIR','PAIR','EXPLAIN','WRITE','FEATURE','PAIR','PAIR']):
             active=policy(data)
             assert 'MODE: '+mode+'.' in active and '_INPUT_SENTINEL' not in active
@@ -154,6 +166,7 @@ def run(occupied=False):
                 assert '@habitat:' not in active and 'MODE: PAIR.' not in active
         assert 'This turn permits verify' in policy(requests[-2])
         assert 'Only action=verify' in policy(requests[-1]) and 'This turn permits verify' not in policy(requests[-1])
+        print('PASS. Account, provider and model metadata before binding. Loopback saw A, B, A on the same fixture thread.')
         print('PASS. Synthetic legacy history, one resume, no thread/start. Six scripted turns, one real inspect_code protocol round trip.')
         print('Developer context verified at loopback: PAIR, EXPLAIN, WRITE, FEATURE, PAIR (test allowed), PAIR (test revoked).')
         print('All responses were fixed test data. No real account, project files or online model used.')

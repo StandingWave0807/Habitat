@@ -16,7 +16,7 @@ public final class MapLinksTest {
     static void test(){
         check(ProjectNotes.intro("config/secrets.py","class Key:")==null,"private path");
         check(ProjectNotes.intro("build/gen.java","class A {}")==null,"generated root");
-        check(ProjectNotes.intro("new.py"," \n").text().contains("想实现"),"empty code");
+        check(ProjectNotes.intro("new.py"," \n").text().equals("添加文件需求"),"empty code");
         var python=ProjectNotes.intro("photo.py","def load(url):\n    \"\"\"从相册取图片。\"\"\"\n    return url");
         check(python.text().contains("从相册取图片")&&python.anchor().digest().isEmpty(),"docstring only, never a pin");
         var javaIntro=ProjectNotes.intro("Entry.java","class Entry {\n/*\n class Wrong {}\n*/\n public static void main(String[] args) {\n }\n}");
@@ -102,7 +102,7 @@ public final class MapLinksTest {
             component.setSize(1190,620);view.layoutDetails();layoutTree(component);
             check(view.details.getParent()==component && view.details.getHeight()>440,"wide");
             view.details.ask.doClick(0);
-            check(drafts.size()==1&&drafts.getFirst().contains("叫停与还原")&&drafts.getFirst().contains("核对是否可以还原"),"ask draft");
+            check(drafts.size()==1&&drafts.getFirst().contains("停止与还原")&&drafts.getFirst().contains("核对是否可以还原"),"ask draft");
             atlas.chosen=null;atlas.refresh();check(!view.details.isVisible(),"dismiss");
             if(png!=null)ImageIO.write(img,"png",png.toFile());
         }catch(Exception ex){throw new IllegalStateException(ex);}finally{atlas.dispose();}
@@ -135,7 +135,7 @@ public final class MapLinksTest {
                 check(!a.label().isBlank()&&new SourceIndex(real).resolve(a).status()==EXACT,"link "+a.caption());
                 known.put(a,a);
             }
-            check(known.size()==64,"64 distinct anchors");
+            check(known.size()==80,"80 distinct anchors");
             for(Node n:map.nodes)for(Anchor a:n.anchors)
                 check(SourceIndex.matching(map.nodes,a.path(),a.first(),a.first(),known).contains(n),"reverse "+a.caption());
             SwingUtilities.invokeAndWait(()->render(map,args.length>1?Path.of(args[1]):null));

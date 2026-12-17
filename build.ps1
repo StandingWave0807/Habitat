@@ -1,10 +1,10 @@
 param([switch]$SourcesOnly)
 $ErrorActionPreference = 'Stop'
 $sources = @(
-    'MapWindow','Session','LiveEdit','Presence','AtlasData','SourceIndex','NodeDetails',
-    'Atlas','AtlasEditorProvider','Ink','Workbench','ThreadBar','TaskMemory','FeatureTask',
+    'MapWindow','Session','Models','ModelPicker','LiveEdit','Presence','AtlasData','SourceIndex','NodeDetails',
+    'Atlas','AtlasEditorProvider','Ink','Workbench','ProjectBook','Intent','ThreadBar','TaskMemory','FeatureTask',
     'FeatureDeck','FeatureScope','FeatureFlow','EditorEvents','ProjectFiles','FileReview',
-    'GuideDraft','GuideDesk','Conversations','GuidePolicy','IdeTool','ProjectBridge','ProjectNotes','NoteLayer','NoteConversion','Verification'
+    'GuideDraft','GuideDesk','ReadingLens','Lesson','Conversations','GuidePolicy','IdeTool','ProjectBridge','ProjectNotes','NoteLayer','NoteConversion','Acceptance','Verification','Experience'
 ) | ForEach-Object { "src/$_.java" }
 if ($SourcesOnly) { return $sources }
 & "$PSScriptRoot/scripts/Invoke-BuildStage.ps1" {
@@ -12,7 +12,7 @@ if ($SourcesOnly) { return $sources }
     foreach ($ide in 'IntelliJ IDEA','PyCharm') {
         $homeDir = "$env:LOCALAPPDATA\Programs\$ide"
         $classes = Join-Path $stage $ide
-        & "$homeDir\jbr\bin\javac.exe" -J-XX:ActiveProcessorCount=2 -proc:none -encoding UTF-8 -cp "$homeDir\lib\*" -d $classes @sources
+        & "$homeDir\jbr\bin\javac.exe" -J-XX:ActiveProcessorCount=2 -proc:none -encoding UTF-8 -cp "$homeDir\lib\*;$homeDir\plugins\platform-testRunner-plugin\lib\modules\*" -d $classes @sources
         if ($LASTEXITCODE) { throw "Compilation failed for $ide" }
     }
     $cli = Get-Command codex.exe -ErrorAction SilentlyContinue

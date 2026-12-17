@@ -19,6 +19,13 @@ final class OfflineChannel extends Session.Channel {
     final Gson gson=new Gson();
     final AtomicInteger starts=new AtomicInteger(),resumes=new AtomicInteger();
     volatile boolean closed;
+    final List<JsonObject> turnParams=new CopyOnWriteArrayList<>();
+    final List<String> catalogCalls=new CopyOnWriteArrayList<>();
+    boolean olderCli,wrongProvider,reroute,repeatCursor;
+    static Map<String,Object> model(String id,String name,String effort,boolean hidden){
+        return of("model",id,"id","opaque-"+id,"displayName",name,"hidden",hidden,"isDefault",id.equals("fixture"),
+                "defaultReasoningEffort",effort,"supportedReasoningEfforts",List.of(of("reasoningEffort","medium"),of("reasoningEffort",effort)));
+    }
     volatile String turn="";
     final String main,price;
     OfflineChannel(boolean javaCase){
@@ -65,7 +72,7 @@ final class OfflineChannel extends Session.Channel {
             case "src/IdeTool.java"->text.contains("= \"stop\";")?
                     "模拟故障，普通提问也会被当成叫停。":"只有明确的叫停请求才中断写入。";
             case "Main.java","main.py"->"显示买五件时的实际结算金额。";
-            case "Price.java","price.py"->"满五件整单减 2 元，买十件也只减一次。";
+            case "Price.java","price.py"->"满五件后按订单扣减固定金额，数量继续增加不会重复扣减。";
             default->"检查五件时的优惠边界。";
         };
         toolRequest("habitat_ide",of("action",op,"file",file,"first",line,"last",line,"text",text,"more",more,
@@ -86,6 +93,25 @@ final class OfflineChannel extends Session.Channel {
         var p=m.getAsJsonObject("params");int id=m.get("id").getAsInt();
         switch(op){
             case "initialize","thread/name/set"->reply(id,of());
+            case "account/read"->{
+                if(p.size()!=1||p.get("refreshToken").getAsBoolean())throw new AssertionError("proactive login");
+                catalogCalls.add(op);
+                reply(id,of("account",of("type","chatgpt","email","PRIVATE_FIXTURE"),"requiresOpenaiAuth",true));
+            }
+            case "modelProvider/list"->{
+                catalogCalls.add(op);
+                if(olderCli){add(of("id",id,"error",of("code",-32601,"message","unsupported")));return;}
+                reply(id,of("defaultProviderId","openai","data",List.of(
+                    of("id","openai","name","OpenAI"),of("id","local","name","本机服务","baseUrl","http://localhost:9999","settings",of("token","PRIVATE_FIXTURE")))));
+            }
+            case "model/list"->{
+                catalogCalls.add(op);
+                if(p.get("includeHidden").getAsBoolean()||p.has("threadId")||p.has("input"))throw new AssertionError("catalog scope");
+                if(p.has("modelProvider")&&p.get("modelProvider").getAsString().equals("local")){reply(id,of("data",List.of()));return;}
+                if(!p.has("cursor")||repeatCursor)reply(id,of("nextCursor","page2","data",List.of(
+                        model("fixture","示例模型","low",false),model("private","不可用","high",true))));
+                else reply(id,of("data",List.of(model("fixture-pro","示例模型 Pro","high",false))));
+            }
             case "thread/start","thread/resume"->{
                 if(legacyOnly&&(!op.equals("thread/resume")||p.has("dynamicTools")||
                         !ID.equals(p.get("threadId").getAsString())||
@@ -97,7 +123,8 @@ final class OfflineChannel extends Session.Channel {
                     add(of("id",id,"error",of("message","thread "+ID+" already has an active writer")));
                     return;
                 }
-                reply(id,of("thread",of("id",ID,"name","本地测试"),"model","fixture","reasoningEffort","medium"));
+                var provider=wrongProvider?"other":p.has("modelProvider")?p.get("modelProvider").getAsString():"openai";
+                reply(id,of("thread",of("id",ID,"name","本地测试"),"modelProvider",provider,"model","fixture","reasoningEffort","medium"));
             }
             case "turn/steer"->{
                 if(!p.get("expectedTurnId").getAsString().equals(turn))throw new IOException("stale turn");
@@ -111,6 +138,7 @@ final class OfflineChannel extends Session.Channel {
                 end("interrupted");
             }
             case "turn/start"->{
+                turnParams.add(p.deepCopy());
                 if(!p.get("threadId").getAsString().equals(ID))throw new IOException("wrong id");
                 String message=p.getAsJsonArray("input").get(0).getAsJsonObject().get("text").getAsString();
                 var context=p.getAsJsonObject("additionalContext").getAsJsonObject("habitat-mode");
@@ -118,16 +146,32 @@ final class OfflineChannel extends Session.Channel {
                 String policy=context.get("value").getAsString();
                 rules.add(policy);
                 prompts.add(message);turn="memory-"+prompts.size();reply(id,of("turn",of("id",turn)));
+                if(reroute)add(of("method","model/rerouted","params",of("threadId",ID,"turnId",turn,"toModel","fixture-fallback")));
                 if(policy.contains("Read-only Habitat guide draft")){
                     String ref=main.startsWith(" ")?"L3 ":"L2 ";
-                    delta(ref+"满五件，整单只减两元。买十件也只减一次。\n");
-                    delta(ref+"四件照原价收 28 元。\n"+ref+"五件减两元，实付 33 元。");
+                    if(message.contains("只补写代码翻译")){
+                        delta("[代码翻译]\n"+ref+"计算 count 乘以 7 的结果，若 count >= 5 则减去 2。");
+                        end("completed");return;
+                    }
+                    delta("[Habitat]\n"+ref+"减免按订单生效，达到阈值后不会重复扣减。\n");
+                    delta(ref+"数量低于阈值时，金额按单价与数量的乘积计算。\n"+ref+"数量达到 5 时扣减 2，继续增加数量不会增加扣减额。");
+                    delta("\n[代码翻译]\n"+ref+"先用 count 乘以 7，得到原价。\n");
+                    delta(ref+"当 count >= 5 时减去 2，否则减去 0。\n"+ref+"返回计算后的金额。");
                     end("completed");return;
+                }
+                if(policy.contains("MODE: WRITE.")){
+                    plan();delta("<<<CODE>>>temporary_part");return;
                 }
                 if(policy.contains("MODE: PAIR.")){
                     delta("我会检查计价入口和边界，再核对修改后的语法。");return;
                 }
-                if(!policy.contains("MODE: FEATURE.")){delta(message.startsWith("买十件")?"只减一次。十件原价 70 元，整单减 2 元，实付 68 元。":"按已选择范围讨论。");end("completed");return;}
+                if(!policy.contains("MODE: FEATURE.")){
+                    if(message.startsWith("现有测试"))delta("表达式只判断是否达到阈值，扣减额不随数量递增。测试应覆盖第二个阈值倍数，才能区分单次减免与按倍数累加。");
+                    else if(message.startsWith("缓存测试"))delta("下载异常发生在写入之前。即使这组测试全部通过，也不能据此判断磁盘写入中断后能否保留原文件。");
+                    else if(message.equals("继续"))delta("可以在写入部分数据后注入异常，再用普通请求读取同一地址。若读到残缺内容，就说明更新不具备原子性。");
+                    else delta("按已选择范围讨论。");
+                    end("completed");return;
+                }
                 switch(prompts.size()){
                     case 1->{
                         delta(PLAN);delta("<<<CODE:2>>>"+price.substring(0,12));

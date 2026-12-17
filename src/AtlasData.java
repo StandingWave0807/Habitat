@@ -47,9 +47,102 @@ final class AtlasData {
         int x,y,state=1;
         boolean note;
         List<Anchor> anchors = new ArrayList<>();
+        // Absent on a v1 map until a person explicitly records a design decision.
+        private String workflow;
+        String workflow(){return workflow==null?"":workflow;}
+        private List<String> decisions;
+        List<String> decisions(){return decisions==null?List.of():Collections.unmodifiableList(decisions);}
+        String origin(){
+            if(note)return "便签";
+            if(state==0)return "源码推测";
+            if(state==3)return "已确认设计";
+            return decisions().isEmpty()?STATES[state]:"已记录决策 · "+STATES[state];
+        }
         Node(String title, int x, int y, boolean note){this.title=title;this.x=x;this.y=y;this.note=note;}
     }
     Node find(String id){for(Node n:nodes)if(n.id.equals(id))return n;return null;}
+    void workflow(Node node,String text)throws IOException{
+        String value=text.strip();
+        if(!nodes.contains(node)||node.note||value.length()>1600)throw new IOException("请将流程控制在 1600 字以内");
+        String old=node.workflow;
+        node.workflow=value.isEmpty()?null:value;
+        try{
+            validate();
+            if(G.toJson(this).getBytes(StandardCharsets.UTF_8).length>MAX_BYTES)throw new IOException("工程图文件过大");
+        }catch(IOException|RuntimeException failure){
+            node.workflow=old;throw failure;
+        }
+    }
+    void decide(Node node,String reason)throws IOException{
+        String entry=reason.strip();
+        if(!nodes.contains(node)||node.note||entry.isEmpty()||entry.length()>800||node.decisions().size()>=40)
+            throw new IOException("每项功能最多 40 条决策，每条 1 至 800 字");
+        if(!node.decisions().isEmpty()&&entry.equals(node.decisions().getLast()))throw new IOException("该决策已记录");
+        var old=node.decisions;
+        int state=node.state;
+        node.decisions=new ArrayList<>(node.decisions());
+        node.decisions.add(entry);
+        if(state<=2)node.state=3;
+        try{
+            validate();
+            if(G.toJson(this).getBytes(StandardCharsets.UTF_8).length>MAX_BYTES)throw new IOException("工程图文件过大");
+        }catch(IOException|RuntimeException failure){
+            node.state=state;node.decisions=old;throw failure;
+        }
+    }
+
+    record Relation(Node peer,Edge edge,boolean outgoing){
+        String label(){
+            String type=switch(edge.relation()){
+                case "data"->outgoing?"数据流向":"数据来自";
+                case "call"->outgoing?"调用":"调用方";
+                case "contains"->outgoing?"包含":"属于";
+                default->outgoing?"关联至":"来自";
+            };
+            return type+(edge.inferred()?" · 推测":" · 已确认");
+        }
+    }
+    List<Relation> relations(Node center){
+        var result=new ArrayList<Relation>();
+        for(var e:edges){
+            boolean out=e.from.equals(center.id);
+            if(!out&&!e.to.equals(center.id))continue;
+            Node other=find(out?e.to:e.from);
+            if(other!=null&&other!=center)result.add(new Relation(other,e,out));
+        }
+        return result;
+    }
+    // Callers depend on a callee. Data consumers depend on a producer. Neither edge proves an actual regression.
+    record Impact(Node node,Node via,int distance){}
+    List<Impact> impact(Node source){
+        var nodesById=new HashMap<String,Node>();
+        for(var n:nodes)if(!n.note)nodesById.put(n.id,n);
+        var next=new HashMap<String,List<String>>();
+        for(var edge:edges){
+            if(edge.inferred)continue;
+            if(edge.relation.equals("call"))next.computeIfAbsent(edge.to,k->new ArrayList<>()).add(edge.from);
+            if(edge.relation.equals("data"))next.computeIfAbsent(edge.from,k->new ArrayList<>()).add(edge.to);
+        }
+        var result=new ArrayList<Impact>();
+        var seen=new HashSet<Node>();seen.add(source);
+        var queue=new ArrayDeque<Impact>();queue.add(new Impact(source,null,0));
+        while(!queue.isEmpty()){
+            var here=queue.remove();
+            for(String id:next.getOrDefault(here.node.id,List.of())){
+                var target=nodesById.get(id);
+                if(target==null||!seen.add(target))continue;
+                var item=new Impact(target,here.node,here.distance+1);
+                result.add(item);queue.add(item);
+            }
+        }
+        return result;
+    }
+    static boolean testPath(String path){
+        String basename=path.substring(path.lastIndexOf('/')+1);
+        return path.matches("(?i)(?:.*/)?(?:tests?|__tests__|specs?|androidtest)/.*")
+            ||basename.matches("(?i)(?:test_.*|.*[._-](?:test|spec))\\.[^.]+")
+            ||basename.matches("(?:Test[A-Z].*|.*(?:Tests?|Spec|IT))\\.[^.]+");
+    }
     boolean connect(Node from,Node to,boolean inferred){
         if(from==to||edges.size()>=600)return false;
         for(Edge e:edges)if(e.from.equals(from.id)&&e.to.equals(to.id))return false;
@@ -63,7 +156,7 @@ final class AtlasData {
         if(!Set.of("related","call","data","contains").contains(relation))throw new IOException("无效关系类型");
         Node target=id.isBlank()?null:find(id);
         Node parent=from.isBlank()?null:find(from);
-        if(!from.isBlank()&&parent==null)throw new IOException("请重新查看地图，起点不存在");
+        if(!from.isBlank()&&parent==null)throw new IOException("起点不存在，请刷新工程图");
         boolean fresh=id.isBlank();
         if(fresh){
             title=title.strip();
@@ -86,7 +179,7 @@ final class AtlasData {
         boolean add=true,link=parent!=null;
         for(Anchor a:target.anchors)
             if(!a.digest.isEmpty()&&a.path.equals(source.path)&&a.first==source.first&&a.last==source.last){
-                if(!a.digest.equals(source.digest))throw new IOException("原有关联内容已变化，请先核对地图");
+                if(!a.digest.equals(source.digest))throw new IOException("原有关联内容已变化，请先核对工程图");
                 add=false;
             }
         int upgrade=-1;
@@ -108,7 +201,7 @@ final class AtlasData {
         try{
             validate();
             if(G.toJson(this).getBytes(StandardCharsets.UTF_8).length>MAX_BYTES)
-                throw new IOException("地图文件过大");
+                throw new IOException("工程图文件过大");
         }catch(IOException|RuntimeException ex){
             if(previous!=null)edges.set(upgrade,previous);
             if(link)edges.remove(edges.size()-1);
@@ -130,7 +223,7 @@ final class AtlasData {
                 int i=0;
                 while(i<edges.size()&&!(edges.get(i).from().equals(from.id)&&edges.get(i).to().equals(to.id)))i++;
                 if(i==edges.size()){
-                    if(edges.size()>=600)throw new IOException("地图连线已达上限");
+                    if(edges.size()>=600)throw new IOException("工程图连线已达上限");
                     edges.add(call);
                 }else{
                     var old=edges.get(i);
@@ -142,7 +235,7 @@ final class AtlasData {
             if(changed>0){
                 validate();
                 if(G.toJson(this).getBytes(StandardCharsets.UTF_8).length>MAX_BYTES)
-                    throw new IOException("地图文件过大");
+                    throw new IOException("工程图文件过大");
             }
             return changed;
         }catch(IOException|RuntimeException ex){
@@ -168,12 +261,15 @@ final class AtlasData {
         try{return !Path.of(path).isAbsolute();}catch(InvalidPathException ex){return false;}
     }
     void validate()throws IOException{
-        if(version!=1||nodes.size()>300||edges.size()>600)throw new IOException("不支持的地图格式或大小");
+        if(version!=1||nodes.size()>300||edges.size()>600)throw new IOException("不支持的工程图格式或大小");
         Set<String> seen=new HashSet<>();
         for(Node n:nodes){
             if(n.id==null||n.id.isBlank()||n.id.length()>240||!seen.add(n.id)||n.title==null||n.title.length()>240||n.description==null||n.description.length()>3000||
                Math.abs((long)n.x)>500000||Math.abs((long)n.y)>500000||n.state<0||n.state>=STATES.length||n.anchors.size()>100)
                 throw new IOException("无效节点");
+            if(n.workflow().length()>1600)throw new IOException("无效的功能流程");
+            if(n.decisions().size()>40||n.decisions().stream().anyMatch(d->d==null||d.isBlank()||d.length()>800))
+                throw new IOException("无效的设计决定");
             for(Anchor a:n.anchors)if(!relative(a.path)||a.first<1||a.last<a.first||a.digest==null||a.label.length()>100)
                 throw new IOException("无效位置");
         }
@@ -183,13 +279,13 @@ final class AtlasData {
         Path folder=root.resolve(".habitat"),file=folder.resolve("atlas.json");
         for(Path path:List.of(folder,file)){
             if(Files.isSymbolicLink(path)||(Files.exists(path)&&!path.toRealPath().startsWith(root.toRealPath())))
-                throw new IOException("地图路径越界");
+                throw new IOException("工程图路径越界");
         }
         return file;
     }
     private static String stored(Path file)throws IOException{
         if(Files.notExists(file))return null;
-        if(Files.size(file)>MAX_BYTES)throw new IOException("地图文件过大");
+        if(Files.size(file)>MAX_BYTES)throw new IOException("工程图文件过大");
         return Files.readString(file);
     }
     static AtlasData load(Path root)throws IOException{return load(root,null);}
@@ -209,8 +305,8 @@ final class AtlasData {
     // Submitted in order by Atlas on a single worker. Refuse to replace external edits.
     synchronized void save(Path root,String text)throws IOException{
         Path file=storage(root);
-        if(text.getBytes(StandardCharsets.UTF_8).length>MAX_BYTES)throw new IOException("地图文件过大");
-        if(!Objects.equals(stored(file),original))throw new IOException("磁盘版本已变化，请合并后重开工程");
+        if(text.getBytes(StandardCharsets.UTF_8).length>MAX_BYTES)throw new IOException("工程图文件过大");
+        if(!Objects.equals(stored(file),original))throw new IOException("磁盘版本已变化，请合并后重新打开工程");
         Files.createDirectories(file.getParent());
         Path tmp=Files.createTempFile(file.getParent(),"atlas-", ".tmp");
         try{
@@ -256,7 +352,7 @@ final class AtlasData {
         if(!group.isEmpty()&&paths.size()>100)throw new IOException("单个模块最多关联 100 个文件");
         int count=group.isEmpty()?paths.size():1;
         int originalSize=nodes.size();
-        if(originalSize+count>300)throw new IOException("地图最多容纳 300 个节点，请减少选择或合并模块");
+        if(originalSize+count>300)throw new IOException("工程图最多容纳 300 个节点，请减少选择或合并模块");
         int cell=0;
         try{
             for(int i=0;i<count;i++){
@@ -274,7 +370,7 @@ final class AtlasData {
                 nodes.add(node);
             }
             validate();
-            if(G.toJson(this).getBytes(StandardCharsets.UTF_8).length>MAX_BYTES)throw new IOException("地图文件过大");
+            if(G.toJson(this).getBytes(StandardCharsets.UTF_8).length>MAX_BYTES)throw new IOException("工程图文件过大");
             return count;
         }catch(IOException|RuntimeException ex){
             nodes.subList(originalSize,nodes.size()).clear();

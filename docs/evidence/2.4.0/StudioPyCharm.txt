@@ -1,0 +1,39 @@
+Offline integration. In-memory protocol.
+Phase 1 / Luma · 刷新与缓存
+  查看工程图　14 个节点
+  工程工具 · habitat_ide
+  工程文件 · 58
+  预计逻辑　验证强制刷新 → 检查失败后的旧图
+  读取　example-luma/images/loader.py   ·   L12–12
+  开始写入　example-luma/images/loader.py
+  已写入 example-luma/images/loader.py   L12 · 待核验　模拟故障，点刷新也只读本地副本。
+  正在运行 · Luma · 刷新与缓存
+  Luma · 刷新与缓存　运行失败 · 退出码 1
+Received controlled failure in IDE run output
+  读取　example-luma/images/loader.py   ·   L12–12
+  开始写入　example-luma/images/loader.py
+  已写入 example-luma/images/loader.py   L12 · 待核验　点刷新会跳过旧副本，下载成功后才覆盖旧图。
+  正在运行 · Luma · 刷新与缓存
+  Luma · 刷新与缓存　运行通过 · 退出码 0
+Turn completed. 2 changes, 2 runs. 运行通过
+Session retained. Next task in same IDE.
+Phase 2 / Habitat · 口语叫停
+  查看工程图　14 个节点
+  工程工具 · habitat_ide
+  工程文件 · 58
+  预计逻辑　识别停笔请求 → 避免截断普通提问
+  读取　src/IdeTool.java   ·   L137–137
+  开始写入　src/IdeTool.java
+  已写入 src/IdeTool.java   L137 · 待核验　模拟故障，普通提问也会被当成叫停。
+  正在运行 · Habitat · 口语叫停
+  Habitat · 口语叫停　运行失败 · 退出码 1
+Received controlled failure in IDE run output
+  读取　src/IdeTool.java   ·   L137–137
+  开始写入　src/IdeTool.java
+  已写入 src/IdeTool.java   L137 · 待核验　只有明确的叫停请求才中断写入。
+  正在运行 · Habitat · 口语叫停
+  Habitat · 口语叫停　运行通过 · 退出码 0
+Turn completed. 2 changes, 2 runs. 运行通过
+Two turns attached to the same binding.
+Grant expired. Configuration substitution refused. Spoken stop terminated the running verification.
+END

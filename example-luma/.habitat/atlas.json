@@ -21,7 +21,7 @@
     {
       "id": "load",
       "title": "图片加载",
-      "description": "普通请求优先读取缓存。强制刷新跳过旧图，下载成功才更新，下载失败保留旧图并抛出错误。",
+      "description": "普通请求先查询缓存，强制刷新跳过查询。下载抛出异常时，本次更新跳过写入并向上抛出异常。",
       "x": 170,
       "y": 145,
       "state": 3,
@@ -31,8 +31,40 @@
           "path": "images/loader.py",
           "first": 10,
           "last": 19,
-          "digest": "cc9a8983a34afbc0833a1f3457c51435c6fda2505ce48254408e7fb88e89d048"
+          "digest": "cc9a8983a34afbc0833a1f3457c51435c6fda2505ce48254408e7fb88e89d048",
+          "label": "优先读取缓存，必要时刷新"
+        },
+        {
+          "path": "test_loader.py",
+          "first": 12,
+          "last": 20,
+          "digest": "702b66e5a1aafda9510596932dee40a9506eec4ed348f6bac6af52a7417a1102",
+          "label": "重复读取命中缓存"
+        },
+        {
+          "path": "test_loader.py",
+          "first": 22,
+          "last": 30,
+          "digest": "258abdb82a71abaf32b23ec325b9d545806e8ce794217f61966b23e2cdc827e9",
+          "label": "不同图片的缓存互不覆盖"
+        },
+        {
+          "path": "test_loader.py",
+          "first": 32,
+          "last": 43,
+          "digest": "63ac1cad17b3c4835f356735f868ea7d147caf322ef49f77b50697d038cf5ec0",
+          "label": "刷新后读到新图"
+        },
+        {
+          "path": "test_loader.py",
+          "first": 45,
+          "last": 59,
+          "digest": "0646ef3c0371066400cc09f0e645916d5302fb84367565e2b2546ff90981188b",
+          "label": "下载异常后仍能读取旧缓存"
         }
+      ],
+      "decisions": [
+        "刷新失败时保留旧图，让下次普通请求仍能打开。"
       ]
     },
     {
@@ -74,17 +106,20 @@
     {
       "from": "album",
       "to": "load",
-      "inferred": false
+      "inferred": false,
+      "relation": "call"
     },
     {
       "from": "load",
       "to": "local",
-      "inferred": false
+      "inferred": false,
+      "relation": "call"
     },
     {
       "from": "load",
       "to": "request",
-      "inferred": false
+      "inferred": false,
+      "relation": "call"
     }
   ]
 }

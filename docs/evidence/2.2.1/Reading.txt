@@ -1,0 +1,7 @@
+Isolated test project opened. In-memory transport only.
+Workbench source explained before the tool window opened.
+Opened one child directly from the module before opening Habitat.
+Tool window mounted
+Three reading links reached matching source and inlays. No selection, thread or turn.
+PASS
+Source, atlas and notes unchanged. Product classes identical.

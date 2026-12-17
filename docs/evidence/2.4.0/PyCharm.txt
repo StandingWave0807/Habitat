@@ -1,0 +1,72 @@
+Synthetic Codex transport. Isolated IDE. No model or account used by the plugin.
+Isolated test project opened. In-memory transport only.
+Tool window mounted
+Catalog and effort selection before binding. No thread, turn, credential storage or draft submission.
+Empty and unsaved source hints updated without sidecar writes or thread creation.
+Beginning source comment conversion.
+Comment moved. Native undo and redo restored both source and notes.
+Selected range extended without touching code. Original comment restored exactly after reload.
+Reimported with no selection. Both lines recovered. Undo restored the embedded comment.
+Edited a local reply and embedded it directly from the same popup. No session.
+Only selected lines sent. One synthetic turn. First file complete, second document visibly partial.
+Explicit interruption restored only the unfinished block. Task restored from local metadata.
+Resumed remaining entry only. Both files complete. Reverse-order rollback restored both originals.
+Overlapping edit retained; complete candidate available. No extra request.
+Explicit candidate adoption restored the manual version on rollback. Panel reopen retained task and did not invoke the transport.
+Local intent routing kept a vague edit local. A changed selection invalidated approval. Project write explicitly granted.
+Received through 504 / price.py  lines=3
+2:     return count * 7
+
+Received through 506 / Position marked, source unchanged. Send the first real fragment using edit, then append.
+Read and prepare reached the verified line. No document change before the first actual fragment.
+Received through 507 / Partial document updated. Continue using append on price.py
+Cursor measurement requires no offset during attachment. Live position matches the partial edit.
+Compared the verified previous price rule and current goal during a partial write.
+Both the goal and the live cursor are visible, without a second copy of the previous note.
+Collapsed and reopened writing details without touching the live target.
+Received through 508 / Partial document updated. Continue using append on price.py
+Live cursor moved from 32 to 42 on a second partial write. User caret unchanged.
+Received through 514 / Partial document updated. Continue using append on main.py
+Project tools reached two real documents with no selection. A partial edit, steer from another file and matching turn ID verified.
+Clicked the live signature in the next file. Only the unfinished edit was restored.
+Received through 518 / 已写入 main.py   L2 · 待核验
+Atomic edit marked only the final offset and cleared it without a replay.
+Received through 519 / Partial document updated. Continue using append on audit/boundary.py
+Received through 520 / Partial document updated. Continue using append on audit/boundary.py
+Resumed follow in a new file. Cursor stayed in the visible editor on the next append.
+Received through 526 / Error 文件已存在，不能覆盖
+Unread edit rejected. New nested source created. Real PSI diagnosed deliberately broken syntax then accepted the correction. Overwrite rejected.
+Restored map status follows the latest multi-file write even when the last file is outside that node.
+Compact header, expansion, local syntax, example and return to original source passed. No extra turn.
+Native inlays survived a reading-mode toggle and panel reconstruction. No model request on reload.
+Received through 529 / price.py  lines=3
+2:     return count * 7 - (2 if count >= 5 else 0) # unsaved-101
+
+Received through 530 / 不叠加
+Unsaved text read and searched. Decision opened on the source, answer returned via tool, bookmark restored original editor selection.
+Received through 531 / Error 文档在读取后发生变化，请重新读取
+Received through 533 / Partial document updated. Continue using append on main.py
+Received through 534 / Error 检测到冲突，保留现场，需用户处理
+Late append after cancellation refused. Stale receipt rejected. Concurrent manual edit and model candidate both retained.
+Received through 538 / Partial document updated. Continue using append on main.py
+Empty source returned an explicit empty result. Multi-file history links are visible.
+Explicit stop in the composer restored the partial block synchronously. One synthetic thread, seven scripted turns.
+Reselected after a follow-up. Back, filters, attach and mode changes kept the draft local. Only the final file was shared once.
+Empty selection sent no editor text or open files. Delete started unchecked. One synthetic thread, ten scripted turns before resume.
+Inline selection, answer, project draft, local reload and code marker verified. One explicit extra synthetic turn, no new thread.
+Both styles previewed, edited, saved and reopened with one explicit request.
+One explicit translation supplement preserved the original and could be undone.
+Guide draft preview, checked references, save, local recovery and undo passed. Only one explicit draft request.
+Both guide branches embedded into native comments and undone without another turn.
+Writer occupied twice. Draft and task history unchanged. Manual reconnect sent nothing. One explicit send on the original ID.
+Changed draft during resume. No delayed send.
+Resumed the same synthetic ID once with only inspect_code, show_plan and ask_decision. Zero new threads, one additional scripted turn.
+Legacy gateway listed files, read the map, searched and followed two sources. Unread edit refused, then one checked edit reached the IDE. Ungranted verify refused.
+PAIR arrived as application context. Ordinary questions restored their own restricted scope. No transport instructions in the user question.
+Design used text only. A caret question sent the pointed line in read-only mode.
+Confirmed local rewrite streamed on the selection. Stop and explicit resume stayed inside the original range.
+Both scope choices visible at their full natural widths after popup layout.
+Inline rewrite kept the sidebar draft private and used only the indicated range.
+Unread preparation refused. Stopping at the blue marker left the source unchanged. No new thread.
+PASS
+Class files identical to final JAR. Entry = 33. Quantities 4, 5, 6, 10 -> 28, 33, 40, 68.
