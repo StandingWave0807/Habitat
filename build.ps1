@@ -1,7 +1,7 @@
 param([switch]$SourcesOnly)
 $ErrorActionPreference = 'Stop'
 $sources = @(
-    'MapWindow','Session','Models','ModelPicker','LiveEdit','Presence','AtlasData','SourceIndex','NodeDetails',
+    'MapWindow','Session','Models','CodexLogin','FirstRun','ModelPicker','LiveEdit','Presence','AtlasData','SourceIndex','NodeDetails',
     'Atlas','AtlasEditorProvider','Ink','Workbench','ProjectBook','Intent','ThreadBar','TaskMemory','FeatureTask',
     'FeatureDeck','FeatureScope','FeatureFlow','EditorEvents','ProjectFiles','FileReview',
     'GuideDraft','GuideDesk','ReadingLens','Lesson','Conversations','GuidePolicy','IdeTool','ProjectBridge','ProjectNotes','NoteLayer','NoteConversion','Acceptance','Verification','Experience'

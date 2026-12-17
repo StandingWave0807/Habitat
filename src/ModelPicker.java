@@ -20,6 +20,8 @@ final class ModelPicker {
     final JComboBox<Level> effort=new JComboBox<>();
     final JTextArea info=Workbench.area();
     final JCheckBox consent=new JCheckBox();
+    final Key login=new Key("登录 Codex",null,"在浏览器中登录 Codex",26,this::login);
+    private void login(){close();desk.firstRun.start();}
     final Key refresh=new Key("刷新",null,"重新读取 Codex 的可用模型",26,()->fetch(selectedProvider()));
     final Key apply=new Key("应用","tick","从下次发送起应用到本工程",31,this::save);
     final Key inherit=new Key("沿用会话",null,"不再指定模型和强度，保留会话上一次设置",29,()->commit(Models.INHERIT));
@@ -36,6 +38,8 @@ final class ModelPicker {
         header.setBorder(BorderFactory.createCompoundBorder(
             BorderFactory.createMatteBorder(0,0,s(1),0,line),pad(0,0,7,0)));
         var right=row();right.add(account);right.add(Box.createHorizontalStrut(s(6)));right.add(refresh);
+        login.on(true);login.setVisible(false);
+        right.add(login);
         header.add(right,BorderLayout.EAST);
         var fields=clear(new GridBagLayout());
         int n=0;
@@ -98,7 +102,7 @@ final class ModelPicker {
     private void fetch(String preferred){
         if(loading||ui.busy||popup==null||popup.isDisposed()||ui.disposed||!TrustedProjects.isProjectTrusted(ui.project))return;
         loading=ui.busy=desk.connecting=true;ui.cancelled=false;
-        consent.setSelected(false);consent.setVisible(false);account.setText("");
+        consent.setSelected(false);consent.setVisible(false);account.setText("");login.setVisible(false);
         catalog=null;info.setText("正在读取 Codex 的可用模型…");enabled();
         ui.state.setText("正在读取模型列表");desk.sync();
         var active=popup;
@@ -115,7 +119,7 @@ final class ModelPicker {
                 if(popup!=active||active.isDisposed())return;
                 if(cancelled||result==null){
                     info.setText(cancelled?"已取消，原设置保持不变。":"读取失败，请检查 Codex 登录状态和服务配置后刷新。");
-                    enabled();return;
+                    login.setVisible(!cancelled);panel.revalidate();enabled();return;
                 }
                 display(result);
             });
@@ -125,7 +129,9 @@ final class ModelPicker {
         catalog=data;updating=true;
         try{
             var current=ui.session.choice();
-            account.setText(data.selected().custom()?"自定义服务":data.account());
+            boolean signedOut=!data.selected().custom()&&Models.Account.SIGNED_OUT.label.equals(data.account());
+            login.setVisible(signedOut);
+            account.setText(signedOut?"":data.selected().custom()?"自定义服务":data.account());
             provider.removeAllItems();
             data.providers().forEach(provider::addItem);
             provider.setSelectedItem(data.selected());
@@ -160,6 +166,10 @@ final class ModelPicker {
         }
         if(selectedLevel.isBlank())effort.insertItemAt(new Level(""),0);
         effort.setSelectedItem(new Level(selectedLevel));
+        if(login.isVisible()){
+            info.setText("登录后可使用本机 Codex 提问和改写代码。");
+            enabled();panel.revalidate();panel.repaint();return;
+        }
         String hint=entry!=null?entry.id():catalog.selected().custom()?"可输入服务支持的模型 ID":"请选择可用模型";
         info.setText(hint+"\n"+(consent.isVisible()?"切换服务可能共享会话历史。确认后于下次发送时生效。":"仅用于本工程，下次发送时生效。"));
         enabled();panel.revalidate();panel.repaint();
@@ -169,11 +179,11 @@ final class ModelPicker {
         provider.setEnabled(!loading&&provider.getItemCount()>1);
         model.setEnabled(!loading&&catalog!=null);
         effort.setEnabled(!loading&&catalog!=null&&effort.getItemCount()>1);
-        apply.setEnabled(!loading&&catalog!=null&&(!consent.isVisible()||consent.isSelected())&&
+        apply.setEnabled(!loading&&!login.isVisible()&&catalog!=null&&(!consent.isVisible()||consent.isSelected())&&
                 (model.isEditable()||model.getSelectedItem()!=null));
     }
     private void save(){
-        if(catalog==null||ui.busy||loading||consent.isVisible()&&!consent.isSelected())return;
+        if(catalog==null||ui.busy||loading||login.isVisible()||consent.isVisible()&&!consent.isSelected())return;
         Object selected=model.isEditable()?model.getEditor().getItem():model.getSelectedItem();
         String name=selected instanceof Models.Model m?m.id():Objects.toString(selected,"").strip();
         if(model.getSelectedItem() instanceof Models.Model m&&m.name().equals(name))name=m.id();

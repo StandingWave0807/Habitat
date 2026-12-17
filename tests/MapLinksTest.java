@@ -135,7 +135,7 @@ public final class MapLinksTest {
                 check(!a.label().isBlank()&&new SourceIndex(real).resolve(a).status()==EXACT,"link "+a.caption());
                 known.put(a,a);
             }
-            check(known.size()==80,"80 distinct anchors");
+            check(known.size()==83,"83 distinct anchors");
             for(Node n:map.nodes)for(Anchor a:n.anchors)
                 check(SourceIndex.matching(map.nodes,a.path(),a.first(),a.first(),known).contains(n),"reverse "+a.caption());
             SwingUtilities.invokeAndWait(()->render(map,args.length>1?Path.of(args[1]):null));

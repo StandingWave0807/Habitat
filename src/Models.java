@@ -58,24 +58,36 @@ final class Models {
         if(obj==null||!obj.has(name)||!obj.get(name).isJsonArray())throw new IOException("无法读取模型目录");
         return obj.getAsJsonArray(name);
     }
-    private static String account(Session.Channel w)throws IOException{
+    enum Account {
+        CHATGPT("ChatGPT 已登录"), KEY("API Key"), SIGNED_OUT("未登录"),
+        MANAGED("由 Codex 管理"), UNKNOWN("登录状态未知");
+        final String label;
+        Account(String label){this.label=label;}
+    }
+    static Account status(Session.Channel w)throws IOException{
         try{
             var result=w.call("account/read",of("refreshToken",false));
-            if(result==null)return "登录状态未知";
+            if(result==null)return Account.UNKNOWN;
             var a=result.get("account");
-            if(a==null||!a.isJsonObject())return result.has("requiresOpenaiAuth")&&result.get("requiresOpenaiAuth").getAsBoolean()?
-                    "未登录 · 请运行 codex login":"由 Codex 管理";
+            if(a==null)return Account.UNKNOWN;
+            if(a.isJsonNull()){
+                var required=result.get("requiresOpenaiAuth");
+                if(required==null||!required.isJsonPrimitive()||!required.getAsJsonPrimitive().isBoolean())return Account.UNKNOWN;
+                return required.getAsBoolean()?Account.SIGNED_OUT:Account.MANAGED;
+            }
+            if(!a.isJsonObject())return Account.UNKNOWN;
             return switch(field(a.getAsJsonObject(),"type")){
-                case "chatgpt"->"ChatGPT 已登录";
-                case "apiKey"->"API Key";
-                default->"由 Codex 管理";
+                case "chatgpt"->Account.CHATGPT;
+                case "apiKey"->Account.KEY;
+                case ""->Account.UNKNOWN;
+                default->Account.MANAGED;
             };
-        }catch(Session.RpcError unsupported){return "登录状态未知";}
+        }catch(Session.RpcError unsupported){return Account.UNKNOWN;}
     }
 
     static Catalog read(Session.Channel w,String requested)throws IOException{
         if(!token(requested))throw new IOException("服务标识无效");
-        String account=account(w);
+        String account=status(w).label;
         var providers=new LinkedHashMap<String,Provider>();
         String fallback="";
         try{

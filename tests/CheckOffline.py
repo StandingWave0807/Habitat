@@ -16,7 +16,7 @@ def verify(app,folder):
     with zipfile.ZipFile('build/Habitat.jar') as jar,zipfile.ZipFile(run/'plugins/Habitat/lib/Habitat.jar') as tested:
         for name in jar.namelist():
             if name.endswith('.class'):assert jar.read(name)==tested.read(name),name
-    dest=Path('docs/evidence/2.7.6')
+    dest=Path('docs/evidence/2.8.0')
     dest.mkdir(exist_ok=True,parents=True)
     if app=='Reading':
         assert 'Opened one child directly from the module' in lines
@@ -62,6 +62,9 @@ def verify(app,folder):
     assert 'Local task and answer search' in lines
     for name in ['tasks','question','questions']:
         assert all((run/(name+'-'+str(width)+'.png')).is_file() for width in [206,252,360,460])
+    assert 'First run: skip, reopen, browser, cancel, retry, confirmation. No thread or turn. Draft intact.' in lines
+    for state in ('intro','auth','ready'):
+        assert all((run/f'{state}-{width}.png').is_file() for width in (206,252,360,460))
     assert 'Catalog and effort selection before binding' in lines
     assert 'Empty source returned' in lines and 'Empty and unsaved source hints updated' in lines
     assert 'Native undo and redo restored both source and notes.' in lines

@@ -1,5 +1,5 @@
 <idea-plugin>
- <id>local.habitat.map</id><name>Habitat</name><version>2.7.6</version>
+ <id>local.habitat.map</id><name>Habitat</name><version>2.8.0</version>
  <vendor>Habitat</vendor>
  <description>Pair with Codex through native JetBrains tools, persistent code notes and a shared project graph.</description>
  <idea-version since-build="262" until-build="262.*"/>

@@ -103,6 +103,12 @@ public final class MapWindow implements ToolWindowFactory, com.intellij.openapi.
                 if(java.nio.file.Files.isRegularFile(java.nio.file.Path.of(path)))return path;
             }
         }catch(Exception ignored){}
+        // Check the path again on retry. A new installation may be newer than this IDE's PATH.
+        for(String dir:new String[]{System.getProperty("user.home")+"/.local/bin",
+                System.getenv("LOCALAPPDATA")+"/Microsoft/WindowsApps"}){
+            var path=java.nio.file.Path.of(dir,"codex.exe");
+            if(path.isAbsolute()&&java.nio.file.Files.isRegularFile(path))return path.toString();
+        }
         return "codex.exe";
     }
 
@@ -186,7 +192,7 @@ public final class MapWindow implements ToolWindowFactory, com.intellij.openapi.
             binding="habitat.project."+UUID.nameUUIDFromBytes(base.getBytes(java.nio.charset.StandardCharsets.UTF_8));
             String product=com.intellij.openapi.application.ApplicationNamesInfo.getInstance().getProductName();
             String label=System.getProperty("habitat.lab")==null?"Habitat · "+product:"Habitat 测试 · "+product;
-            session=channel==null?new Session(executable(),base,prefs.getValue(binding),label):
+            session=channel==null?new Session(()->new Session.Wire(executable(),base),prefs.getValue(binding),label):
                 new Session(channel,prefs.getValue(binding),label);
             session.restorePreference(prefs.getValue(binding+".model"));
             memory=TaskMemory.restore(prefs.getValue(binding+".tasks"));
@@ -489,7 +495,7 @@ public final class MapWindow implements ToolWindowFactory, com.intellij.openapi.
             if(!busy||cancelled)return;
             if(workbench.connecting){
                 if(!workbench.handingOff){
-                    cancelled=true;session.stop();state.setText("正在取消连接");
+                    cancelled=true;session.stop();if(!workbench.firstRun.working)state.setText("正在取消连接");
                 }
                 return;
             }

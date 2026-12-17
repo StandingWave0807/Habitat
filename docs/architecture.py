@@ -48,6 +48,9 @@ def architecture():
          anchor("FeatureScope","发送前核对每段代码","void send("))
     node("thread","工程会话","同一工程复用会话标识",
          "会话被占用时保留绑定与草稿，等待手动重新连接。在 Codex 桌面端打开会话前，先释放本窗口的空闲连接。","13、32",
+         anchor("FirstRun","点击登录与返回原草稿","void start()"),
+         anchor("CodexLogin","浏览器授权与身份复核","Result run("),
+         anchor("tests/LoginTest","取消重试与会话隔离","public static void main("),
          anchor("Models","只读模型目录","static Catalog read("),
          anchor("ModelPicker","在工程中选择模型","private void commit("),
          anchor("Session","建立或恢复工程绑定","private void connect("),

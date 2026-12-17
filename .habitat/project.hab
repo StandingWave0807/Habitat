@@ -6,9 +6,9 @@
       "anchor": {
         "label": "消息与权限",
         "path": "src/Workbench.java",
-        "first": 847,
-        "last": 865,
-        "digest": "beecf59a12bd5ba2fb7df714fa3c94fc0a70bf1e40906ac1bebd3ab28bbe6449"
+        "first": 855,
+        "last": 874,
+        "digest": "fdd4070d55c79e8222f74bf97c9b6237ae6bc100f1296eac3860e5ed2ae50e29"
       },
       "text": "结对过程中发送的补充要求进入当前任务。空闲时，写入范围由本轮授权决定。",
       "logic": [
@@ -170,6 +170,43 @@
       ],
       "translation": {
         "text": "open 读取当前代码段，show 切换讲解和语法。jump 在定位前核对文档版本。",
+        "logic": []
+      }
+    },
+    {
+      "anchor": {
+        "path": "src/FirstRun.java",
+        "first": 1,
+        "last": 11,
+        "digest": "4642fcbcdb3582940e685def5ea94ecc602f30b2aa8d3bae14df1b081d1e5b97",
+        "label": ""
+      },
+      "text": "首次打开侧栏只显示操作提示。点击登录后检查本机身份，已有登录可直接选择模型。",
+      "logic": [
+        "跳过 → 仍可查看工程图与说明",
+        "登录 → 交给本机 Codex 验证，保留输入草稿"
+      ],
+      "translation": {
+        "text": "start 在后台调用 session.login，finish 在 IDE 线程展示结果，dismiss 保存已关闭引导的偏好。",
+        "logic": []
+      }
+    },
+    {
+      "anchor": {
+        "path": "src/CodexLogin.java",
+        "first": 1,
+        "last": 12,
+        "digest": "12aa801f2b4cab9ca9e830624828be9f47262d1506e2efda7bcc3c800f87bfa6",
+        "label": ""
+      },
+      "text": "浏览器登录由本机 Codex 完成。只有对应的授权成功且账号复核通过，界面才显示已登录。",
+      "logic": [
+        "先读取本机账号",
+        "├─ 已登录 → 沿用现有账号",
+        "└─ 未登录 → 打开官方授权页并等待本次授权结果"
+      ],
+      "translation": {
+        "text": "run 读取账号、校验授权网址和 loginId，再调用 Models.status 复核登录结果。",
         "logic": []
       }
     },
@@ -930,6 +967,17 @@
     },
     {
       "anchor": {
+        "path": "tests/LoginTest.java",
+        "first": 1,
+        "last": 9,
+        "digest": "7c0325d618e2a367feefabc4297cbde56a29c959229f2b86c145374f19157705",
+        "label": ""
+      },
+      "text": "在内存中模拟授权和取消，不打开网页，也不使用真实账号。",
+      "logic": []
+    },
+    {
+      "anchor": {
         "path": "tests/ModelsTest.java",
         "first": 1,
         "last": 7,
@@ -1229,9 +1277,9 @@
       "anchor": {
         "label": "",
         "path": "src/Workbench.java",
-        "first": 866,
-        "last": 933,
-        "digest": "bede6efaf976a76da73c0c866f806583f6e89fbafbffbaa1dcafb42705fb664c"
+        "first": 875,
+        "last": 942,
+        "digest": "27dcce8e80a5e8797b2b048ae9445bf37debda663956cf307fd4000aa37b4f44"
       },
       "text": "输入框上方显示本轮范围。附加文件后仅发送所选附件，排除当前选区。",
       "logic": []
@@ -1240,8 +1288,8 @@
       "anchor": {
         "label": "",
         "path": "src/MapWindow.java",
-        "first": 567,
-        "last": 577,
+        "first": 573,
+        "last": 583,
         "digest": "2febce74788bee3789b283ba07d4e736e21d742bac8370300ef51acf39590f27"
       },
       "text": "发送前重新读取当前选区，避免使用切换文件前的位置。",
@@ -1284,8 +1332,8 @@
       "anchor": {
         "label": "",
         "path": "src/MapWindow.java",
-        "first": 583,
-        "last": 615,
+        "first": 589,
+        "last": 621,
         "digest": "75adcd19df735b1a91d862e9ecaa407d025b6805dfc09633fc2e3a28d0a35bda"
       },
       "text": "本轮快照包含授权范围内的当前文档内容，包括尚未保存的修改。",
@@ -1305,10 +1353,43 @@
     {
       "anchor": {
         "label": "",
+        "path": "src/FirstRun.java",
+        "first": 96,
+        "last": 123,
+        "digest": "220c8bab4ce1f96d83e806aa320591773fba6eb9f11be38693e88c4ca278b150"
+      },
+      "text": "登录不提交输入框中的内容。用户取消、授权失败或项目关闭时，草稿不会自动发送。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "src/CodexLogin.java",
+        "first": 39,
+        "last": 85,
+        "digest": "b0b204e04e28dedae615737244671389360d99c765c85f15972258715d192069"
+      },
+      "text": "忽略其他登录请求的回调。当前回调成功后，再从本机 Codex 核实账号。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
+        "path": "tests/LoginTest.java",
+        "first": 19,
+        "last": 64,
+        "digest": "87795064702addcf9ed42a52389ac24f0f1bf205cc639a281045c85a4828c7c6"
+      },
+      "text": "模拟取消和重试，检查登录过程中没有建立或恢复工程会话。",
+      "logic": []
+    },
+    {
+      "anchor": {
+        "label": "",
         "path": "src/Models.java",
-        "first": 76,
-        "last": 99,
-        "digest": "9a9462d6fe1742c05cbf5c6ade7896d4e637ee34359a4757b523df5eadc95b79"
+        "first": 88,
+        "last": 111,
+        "digest": "3951186438af524ebb4d6271b2aa3da4c43ebe87bf56d08bf479c8e37772cacb"
       },
       "text": "查询模型目录不会创建或占用会话，也不会发送输入草稿。",
       "logic": []
@@ -1317,8 +1398,8 @@
       "anchor": {
         "label": "",
         "path": "src/ModelPicker.java",
-        "first": 184,
-        "last": 189,
+        "first": 194,
+        "last": 199,
         "digest": "8d1cf62af3ee0a4e55b8e2e20f836d8bce69462ffa42b2e9483404a2fdba40a7"
       },
       "text": "模型和推理强度按工程保存，从下次发送起生效。",
@@ -1328,8 +1409,8 @@
       "anchor": {
         "label": "",
         "path": "src/Session.java",
-        "first": 319,
-        "last": 348,
+        "first": 334,
+        "last": 363,
         "digest": "5874047a3932f520d2c5d70c58783ba38f3349b01ebeb723d70a732c088b6853"
       },
       "text": "恢复前核对会话标识。会话被占用时停止发送，保留原绑定与草稿。",
@@ -1361,8 +1442,8 @@
       "anchor": {
         "label": "",
         "path": "src/MapWindow.java",
-        "first": 485,
-        "last": 487,
+        "first": 491,
+        "last": 493,
         "digest": "0d1c74c43804ba40545b6491bdf57fc27eb3d2d2bea22c24c36efd8fb6c22aad"
       },
       "text": "会话标识按工程保存在本机，重新打开后可恢复原会话。",
@@ -1372,8 +1453,8 @@
       "anchor": {
         "label": "",
         "path": "src/Session.java",
-        "first": 527,
-        "last": 529,
+        "first": 543,
+        "last": 545,
         "digest": "addfc0dcad2ad03fef7f086e0ae4fdf4909f93915c76cfeb125974e614687e6f"
       },
       "text": "多个选区共用本轮上下文。",
@@ -1383,8 +1464,8 @@
       "anchor": {
         "label": "",
         "path": "src/Session.java",
-        "first": 431,
-        "last": 451,
+        "first": 447,
+        "last": 467,
         "digest": "6735f4f8e67bf2c0f4adeed569e6e761a9fc0e3efccb347c1ef66e0c601d7c78"
       },
       "text": "只读取本轮授权范围内的指定行，并在编辑器中标明位置。",
@@ -1394,8 +1475,8 @@
       "anchor": {
         "label": "",
         "path": "src/MapWindow.java",
-        "first": 509,
-        "last": 516,
+        "first": 515,
+        "last": 522,
         "digest": "6524d00692e5d11a1f69c18a384cea7ae035f7ccd96e09235eff2a301b4ef9d6"
       },
       "text": "定位前核对文档版本，跳过失效的位置。",
@@ -1438,8 +1519,8 @@
       "anchor": {
         "label": "",
         "path": "src/MapWindow.java",
-        "first": 262,
-        "last": 283,
+        "first": 268,
+        "last": 289,
         "digest": "d544fc1a5bbc51271eb6e714e9617a57cb34163844f257baf7138bc7d8c76924"
       },
       "text": "遇到需要确认的事项时暂停操作，在关联代码旁显示问题。",
@@ -1471,8 +1552,8 @@
       "anchor": {
         "label": "",
         "path": "src/MapWindow.java",
-        "first": 718,
-        "last": 726,
+        "first": 724,
+        "last": 732,
         "digest": "bd31c74589c8429b6c0cd9618455e742e54c520be41a64c2812d5f4307b06d14"
       },
       "text": "文字进入回答区，代码片段交给相应的写入流程。",
@@ -1515,8 +1596,8 @@
       "anchor": {
         "label": "",
         "path": "src/MapWindow.java",
-        "first": 365,
-        "last": 409,
+        "first": 371,
+        "last": 415,
         "digest": "0c30371ee969075e81f537ea6883c800c3af5003404fc9342d753f46be8953a3"
       },
       "text": "单击写入标记可停止任务，并在原位置调整要求。",
@@ -1526,9 +1607,9 @@
       "anchor": {
         "label": "",
         "path": "src/MapWindow.java",
-        "first": 488,
-        "last": 508,
-        "digest": "15669ec8a5c8b54880ebdc74b60b67d6d4946d1d02df8ed40f23df886ecf007a"
+        "first": 494,
+        "last": 514,
+        "digest": "fa84553281fc9d8971642e747d272461219a60b5c4594dbd1f068394f439ec3d"
       },
       "text": "先使后续写入失效，再中断当前任务。继续执行须手动确认。",
       "logic": []
@@ -1592,8 +1673,8 @@
       "anchor": {
         "label": "",
         "path": "src/MapWindow.java",
-        "first": 173,
-        "last": 180,
+        "first": 179,
+        "last": 186,
         "digest": "20b8455b43d9d43d7ae650c5cc62bef3b4b8c08f75d9d2a6aacafaddd2e70811"
       },
       "text": "任务记录保留执行结果、停止位置和冲突状态。",
@@ -1603,8 +1684,8 @@
       "anchor": {
         "label": "",
         "path": "src/Workbench.java",
-        "first": 332,
-        "last": 342,
+        "first": 340,
+        "last": 350,
         "digest": "39d68e4e9c537facb8d06d5fd9f14952b2c3dc03cd176f001d71f064952f23ed"
       },
       "text": "恢复原位置并准备草稿，等待手动发送。",
@@ -1746,8 +1827,8 @@
       "anchor": {
         "label": "",
         "path": "src/Session.java",
-        "first": 277,
-        "last": 312,
+        "first": 292,
+        "last": 327,
         "digest": "a93c8a3283187f0cddb6def794123935adb313a548eca6b719ca74326fb0f3a0"
       },
       "text": "结对时按会话绑定选择工程工具或兼容入口。只读提问仍遵守本轮范围。",
@@ -1856,8 +1937,8 @@
       "anchor": {
         "label": "",
         "path": "src/Session.java",
-        "first": 615,
-        "last": 630,
+        "first": 642,
+        "last": 657,
         "digest": "8838145c9016cddc44b1b6f2d53920237d7fc78cde2faaa525b0b26e4b9547af"
       },
       "text": "补充要求与当前任务标识关联，避免误用于下一轮。",
@@ -1988,8 +2069,8 @@
       "anchor": {
         "label": "",
         "path": "src/Workbench.java",
-        "first": 623,
-        "last": 639,
+        "first": 631,
+        "last": 647,
         "digest": "f5f2a9f210c3646e92c907da1fb165d93d37d26d8e3b52835cf321c076505f8e"
       },
       "text": "运行授权限于本轮选定的本地配置。",
@@ -2770,8 +2851,8 @@
     {
       "anchor": {
         "path": "src/Session.java",
-        "first": 373,
-        "last": 374,
+        "first": 389,
+        "last": 390,
         "digest": "0435330ada9c631adc6a1f31f8c1430ea9a2ecaa0da75838ba5af4d4d4ccd347",
         "label": ""
       },

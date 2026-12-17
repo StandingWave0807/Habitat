@@ -27,15 +27,15 @@
         {
           "label": "提示将随问题发送的选区",
           "path": "src/Workbench.java",
-          "first": 866,
-          "last": 933,
-          "digest": "bede6efaf976a76da73c0c866f806583f6e89fbafbffbaa1dcafb42705fb664c"
+          "first": 875,
+          "last": 942,
+          "digest": "27dcce8e80a5e8797b2b048ae9445bf37debda663956cf307fd4000aa37b4f44"
         },
         {
           "label": "发送前再次取得真实选区",
           "path": "src/MapWindow.java",
-          "first": 567,
-          "last": 577,
+          "first": 573,
+          "last": 583,
           "digest": "2febce74788bee3789b283ba07d4e736e21d742bac8370300ef51acf39590f27"
         },
         {
@@ -74,8 +74,8 @@
         {
           "label": "为本轮准备文件快照",
           "path": "src/MapWindow.java",
-          "first": 583,
-          "last": 615,
+          "first": 589,
+          "last": 621,
           "digest": "75adcd19df735b1a91d862e9ecaa407d025b6805dfc09633fc2e3a28d0a35bda"
         },
         {
@@ -98,24 +98,45 @@
       "note": false,
       "anchors": [
         {
+          "label": "点击登录与返回原草稿",
+          "path": "src/FirstRun.java",
+          "first": 96,
+          "last": 123,
+          "digest": "220c8bab4ce1f96d83e806aa320591773fba6eb9f11be38693e88c4ca278b150"
+        },
+        {
+          "label": "浏览器授权与身份复核",
+          "path": "src/CodexLogin.java",
+          "first": 39,
+          "last": 85,
+          "digest": "b0b204e04e28dedae615737244671389360d99c765c85f15972258715d192069"
+        },
+        {
+          "label": "取消重试与会话隔离",
+          "path": "tests/LoginTest.java",
+          "first": 19,
+          "last": 64,
+          "digest": "87795064702addcf9ed42a52389ac24f0f1bf205cc639a281045c85a4828c7c6"
+        },
+        {
           "label": "只读模型目录",
           "path": "src/Models.java",
-          "first": 76,
-          "last": 99,
-          "digest": "9a9462d6fe1742c05cbf5c6ade7896d4e637ee34359a4757b523df5eadc95b79"
+          "first": 88,
+          "last": 111,
+          "digest": "3951186438af524ebb4d6271b2aa3da4c43ebe87bf56d08bf479c8e37772cacb"
         },
         {
           "label": "在工程中选择模型",
           "path": "src/ModelPicker.java",
-          "first": 184,
-          "last": 189,
+          "first": 194,
+          "last": 199,
           "digest": "8d1cf62af3ee0a4e55b8e2e20f836d8bce69462ffa42b2e9483404a2fdba40a7"
         },
         {
           "label": "建立或恢复工程绑定",
           "path": "src/Session.java",
-          "first": 319,
-          "last": 348,
+          "first": 334,
+          "last": 363,
           "digest": "5874047a3932f520d2c5d70c58783ba38f3349b01ebeb723d70a732c088b6853"
         },
         {
@@ -135,15 +156,15 @@
         {
           "label": "保存本机会话绑定",
           "path": "src/MapWindow.java",
-          "first": 485,
-          "last": 487,
+          "first": 491,
+          "last": 493,
           "digest": "0d1c74c43804ba40545b6491bdf57fc27eb3d2d2bea22c24c36efd8fb6c22aad"
         },
         {
           "label": "在同一轮处理多个位置",
           "path": "src/Session.java",
-          "first": 527,
-          "last": 529,
+          "first": 543,
+          "last": 545,
           "digest": "addfc0dcad2ad03fef7f086e0ae4fdf4909f93915c76cfeb125974e614687e6f"
         }
       ],
@@ -161,15 +182,15 @@
         {
           "label": "检查文件和行号",
           "path": "src/Session.java",
-          "first": 431,
-          "last": 451,
+          "first": 447,
+          "last": 467,
           "digest": "6735f4f8e67bf2c0f4adeed569e6e761a9fc0e3efccb347c1ef66e0c601d7c78"
         },
         {
           "label": "跟随到有效的来源",
           "path": "src/MapWindow.java",
-          "first": 509,
-          "last": 516,
+          "first": 515,
+          "last": 522,
           "digest": "6524d00692e5d11a1f69c18a384cea7ae035f7ccd96e09235eff2a301b4ef9d6"
         },
         {
@@ -208,8 +229,8 @@
         {
           "label": "在实现位置提出问题",
           "path": "src/MapWindow.java",
-          "first": 262,
-          "last": 283,
+          "first": 268,
+          "last": 289,
           "digest": "d544fc1a5bbc51271eb6e714e9617a57cb34163844f257baf7138bc7d8c76924"
         },
         {
@@ -241,8 +262,8 @@
         {
           "label": "接收真实输出片段",
           "path": "src/MapWindow.java",
-          "first": 718,
-          "last": 726,
+          "first": 724,
+          "last": 732,
           "digest": "bd31c74589c8429b6c0cd9618455e742e54c520be41a64c2812d5f4307b06d14"
         },
         {
@@ -281,16 +302,16 @@
         {
           "label": "在光标位置停止写入",
           "path": "src/MapWindow.java",
-          "first": 365,
-          "last": 409,
+          "first": 371,
+          "last": 415,
           "digest": "0c30371ee969075e81f537ea6883c800c3af5003404fc9342d753f46be8953a3"
         },
         {
           "label": "同步停止文档写入",
           "path": "src/MapWindow.java",
-          "first": 488,
-          "last": 508,
-          "digest": "15669ec8a5c8b54880ebdc74b60b67d6d4946d1d02df8ed40f23df886ecf007a"
+          "first": 494,
+          "last": 514,
+          "digest": "fa84553281fc9d8971642e747d272461219a60b5c4594dbd1f068394f439ec3d"
         },
         {
           "label": "核对是否可以还原",
@@ -349,15 +370,15 @@
         {
           "label": "更新结果与代码位置",
           "path": "src/MapWindow.java",
-          "first": 173,
-          "last": 180,
+          "first": 179,
+          "last": 186,
           "digest": "20b8455b43d9d43d7ae650c5cc62bef3b4b8c08f75d9d2a6aacafaddd2e70811"
         },
         {
           "label": "从上次位置继续",
           "path": "src/Workbench.java",
-          "first": 332,
-          "last": 342,
+          "first": 340,
+          "last": 350,
           "digest": "39d68e4e9c537facb8d06d5fd9f14952b2c3dc03cd176f001d71f064952f23ed"
         },
         {
@@ -477,8 +498,8 @@
         {
           "label": "按模式选择工程工具入口",
           "path": "src/Session.java",
-          "first": 277,
-          "last": 312,
+          "first": 292,
+          "last": 327,
           "digest": "a93c8a3283187f0cddb6def794123935adb313a548eca6b719ca74326fb0f3a0"
         },
         {
@@ -571,8 +592,8 @@
         {
           "label": "补充到本轮",
           "path": "src/Session.java",
-          "first": 615,
-          "last": 630,
+          "first": 642,
+          "last": 657,
           "digest": "8838145c9016cddc44b1b6f2d53920237d7fc78cde2faaa525b0b26e4b9547af"
         }
       ],
@@ -686,8 +707,8 @@
         {
           "label": "授权本轮测试",
           "path": "src/Workbench.java",
-          "first": 623,
-          "last": 639,
+          "first": 631,
+          "last": 647,
           "digest": "f5f2a9f210c3646e92c907da1fb165d93d37d26d8e3b52835cf321c076505f8e"
         },
         {

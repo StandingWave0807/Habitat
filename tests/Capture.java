@@ -38,7 +38,7 @@ final class Capture {
         }
         var desk=p.workbench;desk.sync();
         var orig=desk.getSize();String original=p.question.getText();
-        for(int width:desk.library.showing()||name.equals("chat")||name.equals("topics")||name.equals("start")||name.equals("pro-start")||name.equals("pro-map")||name.equals("confirm")||name.equals("pair-start")||name.equals("pair-write")?new int[]{360,252,206,460}:new int[]{360,252,460}){
+        for(int width:desk.library.showing()||name.equals("chat")||name.equals("topics")||name.equals("start")||name.equals("intro")||name.equals("auth")||name.equals("ready")||name.equals("pro-start")||name.equals("pro-map")||name.equals("confirm")||name.equals("pair-start")||name.equals("pair-write")?new int[]{360,252,206,460}:new int[]{360,252,460}){
             if(width==252&&name.equals("start"))p.question.setText("检查边界条件是否与约定一致。\n现有测试能否区分单次扣减与按倍数扣减？\n"+"请核对零值和临界值的覆盖范围。".repeat(12));
             else p.question.setText(original);
             desk.setSize(width, width==252?560:740);
@@ -82,7 +82,7 @@ final class Capture {
                 throw new AssertionError("model button outside composer "+name+" "+width);
             if(modes.getX()+modes.getWidth()>actions.getX())
                 throw new AssertionError("composer controls overlap "+name+" "+width+" / "+modes.getWidth()+" + "+actions.getWidth()+" > "+desk.controls.getWidth());
-            if(f.getWidth()<Math.min(200,width-Ink.s(20)) || f.sc.getHeight()>180 || desk.send.getWidth()<25 || desk.send.getX()+desk.send.getWidth()>desk.send.getParent().getWidth()+1)
+            if(f.getWidth()<Math.min(200,width-Ink.s(20)) || f.sc.getHeight()>180 || desk.send.isVisible()&&(desk.send.getWidth()<25 || desk.send.getX()+desk.send.getWidth()>desk.send.getParent().getWidth()+1))
                 throw new AssertionError("composer did not fit "+width+" / "+f.sc.getHeight()+" / "+f.getWidth());
             if(width==252&&name.equals("start")&&f.sc.getViewport().getViewSize().height<=f.sc.getHeight())throw new AssertionError("long text did not scroll");
             if(name.equals("topics")){
@@ -97,6 +97,15 @@ final class Capture {
                 var fm=jump.getFontMetrics(jump.getFont());
                 var at=Ink.fitLocation(fm,"a-very-long-unbroken-source-name.java  L123",Ink.s(80));
                 if(!at.endsWith("L123")||fm.stringWidth(at)>Ink.s(80))throw new AssertionError(at);
+            }
+            if(java.util.Set.of("intro","auth","ready").contains(name)){
+                var first=desk.firstRun;
+                if(!first.isVisible()||first.getHeight()<Ink.s(65))throw new AssertionError("missing login UI "+width);
+                for(var button:new JButton[]{first.action,first.secondary}){
+                    if(button.isVisible()&&(button.getWidth()<button.getPreferredSize().width||
+                            button.getX()+button.getWidth()>button.getParent().getWidth()))
+                        throw new AssertionError("login clipped "+width+" "+button.getText());
+                }
             }
             if(name.equals("chat")){
                 if(desk.chats.prior.getHeight()<=0||desk.exchange.getY()<desk.chats.prior.getHeight()||

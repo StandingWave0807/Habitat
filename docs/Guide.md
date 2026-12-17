@@ -1,6 +1,6 @@
-# Habitat 2.7.6 使用指南
+# Habitat 使用指南
 
-[返回首页](../README.md)　·　[下载安装](https://github.com/StandingWave0807/Habitat/releases/tag/v2.7.6)　·　[查看 Luma 源码](../example-luma)
+[返回首页](../README.md)　·　[下载安装](https://github.com/StandingWave0807/Habitat/releases/tag/v2.8.0)　·　[查看 Luma 源码](../example-luma)
 
 | 目标 | 入口 |
 | --- | --- |
@@ -12,7 +12,7 @@
 
 ## 先看代码和图
 
-1. [下载插件和 Luma](https://github.com/StandingWave0807/Habitat/releases/tag/v2.7.6)。在 Windows 的 PyCharm 或 IntelliJ IDEA 262 系列里，用 Settings → Plugins → 齿轮 → Install Plugin from Disk 选择 `Habitat-2.7.6.jar`。已有旧版时按 IDE 提示更新和重启。
+1. [下载插件和 Luma](https://github.com/StandingWave0807/Habitat/releases/tag/v2.8.0)。在 Windows 的 PyCharm 或 IntelliJ IDEA 262 系列里，用 Settings → Plugins → 齿轮 → Install Plugin from Disk 选择 `Habitat-2.8.0.jar`。已有旧版时按 IDE 提示更新和重启。
 2. 解压 Luma，使用 PyCharm 打开包含 app.py 与 .habitat 的目录。源码包内同一示例叫 example-luma。打开 View → Tool Windows → Habitat，再看 `images/loader.py`。
 3. 从 `load_image` 上方的说明开始。查看 `None` 与空字节串的区别，再沿下载和写入两条异常路径核对缓存状态。选代码右键可添加常驻说明，或在工程图中定位。
 4. Python 3.10 以上可从样例目录运行 `python -B test_loader.py`。6 项测试使用临时文件和模拟下载，其中一项会模拟写到一半发生异常。打开工程、看图、手写说明和运行这份样例不需要 Codex 会话。
@@ -77,7 +77,13 @@ Pro 在首次对话前把侧栏留给工程图和输入框。打开文件时，�
 
 ## 开始结对
 
-请先在本机登录 Codex。Habitat 通过标准输入输出连接本机 Codex App Server，沿用已有登录。若无法启动 Codex，可在启动 IDE 前将环境变量 `HABITAT_CODEX` 设为可信 `codex.exe` 的完整路径。未指定时先检查构建时记录的安装路径，再从 `PATH` 查找。首次发送时创建工程会话。每次发送可能产生用量。
+在可信工程打开 Habitat，第一次使用时，输入框上方会显示「登录 Codex」。跳过后可从 **⋯ → 登录与入门…** 重新打开。阅读工程图和说明可以直接点「稍后」。
+
+1. 点击 **登录 Codex**。本机已登录时直接显示账号状态。需要授权时，在浏览器中完成官方登录，然后返回 IDE。登录可取消，草稿会保留。
+2. 点 **选择模型**，或点 **完成** 沿用当前配置。已有 API Key 或托管服务的配置会保留。
+3. 在编辑器选中几行，右键 **向 Codex 提问…**。核对位置，输入问题，再点 **提问**。登录不会创建会话、发送草稿或上传源码。发送请求可能产生用量。
+
+如果显示「无法启动 Codex」，点 **安装指南** 安装 [Codex CLI](https://developers.openai.com/codex/cli/)，重启 IDE 后重试。也可在启动 IDE 前将环境变量 `HABITAT_CODEX` 设为可信 `codex.exe` 的完整路径。Habitat 通过标准输入输出连接本机 Codex App Server。浏览器回调与凭据交由 Codex 处理。
 
 **会话已被占用**　在 Codex 桌面端切换会话，或关闭占用该会话的其他工程窗口，释放后点击「重新连接」。重新连接沿用原会话标识，草稿须手动发送。空闲时可点时钟，再点会话名旁的下拉箭头，选择「在 Codex 中打开」。
 
@@ -186,7 +192,7 @@ Enter 发送，Shift+Enter 换行。点时钟 → 任务 → 工具记录，查�
 
 ## 从源码构建
 
-仅安装插件时，直接使用 [Release 里的 JAR](https://github.com/StandingWave0807/Habitat/releases/tag/v2.7.6)。从源码构建需要 Windows、PowerShell 7、Python 3.10 或更高版本，以及 `PATH` 中可用的 `jar.exe`。脚本从 `%LOCALAPPDATA%\Programs` 读取 IntelliJ IDEA 和 PyCharm，构建机需要同时安装这两款 262 系列 IDE。请在仓库根目录执行以下命令。
+仅安装插件时，直接使用 [Release 里的 JAR](https://github.com/StandingWave0807/Habitat/releases/tag/v2.8.0)。从源码构建需要 Windows、PowerShell 7、Python 3.10 或更高版本，以及 `PATH` 中可用的 `jar.exe`。脚本从 `%LOCALAPPDATA%\Programs` 读取 IntelliJ IDEA 和 PyCharm，构建机需要同时安装这两款 262 系列 IDE。请在仓库根目录执行以下命令。
 
 ```powershell
 ./build.ps1
@@ -196,11 +202,13 @@ python -B example-luma/test_loader.py
 
 安装只需 `build/Habitat.jar`。构建和测试结束时会自动清理各自的临时目录。编译或打包失败会保留上一次成功的安装包。`./test.ps1 -WithMap` 另在 `build/map` 留下分发地图、说明和两套 IDE 的预览图，供后续验证使用。
 
-分发地图包含 14 项功能、80 个定位点。构建只生成分发地图。阅读操作和离线检查见 [1.9.9 讲解](Checks-1.9.9.md)。文档生成器需要 markdown-it-py。旧操作说明见 [1.0.1](Preview-1.0.1.md) 与 [1.0.2](1.0.2.md)。
+分发地图包含 14 项功能、83 个定位点。构建只生成分发地图。阅读操作和离线检查见 [1.9.9 讲解](Checks-1.9.9.md)。文档生成器需要 markdown-it-py。旧操作说明见 [1.0.1](Preview-1.0.1.md) 与 [1.0.2](1.0.2.md)。
 
 以上命令仅使用离线测试。历史 Lab、Launch、Reopen 及开启 LiveCodex 的脚本可能发送真实请求并产生用量，执行前需单独授权。
 
 ## 版本记录
+
+**[2.8.0 首次使用](Checks-2.8.0.md)**　可从插件发起 Codex 登录，完成后选择模型或回到编辑器提问。
 
 **[2.7.6 界面用语](Checks-2.7.6.md)**　Learn 和 Pro 共用操作名称、状态和错误提示。编辑器命令、工程图、会话与验收界面使用一致的术语。
 

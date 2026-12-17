@@ -26,6 +26,13 @@ final class OfflineChannel extends Session.Channel {
         return of("model",id,"id","opaque-"+id,"displayName",name,"hidden",hidden,"isDefault",id.equals("fixture"),
                 "defaultReasoningEffort",effort,"supportedReasoningEfforts",List.of(of("reasoningEffort","medium"),of("reasoningEffort",effort)));
     }
+    volatile boolean signedOut;
+    volatile int logins,cancels;
+    String url="https://auth.openai.com/oauth/authorize?state=not-recorded";
+    void completion(String login,boolean success){
+        if(success&&login.equals("offline-login"))signedOut=false;
+        add(of("method","account/login/completed","params",of("loginId",login,"success",success)));
+    }
     volatile String turn="";
     final String main,price;
     OfflineChannel(boolean javaCase){
@@ -96,7 +103,19 @@ final class OfflineChannel extends Session.Channel {
             case "account/read"->{
                 if(p.size()!=1||p.get("refreshToken").getAsBoolean())throw new AssertionError("proactive login");
                 catalogCalls.add(op);
-                reply(id,of("account",of("type","chatgpt","email","PRIVATE_FIXTURE"),"requiresOpenaiAuth",true));
+                if(signedOut){
+                    var reply=new JsonObject();reply.addProperty("id",id);
+                    var value=new JsonObject();value.add("account",JsonNull.INSTANCE);
+                    value.addProperty("requiresOpenaiAuth",true);reply.add("result",value);replies.add(reply);
+                }else reply(id,of("account",of("type","chatgpt","email","PRIVATE_FIXTURE"),"requiresOpenaiAuth",true));
+            }
+            case "account/login/start"->{
+                if(p.size()!=1||!"chatgpt".equals(p.get("type").getAsString()))throw new AssertionError("unexpected login parameters");
+                logins++;reply(id,of("type","chatgpt","loginId","offline-login","authUrl",url));
+            }
+            case "account/login/cancel"->{
+                if(!"offline-login".equals(p.get("loginId").getAsString()))throw new AssertionError("wrong login cancelled");
+                cancels++;reply(id,of("status","canceled"));
             }
             case "modelProvider/list"->{
                 catalogCalls.add(op);

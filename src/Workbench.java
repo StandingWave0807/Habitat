@@ -17,6 +17,7 @@ final class Workbench extends JPanel {
     final MapWindow.Panel ui;
     final Conversations chats;
     final ModelPicker models;
+    final FirstRun firstRun;
     final ThreadBar threadBar=new ThreadBar(this::openDesktop);
     final Key reconnect;
     final JPanel recovery;
@@ -222,7 +223,11 @@ final class Workbench extends JPanel {
         consent.add(choicesRow);activity.add(consent,BorderLayout.SOUTH);
         route=clear(null);route.setLayout(new BoxLayout(route,BoxLayout.Y_AXIS));
         reads=scroll(route);reads.setVisible(false);activity.add(reads);
-        lower.add(activity,BorderLayout.NORTH);
+        firstRun=new FirstRun(this);
+        var prompts=clear(new BorderLayout());
+        prompts.add(firstRun,BorderLayout.NORTH);
+        prompts.add(activity);
+        lower.add(prompts,BorderLayout.NORTH);
 
         controls=clear(new BorderLayout(0,0));
         access=new Key("只读","fold","本轮权限 · 默认只读",28,this::chooseAccess);
@@ -290,6 +295,9 @@ final class Workbench extends JPanel {
             prompts.add("排查问题").addActionListener(event->discuss(e.debug()));
             menu.add(prompts);
         }
+        var setup=menu.add("登录与入门…");
+        setup.setEnabled(!ui.busy&&!compose&&!pairing&&!flow.visible&&!picker.visible&&!library.showing());
+        setup.addActionListener(event->firstRun.reopen());
         if(history.isVisible())menu.add("任务与工具记录").addActionListener(event->historyMenu());
         if(!copy.isVisible()&&!response.getText().isBlank()&&!flow.visible)
             menu.add("复制答复").addActionListener(event->copy.doClick(0));
@@ -532,7 +540,7 @@ final class Workbench extends JPanel {
     void syncHeader(){
         String id=ui.session.id();
         boolean linked=Session.validId(id);
-        compactStart=(models.loading||!ui.busy&&!connecting)&&!chatFolded&&!flow.visible&&!picker.visible&&
+        compactStart=(models.loading||firstRun.working||!ui.busy&&!connecting)&&!chatFolded&&!flow.visible&&!picker.visible&&
             id==null&&chats.log.turns.isEmpty()&&welcome.getParent()==body;
         boolean visible=!compactStart&&!picker.visible&&(!flow.visible||ui.busy);
         boolean listing=visible&&!chatFolded&&chats.listOpen()&&!flow.visible;
@@ -846,6 +854,7 @@ final class Workbench extends JPanel {
     }
     void send(){
         library.close();
+        if(firstRun.working){ui.cancel();return;}
         if(ui.busy&&ui.agentActive())ui.agent.steer(ui.question.getText().strip());
         else if(ui.busy)ui.cancel();
         else if(proposal!=null){freshProposal();return;}
@@ -868,7 +877,7 @@ final class Workbench extends JPanel {
         Verification.refresh(ui);
         if(proposal!=null)freshProposal();
         if(smallMap!=(atlas.ready&&atlas.data.nodes.size()<=1))layoutMap();
-        threadBar.sync(ui.session.id(),ui.session.title());models.sync();
+        threadBar.sync(ui.session.id(),ui.session.title());models.sync();firstRun.sync();
         chats.create.setEnabled(!ui.busy);chats.topics.setEnabled(!ui.busy);
         syncHeader();
         threadBar.actions.setToolTipText("会话操作 · "+ui.session.modelInfo());
@@ -957,7 +966,7 @@ final class Workbench extends JPanel {
         fold.setEnabled(!picker.visible&&!flow.visible);
         browse.setEnabled(!picker.visible&&!flow.visible);
         follow.on(ui.follow.isSelected());
-        follow.setVisible(ui.busy&&!models.loading||ui.back.isEnabled());
+        follow.setVisible(ui.busy&&!models.loading&&!firstRun.working||ui.back.isEnabled());
         back.setVisible(ui.presence.canGoBack());history.setVisible(!toolLog.isEmpty()||ui.memory.last()!=null||!ui.presence.history.isEmpty()||ui.agent!=null&&!ui.agent.ledger.isEmpty());
         undo.setToolTipText(flow.hasChanges()?"还原本次任务中无冲突的修改":"还原上次写入");
         conflict.setVisible(ui.singleConflict!=null&&!ui.busy&&!flow.visible);
@@ -976,6 +985,8 @@ final class Workbench extends JPanel {
         send.setEnabled(flow.reviewing()?!flow.scope.checking&&(!compose||!flow.deck.checked.isEmpty()):picker.visible?!picker.working&&(!bare||!ProjectFiles.review(picker.request)):!ui.cancelled||!ui.busy);
         if(proposal!=null)send.setEnabled(false);
         if(connecting)send.setEnabled(!handingOff&&!ui.cancelled);
+        // The introduction already has a cancel action. Keep the composer and its draft in place.
+        send.setVisible(!firstRun.working);
         boolean isStop=ui.busy&&!agent;
         if(send.danger!=isStop){
             send.danger=isStop;send.glyph=isStop?"stop":"send";send.repaint();
@@ -1001,6 +1012,7 @@ final class Workbench extends JPanel {
                 state.equals("已读取模型列表")||pro()&&library.showing()&&library.displaysResult(ui.task)&&state.equals(ui.task.verification));
         if(compactStart&&(state.equals("尚未绑定会话")||state.equals("已读取模型列表")||models.loading&&models.popup!=null&&models.popup.isVisible()
             &&state.equals("正在读取模型列表")))redundant=true;
+        if(firstRun.working)redundant=true;
         hint.setVisible(!redundant);
         boolean actions=reopenFiles.isVisible()||delivery.isVisible()||decide.isVisible()||conflict.isVisible()||
             undo.isVisible()||trailBtn.isVisible();

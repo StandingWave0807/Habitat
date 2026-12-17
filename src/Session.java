@@ -130,6 +130,21 @@ public final class Session implements AutoCloseable {
         if(!"loaded".equals(done))throw new IOException("已取消读取模型");
         return result[0];
     }
+    // Login and catalogue access must never acquire an existing writer or create a thread.
+    CodexLogin.Result login(CodexLogin.Browser browser,java.util.function.BooleanSupplier cancelled){
+        var auth=new CodexLogin();
+        try{
+            var status=withConnection(null,(r,w)->{
+                r.login=auth;
+                var result=auth.run(w,browser,()->r.cancelled||closed||cancelled.getAsBoolean());
+                return result.name();
+            },true);
+            if(auth.timedOut)return CodexLogin.Result.TIMEOUT;
+            if("interrupted".equals(status)||cancelled.getAsBoolean())return CodexLogin.Result.CANCELLED;
+            return CodexLogin.Result.valueOf(status);
+        }catch(CodexLogin.MissingCli ex){return CodexLogin.Result.MISSING;}
+        catch(Exception ex){return auth.timedOut?CodexLogin.Result.TIMEOUT:CodexLogin.Result.FAILED;}
+    }
     private boolean nameNewThread;
     private volatile boolean closed;
     private volatile Channel connection;
@@ -234,7 +249,7 @@ public final class Session implements AutoCloseable {
                     .directory(dir.toFile()).redirectError(ProcessBuilder.Redirect.DISCARD).start();
             } catch (IOException ex) {
                 Files.deleteIfExists(dir);
-                throw ex;
+                throw new CodexLogin.MissingCli();
             }
             in = process.inputReader(UTF_8);
             out = process.outputWriter(UTF_8);
@@ -312,7 +327,7 @@ public final class Session implements AutoCloseable {
     }
 
     private void initialize(Channel w) throws IOException {
-        w.call("initialize",of("clientInfo",of("name","habitat","version","2.7.6"),
+        w.call("initialize",of("clientInfo",of("name","habitat","version","2.8.0"),
                               "capabilities",of("experimentalApi",true)));
         w.send(of("method","initialized","params",of()));
     }
@@ -350,6 +365,7 @@ public final class Session implements AutoCloseable {
     private static final class Run {
         volatile boolean cancelled;
         volatile String turn;
+        volatile CodexLogin login;
         volatile boolean awaitingAnswer;
         volatile boolean pair;
         boolean conversation;
@@ -570,8 +586,19 @@ public final class Session implements AutoCloseable {
             try {
                 for (;;) {
                     Thread.sleep(1000);
+                    var auth=r.login;
+                    if(auth!=null&&auth.deadline!=0){
+                        if(System.nanoTime()-auth.deadline<0){r.lastResponse=System.nanoTime();continue;}
+                        synchronized(this){
+                            if(running!=r||auth.deadline==0)return;
+                            auth.timedOut=true;
+                            stop();
+                        }
+                        return;
+                    }
                     // A human considering a question must not consume the model timeout.
                     if (!r.awaitingAnswer && System.nanoTime()-r.lastResponse>=(events==null?20L:240L)*1_000_000_000L) {
+                        if(auth!=null)auth.timedOut=true;
                         synchronized (this) { if (running==r && connection!=null) connection.destroy(); }
                         return;
                     }
@@ -630,6 +657,7 @@ public final class Session implements AutoCloseable {
     }
 
     private void signal(Run r, Channel w) {
+        if(r.login!=null){r.login.cancel(w);return;}
         if (r.turn==null || !r.signalled.compareAndSet(false,true)) return;
         try { w.send(of("id",-1,"method","turn/interrupt","params",of("threadId",id,"turnId",r.turn))); }
         catch(IOException ex) { w.destroy(); }

@@ -49,7 +49,7 @@ public final class OfflineProject implements ProjectActivity,ToolWindowFactory,D
                 until(()->{
                     check(!ui.workbench.atlas.message.contains("无法载入"),"invalid fixture map");
                     return ui.workbench.atlas.ready&&!com.intellij.openapi.project.DumbService.getInstance(project).isDumb();
-                },reading?this::reading:"luma".equals(System.getProperty("habitat.sample"))?this::luma:this::models);
+                },reading?this::reading:"luma".equals(System.getProperty("habitat.sample"))?this::luma:this::introduction);
             }));
             if(!reading){show.run();return;}
             a=open("src/Workbench.java");
@@ -126,6 +126,43 @@ public final class OfflineProject implements ProjectActivity,ToolWindowFactory,D
             ui.question.prompt.equals(ui.question.getAccessibleContext().getAccessibleName())&&
             ui.question.getToolTipText().equals("Enter 发送，Shift+Enter 换行，Esc 停止"),"composer labels");
     }
+    void introduction(){
+        var desk=ui.workbench;
+        var first=desk.firstRun;
+        check(first.isVisible()&&script.catalogCalls.isEmpty()&&script.logins==0,"first open accessed account");
+        Capture.take(ui,root,"intro");
+        ui.question.setText("保留草稿，不发送");
+        first.secondary.doClick(0);
+        check(!first.isVisible()&&ui.prefs.getBoolean(FirstRun.SEEN,false)&&script.catalogCalls.isEmpty(),"skip introduced side effects");
+        option("登录与入门…").doClick(0);
+        check(first.isVisible(),"missing menu");
+        script.signedOut=true;
+        first.browser=url->{if(!CodexLogin.official(url))throw new AssertionError("browser target");};
+        first.action.doClick(0);
+        until(()->first.title.getText().equals("等待授权")||!ui.busy,()->{
+            check(script.logins==1&&first.working,"browser not requested");
+            Capture.take(ui,root,"auth");
+            first.action.doClick(0);
+            until(()->!ui.busy,()->{
+                check(script.cancels==1&&!first.ready&&first.title.getText().contains("取消"),"cancel not confirmed");
+                first.action.doClick(0);
+                until(()->first.title.getText().equals("等待授权")||!ui.busy,()->{
+                    check(script.logins==2&&ui.busy,"retry login");
+                    script.completion("offline-login",true);
+                    until(()->!ui.busy,()->{
+                        check(first.ready&&first.isVisible()&&ui.session.id()==null&&script.prompts.isEmpty()&&
+                              script.starts.get()==0&&script.resumes.get()==0&&ui.question.getText().equals("保留草稿，不发送"),"login sent work");
+                        Capture.take(ui,root,"ready");
+                        first.secondary.doClick(0);
+                        check(!first.isVisible()&&ui.prefs.getBoolean(FirstRun.SEEN,false),"dismissed introduction restored");
+                        ui.question.setText("");
+                        log("First run: skip, reopen, browser, cancel, retry, confirmation. No thread or turn. Draft intact.");
+                        later(240,this::models);
+                    });
+                });
+            });
+        });
+    }
     void models(){
         check(ui.session.experience==Experience.LEARN,"fresh project");
         Capture.take(ui,root,"start");
@@ -165,7 +202,7 @@ public final class OfflineProject implements ProjectActivity,ToolWindowFactory,D
     }
     private void chooseModel(){
         var picker=ui.workbench.models;
-        check(script.catalogCalls.isEmpty(),"automatic account lookup");
+        check(script.catalogCalls.equals(java.util.List.of("account/read","account/read","account/read")),"unexpected catalog lookup");
         var owner=ui.workbench.tools;
         check(picker.button.getParent()==owner,"model button before click");
         var position=javax.swing.SwingUtilities.convertPoint(picker.button,0,0,ui.workbench);
