@@ -1,15 +1,19 @@
-[![Habitat · 同一行代码，两个光标。点击观看 16 秒演示](docs/media/habitat.png)](docs/media/pairing.gif)
+[![Habitat · 同一行代码，两个光标。点击下载 42.4 秒终剪版](docs/media/habitat.png)](https://github.com/StandingWave0807/Habitat/releases/download/v2.8.0/Habitat-2.8.0-Final.mp4)
 
 **Habitat** 把 Codex 接入 IntelliJ IDEA 和 PyCharm 的原生编辑器。选中代码就地提问，跟着金色光标看它跨文件写入。想打断时，点正在修改的那一行。
 
-**[下载插件 · 2.8.0](https://github.com/StandingWave0807/Habitat/releases/download/v2.8.0/Habitat-2.8.0.jar)**　·　[下载 Luma 示例](https://github.com/StandingWave0807/Habitat/releases/download/v2.8.0/Habitat-2.8.0-Luma.zip)　·　[16 秒宣传片 · MP4](https://github.com/StandingWave0807/Habitat/releases/download/v2.8.0/Habitat-2.8.0-Trailer.mp4)　·　[使用指南](docs/Guide.md)
+**[下载插件 · 2.8.0](https://github.com/StandingWave0807/Habitat/releases/download/v2.8.0/Habitat-2.8.0.jar)**　·　[终剪版 · 42.4 秒](https://github.com/StandingWave0807/Habitat/releases/download/v2.8.0/Habitat-2.8.0-Final.mp4)　·　[互动版 · HTML](https://github.com/StandingWave0807/Habitat/releases/download/v2.8.0/Habitat-2.8.0-Interactive.html)　·　[下载 Luma 示例](https://github.com/StandingWave0807/Habitat/releases/download/v2.8.0/Habitat-2.8.0-Luma.zip)　·　[使用指南](docs/Guide.md)
+
+用 Chrome 或 Edge 打开下载的互动版。影片在第 26 秒前停住时，点击行尾的金色 **Codex** 标记。
 
 <details>
-<summary><strong>直接观看</strong>　从工程图到写入现场</summary>
+<summary><strong>快速预览 · 16 秒</strong>　从工程图到写入现场</summary>
 
 ![在 Habitat 中登录 Codex，从工程图定位源码、展开说明并提问，跟随光标跨文件写入，点击行尾停止。](docs/media/pairing.gif)
 
-画面取自隔离的 PyCharm。模型输出与登录回调由离线脚本提供，剪辑加快了节奏，标题、文件标签和鼠标指示为后期标注。
+[下载 16 秒短片](https://github.com/StandingWave0807/Habitat/releases/download/v2.8.0/Habitat-2.8.0-Trailer.mp4)
+
+画面取自隔离的 PyCharm，经过加速剪辑。模型输出与登录回调由离线脚本提供。三维光标与点按播放器为影片特效。
 
 </details>
 
