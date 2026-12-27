@@ -1,0 +1,115 @@
+[
+  {
+    "path": "first.py",
+    "code": "def first(items):\n    return items[0]",
+    "line": 2,
+    "steps": [],
+    "witness": "([3, 7],)",
+    "observed": "3",
+    "incorrect": "7",
+    "claims": [
+      "返回序列的首个元素。",
+      "返回序列的最后一个元素。"
+    ]
+  },
+  {
+    "path": "clean.py",
+    "code": "def clean(name):\n    return name.rstrip('/')",
+    "line": 2,
+    "steps": [],
+    "witness": "('/img/',)",
+    "observed": "'/img'",
+    "incorrect": "'img/'",
+    "claims": [
+      "移除路径末尾的斜杠。",
+      "移除路径开头的斜杠。"
+    ]
+  },
+  {
+    "path": "payable.py",
+    "code": "def payable(units):\n    return units * 7 - 2",
+    "line": 2,
+    "steps": [],
+    "witness": "(2,)",
+    "observed": "12",
+    "incorrect": "10",
+    "claims": [
+      "按每件 7 元汇总后，整单减 2 元。",
+      "每件先减 2 元，再按数量汇总。"
+    ]
+  },
+  {
+    "path": "interval.py",
+    "code": "def interval(n):\n    return 2 <= n < 5",
+    "line": 2,
+    "steps": [],
+    "witness": "(5,)",
+    "observed": "False",
+    "incorrect": "True",
+    "claims": [
+      "有效区间包含 2，不包含 5。",
+      "有效区间同时包含 2 和 5。"
+    ]
+  },
+  {
+    "path": "decode.py",
+    "code": "def decode(text):\n    try:\n        return int(text)\n    except ValueError:\n        return None",
+    "line": 5,
+    "steps": [
+      {
+        "line": 3,
+        "text": "合法整数字符串转换为整数。"
+      },
+      {
+        "line": 4,
+        "text": "异常处理仅捕获 ValueError。"
+      }
+    ],
+    "witness": "('abc',)",
+    "observed": "None",
+    "incorrect": "[]",
+    "claims": [
+      "转换失败时返回 None。",
+      "转换失败时返回空列表。"
+    ]
+  },
+  {
+    "path": "fallback.py",
+    "code": "def fallback(cache, remote):\n    if cache is not None:\n        return cache\n    return remote",
+    "line": 3,
+    "steps": [],
+    "witness": "('', 'net')",
+    "observed": "''",
+    "incorrect": "'net'",
+    "claims": [
+      "缓存为空字符串时直接返回缓存值。",
+      "缓存为空字符串时返回远端值。"
+    ]
+  },
+  {
+    "path": "fresh.py",
+    "code": "def fresh(values):\n    return sorted(values)",
+    "line": 2,
+    "steps": [],
+    "witness": "([3, 5, 1],)",
+    "observed": "[1, 3, 5]",
+    "incorrect": "[5, 3, 1]",
+    "claims": [
+      "返回升序排列的新列表。",
+      "返回降序排列的新列表。"
+    ]
+  },
+  {
+    "path": "trim.py",
+    "code": "def trim(n):\n    return max(1, min(10, n))",
+    "line": 2,
+    "steps": [],
+    "witness": "(11,)",
+    "observed": "10",
+    "incorrect": "9",
+    "claims": [
+      "结果的上限为 10。",
+      "结果的上限为 9。"
+    ]
+  }
+]

@@ -1,5 +1,11 @@
-param([switch]$WithMap)
+param([switch]$WithMap, [string]$PreviewDirectory)
 $ErrorActionPreference = 'Stop'
+$cases = @(
+    'TypographyTest','ReadingTest','GuideQualityTest','GuidePacketTest','ProjectFilesTest',
+    'IdentityTest','ModelsTest','LoginTest','NoteConversionTest','MapLinksTest',
+    'EditorLayoutTest','EditorSurfaceTest'
+)
+$testSources = @($cases + @('EnglishTest','OfflineChannel') | ForEach-Object { "tests/$_.java" })
 $sources = @(& "$PSScriptRoot/build.ps1" -SourcesOnly)
 & "$PSScriptRoot/scripts/Invoke-BuildStage.ps1" {
     param($stage)
@@ -7,21 +13,44 @@ $sources = @(& "$PSScriptRoot/build.ps1" -SourcesOnly)
         & python -B docs/architecture.py
         if ($LASTEXITCODE) { throw 'Failed to prepare map' }
     }
+    & python -I -B "$PSScriptRoot/tests/recover_guides_test.py"
+    if ($LASTEXITCODE) { throw 'Historical note recovery checks failed' }
+    if ((Test-Path -LiteralPath "$PSScriptRoot/tests/vscode.test.js") -and (Get-Command node.exe -ErrorAction SilentlyContinue)) {
+        & node.exe --test --test-concurrency=1 tests/vscode.test.js tests/vscode.reader.test.js
+        if ($LASTEXITCODE) { throw 'VS Code offline checks failed' }
+    }
+    if ($PreviewDirectory) {
+        $lumaEnglish = Join-Path $stage 'Luma'
+        & python -I -B scripts/luma_english.py $lumaEnglish
+        if ($LASTEXITCODE) { throw 'English preview fixture failed' }
+    }
     foreach ($name in 'PyCharm','IntelliJ IDEA') {
         Write-Output "Offline checks on $name"
         $dir = "$env:LOCALAPPDATA\Programs\$name"
         $classes = Join-Path $stage $name
-        & "$dir\jbr\bin\javac.exe" -J-XX:ActiveProcessorCount=2 -proc:none -encoding UTF-8 -cp "$dir\lib\*;$dir\plugins\platform-testRunner-plugin\lib\modules\*" -d $classes @sources
+        & "$dir\jbr\bin\javac.exe" -J-XX:ActiveProcessorCount=2 -proc:none -encoding UTF-8 -cp "$dir\lib\*" -d $classes @sources
         if ($LASTEXITCODE) { throw "Source compilation failed for $name" }
-        $cp = "$classes;$dir\lib\*;$dir\plugins\platform-testRunner-plugin\lib\modules\*"
-        & "$dir\jbr\bin\javac.exe" -J-XX:ActiveProcessorCount=2 -proc:none -encoding UTF-8 -cp $cp -d $classes tests/ReadingTest.java tests/GuideQualityTest.java tests/StreamTest.java tests/FollowTest.java tests/SessionTest.java tests/AtlasTest.java tests/DecisionTest.java tests/ProjectFilesTest.java tests/IdentityTest.java tests/ModelsTest.java tests/LoginTest.java tests/MapLinksTest.java tests/OfflineChannel.java tests/FeatureTest.java tests/PairTest.java tests/Capture.java tests/Studio.java tests/StudioChannel.java tests/StudioBudgetTest.java
+        $cp = "$classes;$dir\lib\*;$PSScriptRoot\src"
+        & "$dir\jbr\bin\javac.exe" -J-XX:ActiveProcessorCount=2 -proc:none -encoding UTF-8 -cp $cp -d $classes @testSources
         if ($LASTEXITCODE) { throw 'Test compilation failed' }
-        foreach ($test in 'ReadingTest','GuideQualityTest','StreamTest','FollowTest','AtlasTest','ProjectFilesTest','IdentityTest','ModelsTest','LoginTest','MapLinksTest','FeatureTest','PairTest','StudioBudgetTest') {
-            $extra = @()
-            if ($WithMap -and $test -eq 'FeatureTest') { $extra = @('build/map') }
-            if ($WithMap -and $test -eq 'MapLinksTest') { $extra = @('build/map',"build/map/Habitat-map-$name.png") }
-            & "$dir\jbr\bin\java.exe" -XX:ActiveProcessorCount=2 "-Djava.awt.headless=true" "-DhabitatOffline=true" -cp $cp "habitat.$test" @extra
-            if ($LASTEXITCODE) { throw "Test failed: $test" }
+        $flags = @('-XX:ActiveProcessorCount=2','-Djava.awt.headless=true','-DhabitatOffline=true')
+        foreach ($language in 'zh','en') {
+            $run = if ($language -eq 'en') { @('EnglishTest','EditorSurfaceTest') } else { $cases }
+            if ($PreviewDirectory -and $name -eq 'IntelliJ IDEA' -and $language -eq 'en') {
+                $run += 'EditorLayoutTest'
+            }
+            foreach ($test in $run) {
+                $extra = @()
+                if ($WithMap -and $test -eq 'MapLinksTest') { $extra = @('build/map') }
+                if ($PreviewDirectory -and $name -eq 'IntelliJ IDEA' -and $test -in 'EditorLayoutTest','EditorSurfaceTest') {
+                    $extra = @($PreviewDirectory)
+                    if ($language -eq 'en' -and $test -eq 'EditorLayoutTest') {
+                        $extra = @((Join-Path $PreviewDirectory 'en'), $lumaEnglish)
+                    }
+                }
+                & "$dir\jbr\bin\java.exe" @flags "-Dhabitat.language=$language" -cp $cp "habitat.$test" @extra
+                if ($LASTEXITCODE) { throw "Test failed: $test ($language)" }
+            }
         }
     }
 }

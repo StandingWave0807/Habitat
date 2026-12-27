@@ -62,7 +62,7 @@ class CacheTests(TestCase):
         with TemporaryDirectory() as directory:
             store = DiskStore(Path(directory))
             store.put("empty", b"")
-            with patch.object(loader, "cache", store), patch.object(loader, "download") as fetch:
+            with patch.object(loader, "cache", store), patch.object(loader, "download", return_value=b"remote") as fetch:
                 self.assertEqual(loader.load_image("empty"), b"")
                 fetch.assert_not_called()
 

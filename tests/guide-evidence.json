@@ -1,0 +1,189 @@
+[
+  {
+    "path": "choose.py", "line": 2, "issue": "direction",
+    "code": "def choose(rows):\n    return rows[0]",
+    "counter": "def choose(rows):\n    return rows[-1]",
+    "zh": ["返回列表的首个元素。", "返回列表的最后一个元素。"],
+    "en": ["Returns the first item in the list.", "Returns the last item in the list."]
+  },
+  {
+    "path": "names.py", "line": 1, "issue": "direction",
+    "code": "return names[-1]", "counter": "return names[0]",
+    "zh": ["返回最后一项。", "返回第一项。"],
+    "en": ["Returns the last item.", "Returns the first item."]
+  },
+  {
+    "path": "lines.py", "line": 2, "issue": "direction",
+    "code": "def normalize(line: str) -> str:\n    return line.rstrip()",
+    "counter": "def normalize(line: str) -> str:\n    return line.lstrip()",
+    "zh": ["去除文本末尾的空白。", "去除文本开头的空白。"],
+    "en": ["Removes trailing whitespace.", "Removes leading whitespace."]
+  },
+  {
+    "path": "slug.py", "line": 1, "issue": "direction",
+    "code": "return slug.lstrip('/')", "counter": "return slug.rstrip('/')",
+    "zh": ["去除路径开头的斜杠。", "去除路径末尾的斜杠。"],
+    "en": ["Strips leading slashes.", "Strips trailing slashes."]
+  },
+  {
+    "path": "ordering.py", "line": 2, "issue": "direction",
+    "code": "def order(numbers):\n    return sorted(numbers, reverse=False)",
+    "counter": "def order(numbers):\n    return sorted(numbers, reverse=True)",
+    "zh": ["返回升序列表。", "返回降序列表。"],
+    "en": ["Returns the values in ascending order.", "Returns the values in descending order."]
+  },
+  {
+    "path": "scores.py", "line": 1, "issue": "direction",
+    "code": "return sorted(results, reverse=True)", "counter": "return sorted(results)",
+    "zh": ["返回降序排列的新列表。", "返回升序排列的新列表。"],
+    "en": ["Returns a new list in descending order.", "Returns a new list in ascending order."]
+  },
+  {
+    "path": "in_range.py", "line": 2, "issue": "threshold",
+    "code": "def match(n):\n    return -3 < n <= 14",
+    "counter": "def match(n):\n    return -3 <= n <= 14",
+    "zh": ["区间包含 -2 和 14。", "区间包含 -3 和 14。"],
+    "en": ["The interval includes -2 and 14.", "The interval includes -3 and 14."]
+  },
+  {
+    "path": "cost.py", "line": 1, "issue": "fixed",
+    "code": "return n * 11 - (4 if n >= 8 else 0)",
+    "counter": "return n * 11 - (4 * n if n >= 8 else 0)",
+    "zh": ["数量达到 8 后，减免额固定为 4。", "数量达到 8 后，减免额随数量线性增长。"],
+    "en": ["From eight units, the deduction stays fixed.", "From eight units, the deduction scales with quantity."]
+  },
+  {
+    "path": "read.py", "line": 1, "issue": "thrown",
+    "code": "body = read(url)\ndisk.write(body)",
+    "zh": ["读取抛出异常时，不会执行后续写入。", "读取抛出异常时，仍会执行后续写入。"],
+    "en": ["If read(url) raises, the next write is skipped.", "If read(url) raises, it still performs the next write."]
+  },
+  {
+    "path": "commit.py", "line": 3, "issue": "rethrow",
+    "code": "except OSError:\n    undo()\n    raise",
+    "counter": "except OSError:\n    undo()\n    return",
+    "zh": ["撤销完成后重新抛出原异常。", "撤销完成后原异常被忽略。"],
+    "en": ["The handler rethrows the original error.", "The original error is suppressed."]
+  },
+  {
+    "path": "decode.py", "line": 1, "issue": "type",
+    "code": "return float(value)",
+    "counter": "return str(value)",
+    "zh": ["成功时返回浮点数。", "成功时返回字符串。"],
+    "en": ["On success, the call returns a float.", "On success, the call returns a string."]
+  },
+  {
+    "path": "result.py", "line": 1, "issue": "slice",
+    "code": "return events[:8]",
+    "counter": "return events[-8:]",
+    "zh": ["按原顺序返回前八项。", "按原顺序返回最后八项。"],
+    "en": ["The slice retains the first eight items.", "The slice takes the last 8 items."]
+  },
+  {
+    "path": "gate.py", "line": 1, "issue": "threshold",
+    "code": "if attempts >= 8:\n    return 0",
+    "counter": "if attempts >= 6:\n    return 0",
+    "zh": ["次数超过 7 时返回 0。", "次数达到 6 时返回 0。"],
+    "en": ["When attempts is above 7, return 0.", "When attempts is at least 6, return 0."]
+  },
+  {
+    "path": "delay.py", "line": 1, "issue": "bounds",
+    "code": "return max(0, min(delay, 100))",
+    "counter": "return max(0, min(delay, 90))",
+    "zh": ["延迟大于 150 时返回 100。", "延迟大于 90 时返回 90。"],
+    "en": ["Above 150, return 100.", "Above 90, return 90."]
+  },
+  {
+    "path": "Batch.java", "line": 2, "issue": "threshold",
+    "code": "int status(int attempts) {\n  if (attempts >= 7) {\n    return -2;\n  }\n  return 0;\n}",
+    "counter": "int status(int attempts) {\n  if (attempts > 7) {\n    return -2;\n  }\n  return 0;\n}",
+    "zh": ["尝试次数至少为 7 时返回 -2。", "仅当尝试次数超过 7 次时直接返回 -2。"],
+    "en": ["At least 7 attempts result in -2.", "Only when the count exceeds 7, return -2."]
+  },
+  {
+    "path": "quota.py", "line": 2, "issue": "threshold",
+    "code": "if size < 12:\n    return 0\nreturn 1",
+    "counter": "if size <= 12:\n    return 0\nreturn 1",
+    "zh": ["size 低于 12 时返回 0。", "size 不超过 12 时返回 0。"],
+    "en": ["When size is below 12, return 0.", "When size is at most 12, return 0."]
+  },
+  {
+    "path": "quota.py", "line": 1, "issue": "threshold",
+    "code": "if pages >= 5:\n    return 1",
+    "counter": "if pages < 5:\n    return 1",
+    "zh": ["页数超过 5 时返回 1。", "页数少于 5 时返回 1。"],
+    "en": ["Above 5, return 1.", "Below 5, return 1."]
+  },
+  {
+    "path": "Quota.java", "line": 1, "issue": "bounds",
+    "code": "return Math.min(Math.max(size, -20), 50);",
+    "counter": "return Math.min(Math.max(size, -20), 51);",
+    "zh": ["输出范围的下限为 -20，上限为 50。", "输出范围的下限为 -20，上限为 51。"],
+    "en": ["The lower bound is -20 and the upper bound is 50.", "The upper bound is 51."]
+  },
+  {
+    "path": "scale.py", "line": 1, "issue": "bounds",
+    "code": "return max(min(72, score), -7)",
+    "counter": "return max(min(72, score), -8)",
+    "zh": ["输入小于 -9 时返回 -7。", "输入小于 -8 时返回 -8。"],
+    "en": ["Below -9, return -7.", "Below -8, return -8."]
+  },
+  {
+    "path": "size.py", "line": 1, "issue": "bounds",
+    "code": "return min(30, max(3, size))",
+    "counter": "return min(29, max(3, size))",
+    "zh": ["将 size 限定在闭区间 [3, 30] 内。", "将 size 限定在闭区间 [3, 29] 内。"],
+    "en": ["The result lies in the closed interval [3, 30].", "The result is clamped to the closed interval [3, 29]."]
+  },
+  {
+    "path": "update.py", "line": 2, "issue": "thrown",
+    "code": "try:\n    repo.stage(item)\n    repo.publish()\nexcept TimeoutError: raise",
+    "counter": "try:\n    repo.stage(item)\nfinally:\n    repo.publish()",
+    "zh": ["repo.stage 抛出异常时，不执行 repo.publish()。", "repo.stage 抛出异常时，仍执行 repo.publish()。"],
+    "en": ["If repo.stage raises, repo.publish() never runs.", "If repo.stage raises, repo.publish() still runs."]
+  },
+  {
+    "path": "upload.py", "line": 1, "issue": "thrown",
+    "code": "value = await read_chunk()\nawait send(value)",
+    "zh": ["read_chunk() 返回 False 时调用 send(value)。", "read_chunk() 抛出错误时调用 send(value)。"],
+    "en": ["A false return from read_chunk() still calls send(value).", "If read_chunk() raises, the task calls send(value)."]
+  },
+  {
+    "path": "Channel.java", "line": 1, "issue": "thrown",
+    "code": "sink.write(data);\nsink.flush();",
+    "zh": ["sink.write(data) 抛出异常时跳过 sink.flush()。", "sink.write(data) 抛出异常时，仍调用 sink.flush()。"],
+    "en": ["If sink.write(data) throws, skip sink.flush().", "If sink.write(data) throws, sink.flush() is still called."]
+  },
+  {
+    "path": "Read.java", "line": 5, "issue": "thrown",
+    "code": "String run() throws IOException {\n  try {\n    return source.read();\n  } catch (IOException e) {\n    return mirror.load();\n  }\n}",
+    "counter": "String run() {\n  try {\n    return source.read();\n  } catch (IOException e) {\n    try { return mirror.load(); } catch (IOException ex) { return null; }\n  }\n}",
+    "zh": ["mirror.load() 正常返回 null 时，run 返回 null。", "mirror.load() 抛出 IOException 时，run 返回 null。"],
+    "en": ["If mirror.load() returns null, run returns null.", "If mirror.load() throws IOException, run returns null."],
+    "steps": [
+      [3, "首次尝试读取 source。", "The first attempt reads from source."],
+      [4, "首次读取抛出 IOException 时转入备用分支。", "An IOException selects the fallback."]
+    ]
+  },
+  {
+    "path": "cache.py", "line": 1, "issue": "earlyExit",
+    "code": "if cached is not None:\n    return cached\npayload = load(key)\nreturn payload",
+    "counter": "if cached:\n    return cached\npayload = load(key)\nreturn payload",
+    "zh": ["缓存值为空字节串时不调用 load(key)。", "缓存值为空字节串时仍调用 load(key)。"],
+    "en": ["For empty bytes, the function skips load(key).", "For empty bytes, the function still calls load(key)."]
+  },
+  {
+    "path": "user.py", "line": 2, "issue": "earlyExit",
+    "code": "if name is not None:\n    return name\nreturn_name()",
+    "counter": "if name:\n    return name\nreturn_name()",
+    "zh": ["name 为空字符串时直接返回该值。", "name 为空字符串时执行 return_name()。"],
+    "en": ["An empty string is returned unchanged.", "For an empty string, return_name() runs."]
+  },
+  {"path":"rows.py","code":"return names[0]","counter":"return names[-1]","line":1,"issue":"direction","zh":["取输入序列的首项。","取输入序列的末项。"],"en":["Picks the first element.","Picks the last element."]},
+  {"path":"suffix.py","code":"return slug.rstrip('/')","counter":"return slug.lstrip('/')","line":1,"issue":"direction","zh":["路径右端的斜杠会被删掉。","路径左端的斜杠会被删掉。"],"en":["Slashes at the end are removed.","Slashes at the start are removed."]},
+  {"path":"ordered.py","code":"return sorted(samples)","counter":"return sorted(samples, reverse=True)","line":1,"issue":"direction","zh":["结果按从小到大的顺序排列。","结果按从大到小的顺序排列。"],"en":["Values are ordered from lowest to highest.","Values are ordered from highest to lowest."]},
+  {"path":"discount.py","code":"return -7 <= amount < 19","counter":"return -7 <= amount <= 19","line":1,"issue":"threshold","zh":["-7 属于有效区间，19 不属于。","-7 和 19 都属于有效区间。"],"en":["The range includes -7 but not 19.","-7 and 19 are both within the range."]},
+  {"path":"date.py","code":"return -8 < age <= 12","counter":"return -8 <= age < 12","line":1,"issue":"threshold","zh":["有效区间为 (-8, 12]。","有效区间为 [-8, 12)。"],"en":["The valid interval is (-8, 12].","The valid interval is [-8, 12)."]},
+  {"path":"fence.py","code":"return max(1, min(10, amount))","counter":"return max(1, min(9, amount))","line":1,"issue":"bounds","zh":["输出的最大值是 10。","输出的最大值是 9。"],"en":["The maximum value is 10.","The maximum value is 9."]},
+  {"path":"Width.java","code":"return Math.min(42, Math.max(-5, size));","counter":"return Math.min(42, Math.max(-15, size));","line":1,"issue":"bounds","zh":["结果的最小值是 -5。","结果的最小值是 -15。"],"en":["The smallest value is -5.","The smallest value is -15."]}
+]

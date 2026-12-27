@@ -1,51 +1,41 @@
 <idea-plugin>
- <id>local.habitat.map</id><name>Habitat</name><version>2.8.0</version>
+ <id>local.habitat.map</id><name>Habitat</name><version>2.13.1</version>
  <vendor>Habitat</vendor>
- <description>Pair with Codex through native JetBrains tools, persistent code notes and a shared project graph.</description>
+ <description>Read and maintain code explanations in the editor. Follow cited lines to their source and tests, ask about a selection, or generate notes with Codex.</description>
  <idea-version since-build="262" until-build="262.*"/>
  <depends>com.intellij.modules.platform</depends>
  <depends>com.intellij.modules.lang</depends>
- <depends>intellij.testRunner.plugin</depends>
  <extensions defaultExtensionNs="com.intellij">
-  <toolWindow id="Habitat" anchor="right" factoryClass="habitat.MapWindow"/>
-  <fileEditorProvider implementation="habitat.AtlasEditorProvider"/>
+  <projectConfigurable parentId="tools" id="habitat.editor.settings" displayName="Habitat" instance="habitat.HabitatSettings"/>
   <projectService serviceImplementation="habitat.NoteLayer"/>
+  <notificationGroup id="Habitat.Guides" displayType="BALLOON"/>
+  <statusBarWidgetFactory id="Habitat.Guides" implementation="habitat.GuideActions$Indicator"/>
  </extensions>
  <projectListeners>
   <listener class="habitat.NoteLayer$Files" topic="com.intellij.openapi.fileEditor.FileEditorManagerListener"/>
  </projectListeners>
  <actions>
-  <action id="Habitat.AskHere" class="habitat.MapWindow$AskHere" text="向 Codex 提问…" description="将选区添加到 Habitat 输入框，确认后发送">
+  <group id="Habitat.Editor" text="Habitat" popup="true">
    <add-to-group group-id="EditorPopupMenu" anchor="last"/>
-  </action>
-  <action id="Habitat.ReadLine" class="habitat.ReadingLens$Here" text="分析当前行" description="在本机查看语法说明和示例，不发送源码">
-   <add-to-group group-id="EditorPopupMenu" anchor="after" relative-to-action="Habitat.AskHere"/>
-  </action>
-  <action id="Habitat.DraftGuide" class="habitat.GuideDesk$Draft" text="生成代码说明…" description="由 Codex 根据选区生成说明草稿，确认后保存">
-   <add-to-group group-id="EditorPopupMenu" anchor="after" relative-to-action="Habitat.AskHere"/>
-  </action>
-  <action id="Habitat.RecoverGuide" class="habitat.GuideDesk$Recover" text="重新关联说明…" description="将当前文件中失去关联的说明重新关联至选区">
-   <add-to-group group-id="EditorPopupMenu" anchor="after" relative-to-action="Habitat.DraftGuide"/>
-  </action>
-  <action id="Habitat.FindOnMap" class="habitat.MapWindow$FindOnMap" text="在工程图中定位" description="从光标或选区查找对应的功能">
-   <add-to-group group-id="EditorPopupMenu" anchor="after" relative-to-action="Habitat.AskHere"/>
-  </action>
-  <action id="Habitat.PinNote" class="habitat.MapWindow$PinNote" text="添加或编辑说明…" description="在代码上方显示，保存到 .habitat/project.hab">
-   <add-to-group group-id="EditorPopupMenu" anchor="after" relative-to-action="Habitat.FindOnMap"/>
-  </action>
-  <action id="Habitat.ImportNote" class="habitat.NoteConversion$Import" text="转换为代码说明" description="将注释保存到 .hab 文件并从源码中移除">
-   <add-to-group group-id="EditorPopupMenu" anchor="after" relative-to-action="Habitat.PinNote"/>
-  </action>
-  <action id="Habitat.ExportNote" class="habitat.NoteConversion$Export" text="嵌入源码" description="将代码说明作为注释写入当前文件">
-   <add-to-group group-id="EditorPopupMenu" anchor="after" relative-to-action="Habitat.ImportNote"/>
-  </action>
-  <action id="Habitat.ExtendNote" class="habitat.NoteConversion$Extend" text="扩展说明到选区" description="将选区纳入现有说明范围">
-   <add-to-group group-id="EditorPopupMenu" anchor="after" relative-to-action="Habitat.ExportNote"/>
-  </action>
+   <action id="Habitat.AskHere" class="habitat.EditorQuestions$Ask" text="询问此处代码…" description="仅发送当前选区或光标所在行与问题"/>
+   <action id="Habitat.DraftGuide" class="habitat.GuideDesk$Draft" text="生成代码说明…" description="由 Codex 根据选区生成说明草稿，确认后保存"/>
+   <action id="Habitat.Rewrite" class="habitat.GuideRevision" text="改写并生成说明…" description="由 Codex 在同一轮生成选区代码和说明"/>
+   <separator/>
+   <action id="Habitat.PinNote" class="habitat.EditorQuestions$Pin" text="添加或编辑说明…" description="保存在 .habitat/project.hab"/>
+   <action id="Habitat.ReviewNotes" class="habitat.ReviewNotes" text="核对说明…" description="查看当前文件需要核对或重新关联的说明"/>
+   <action id="Habitat.DocumentScope" class="habitat.GuideActions$Scope" text="补写代码说明…" description="确认范围后补写文件或目录中的说明">
+    <add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
+   </action>
+   <separator/>
+   <action id="Habitat.ImportNote" class="habitat.NoteConversion$Import" text="转换为代码说明" description="将注释保存为说明并从源码中移除"/>
+   <action id="Habitat.ExportNote" class="habitat.NoteConversion$Export" text="嵌入源码" description="将说明作为注释写入当前文件"/>
+   <action id="Habitat.ExtendNote" class="habitat.NoteConversion$Extend" text="扩展说明到选区" description="将选区纳入现有说明范围"/>
+  </group>
+  <group id="Habitat.Tools" text="Habitat" popup="true">
+   <add-to-group group-id="ToolsMenu" anchor="last"/>
+   <action id="Habitat.ToggleNotes" class="habitat.GuideActions$Toggle" text="显示代码说明"/>
+   <reference ref="Habitat.ReviewNotes"/>
+   <action id="Habitat.DocumentProject" class="habitat.GuideActions$All" text="补写工程说明…"/>
+  </group>
  </actions>
 </idea-plugin>
-
-
-
-
-

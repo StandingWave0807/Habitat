@@ -61,6 +61,20 @@
           "last": 59,
           "digest": "0646ef3c0371066400cc09f0e645916d5302fb84367565e2b2546ff90981188b",
           "label": "下载异常后仍能读取旧缓存"
+        },
+        {
+          "path": "test_loader.py",
+          "first": 61,
+          "last": 67,
+          "digest": "b7d696bee6651a62947ca79c2d0e4cbae7fa3d87911e4d836a3f15e2e23a5d89",
+          "label": "空字节串仍命中缓存"
+        },
+        {
+          "path": "test_loader.py",
+          "first": 69,
+          "last": 87,
+          "digest": "bf80f1d431238c0c3b04026a5afd5f4c38215855d2ab29b77290d1dfc08c5fb0",
+          "label": "写入中断后不回滚已写入的内容"
         }
       ],
       "decisions": [

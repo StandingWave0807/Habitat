@@ -72,15 +72,13 @@ public final class ReadingTest {
             catch(java.io.IOException expected){}
             expect(ProjectNotes.locate(book.all(),"price.py","total + 1").isEmpty()&&
                 ProjectNotes.locate(book.all(),"price.py","total").getFirst().text().equals("我的原注释"),"stale note or erased author");
-            var log=new Conversations.Log();
-            for(int i=0;i<68;i++)log.add(new Conversations.Turn("t"+i,"问题"+i,"回答",a));
-            var copy=Conversations.Log.load(log.save());
-            expect(copy.turns.size()==60&&copy.forCode(a).equals("t67")&&copy.topic("t7").isEmpty(),"topic retention");
-            expect(copy.forCode(new Anchor("other.py",1,1,a.digest())).isEmpty(),"wrong project file");
-            expect(Conversations.Log.load("{").turns.isEmpty(),"malformed history");
+            var intro=ProjectNotes.intro("entry.py","\"\"\"下载失败时保留缓存。\"\"\"\ndef fetch():\n    pass");
+            var frame=ProjectNotes.readingOutline("entry.py",3,List.of(),List.of()).getFirst();
+            expect(intro!=null&&frame.reference(intro)==intro&&frame.reference(null)==null,"authored documentation only");
+            frame.notes.add(new ProjectNotes.Note(a,"手写说明",List.of()));expect(frame.reference(intro)==frame.notes.getFirst(),"saved note wins");
         }finally{
             Files.deleteIfExists(root.resolve(".habitat/project.hab"));Files.deleteIfExists(root.resolve(".habitat"));Files.deleteIfExists(root);
         }
-        System.out.println("Reading policy, human edits, sample opt-in and conversation retention PASS.");
+        System.out.println("Reading, human edits and source documentation PASS.");
     }
 }

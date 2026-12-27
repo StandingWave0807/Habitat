@@ -1,0 +1,125 @@
+[
+  {
+    "code": "return []", "line": 1,
+    "zh": ["不会返回 None。", "不会返回空列表。"],
+    "en": ["The function does not return None.", "The function does not return an empty list."]
+  },
+  {
+    "code": "return None", "line": 1,
+    "zh": ["不返回空字典。", "从不返回 None。"],
+    "en": ["This branch never returns an empty dictionary.", "This branch never returns None."]
+  },
+  {
+    "code": "except OSError:\n    return None", "line": 1,
+    "zh": ["该分支不会捕获所有异常。", "该分支捕获所有异常。"],
+    "en": ["This handler never catches all exceptions.", "This handler catches all exceptions."]
+  },
+  {
+    "code": "if cached is not None:\n    return cached",
+    "line": 2,
+    "zh": ["cached 不为 None 时，返回缓存值。", "cached 为 None 时，返回缓存值。"],
+    "en": ["If cached is not None, return cached.", "If cached is None, return cached."]
+  },
+  {
+    "code": "if not force_refresh:\n    cache.get(url)",
+    "line": 1,
+    "zh": ["force_refresh 为真时跳过缓存读取。", "force_refresh 为真时，读取缓存。"],
+    "en": ["A forced refresh skips the lookup.", "If force_refresh is true, read the cache."]
+  },
+  {
+    "code": "if status >= 500:\n    retry()",
+    "line": 1,
+    "zh": ["status ≥ 500 时重试。", "status > 500 时重试。"],
+    "en": ["A status >= 500 triggers a retry.", "A status > 500 triggers a retry."]
+  },
+  {
+    "code": "except TimeoutError:\n    return fallback()",
+    "line": 1,
+    "zh": ["捕获 TimeoutError 后执行备用查询。", "捕获所有异常并执行备用查询。"],
+    "en": ["The handler catches TimeoutError.", "This handler catches all exceptions."]
+  },
+  {
+    "code": "if not matches:\n    return []",
+    "line": 2,
+    "zh": ["无匹配项时返回空列表。", "无匹配项时返回 None。"],
+    "en": ["The branch returns an empty list.", "The branch returns None."]
+  },
+  {
+    "code": "os.replace(temp, target)",
+    "line": 1,
+    "zh": ["os.replace 将临时文件移至目标路径。", "os.rename 将临时文件移至目标路径。"],
+    "en": ["os.replace moves the temporary file to the target path.", "os.rename moves the temporary file to the target path."]
+  },
+  {
+    "code": "with mutex:\n    total += count",
+    "line": 2,
+    "zh": ["持有 mutex 期间更新 total。", "我们拿到锁之后顺手更新 total。"],
+    "en": ["The update runs while the lock is held.", "Once you grab the lock, just update the total."]
+  },
+  {
+    "code": "await db.commit()",
+    "line": 1,
+    "zh": ["当前协程等待事务提交完成。", "提交事务即可确保系统稳定。"],
+    "en": ["The coroutine waits for the commit to complete.", "This commit never fails."]
+  },
+  {
+    "path": "Limits.java",
+    "code": "int delay(int count) {\n    if (count >= 3) {\n        return -1;\n    }\n    return 0;\n}",
+    "line": 3,
+    "zh": ["count ≥ 3 时直接返回 -1。", "count > 3 时直接返回 -1。"],
+    "en": ["When count >= 3, return -1.", "When count > 3, return -1."]
+  },
+  {
+    "path": "Limits.java",
+    "code": "int delay(int count) {\n    if (count >= 3) {\n        return -1;\n    }\n    return 0;\n}",
+    "line": 5,
+    "zh": ["count < 3 时返回 0。", "count <= 3 时返回 0。"],
+    "en": ["When count < 3, return 0.", "When count <= 3, return 0."]
+  },
+  {
+    "path": "Limits.java",
+    "code": "int delay(final long size) {\n    if (size > 10) {\n        return -1;\n    }\n    return 0;\n}",
+    "line": 5,
+    "zh": ["size ≤ 10 时返回 0。", "size > 10 时返回 0。"],
+    "en": ["If size <= 10, return 0.", "If size > 10, return 0."]
+  },
+  {
+    "path": "Limits.java",
+    "code": "int delay(double time) {\n    if (time >= 3) {\n        return -1;\n    }\n    return 0;\n}",
+    "line": 5,
+    "zh": ["未提前退出时返回 0。", "返回 0 必然意味着 time < 3。"],
+    "en": ["The remaining cases return zero.", "Returning zero implies time < 3."]
+  },
+  {
+    "path": "Limits.java",
+    "code": "int delay(int size) {\n    if (size >= 3) {\n        log(size);\n    }\n    return 0;\n}",
+    "line": 5,
+    "zh": ["执行到此处时返回 0。", "仅在 size < 3 时返回 0。"],
+    "en": ["Normal execution returns zero.", "The function returns zero only if size < 3."]
+  },
+  {
+    "path": "Limits.java",
+    "code": "int delay(int size) {\n    if (size >= 3 && enabled) {\n        return -1;\n    }\n    return 0;\n}",
+    "line": 5,
+    "zh": ["未提前退出时返回 0。", "返回 0 必然意味着 size < 3。"],
+    "en": ["The remaining cases return zero.", "Returning zero implies size < 3."]
+  },
+  {
+    "code": "if count >= 5:\n    return count",
+    "line": 2,
+    "zh": ["count >= 5 时直接返回计数。", "count < 5 时直接返回计数。"],
+    "en": ["If count >= 5, return the count.", "If count < 5, return the count."]
+  },
+  {
+    "code": "db.save(order)\ndb.commit()",
+    "line": 1,
+    "zh": ["db.save(order) 抛出异常时，本次调用跳过 db.commit()。", "调用 db.save(order) → db.commit()。"],
+    "en": ["An error in db.save(order) skips db.commit().", "db.save(order) → db.commit()."]
+  },
+  {
+    "code": "save(clean(data))\ncommit()",
+    "line": 1,
+    "zh": ["save(clean(data)) 失败时跳过 commit()。", "调用 save(clean(data))、commit()。"],
+    "en": ["An error in save(clean(data)) skips commit().", "save(clean(data)), commit()."]
+  }
+]

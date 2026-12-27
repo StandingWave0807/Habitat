@@ -1,0 +1,158 @@
+[
+  {
+    "path": "latest.py",
+    "code": "def latest(stamp):\n    return stamp[-1]",
+    "line": 2,
+    "steps": [],
+    "witness": "([2, 4, 9],)",
+    "observed": "9",
+    "incorrect": "2",
+    "claims": [
+      "取时间序列的末项。",
+      "取时间序列的首项。"
+    ]
+  },
+  {
+    "path": "lowest.py",
+    "code": "def lowest(items):\n    return sorted(items, reverse=True)",
+    "line": 2,
+    "steps": [],
+    "witness": "([3, 6, 4],)",
+    "observed": "[6, 4, 3]",
+    "incorrect": "[3, 4, 6]",
+    "claims": [
+      "较大的数值排在前面。",
+      "较小的数值排在前面。"
+    ]
+  },
+  {
+    "path": "sanitize.py",
+    "code": "def sanitize(name):\n    return name.lstrip('_')",
+    "line": 2,
+    "steps": [],
+    "witness": "('__a__',)",
+    "observed": "'a__'",
+    "incorrect": "'__a'",
+    "claims": [
+      "移除名称开头的下划线。",
+      "移除名称末尾的下划线。"
+    ]
+  },
+  {
+    "path": "inside.py",
+    "code": "def inside(offset):\n    return -3 < offset <= 11",
+    "line": 2,
+    "steps": [],
+    "witness": "(-3,)",
+    "observed": "False",
+    "incorrect": "True",
+    "claims": [
+      "允许的偏移量属于区间 (-3, 11]。",
+      "允许的偏移量属于区间 [-3, 11)。"
+    ]
+  },
+  {
+    "path": "depth.py",
+    "code": "def depth(count):\n    return min(21, max(3, count))",
+    "line": 2,
+    "steps": [],
+    "witness": "(1,)",
+    "observed": "3",
+    "incorrect": "2",
+    "claims": [
+      "最少保留 3 个层级。",
+      "最少保留 2 个层级。"
+    ]
+  },
+  {
+    "path": "ticket.py",
+    "code": "def ticket(count):\n    return count * 12 + 4",
+    "line": 2,
+    "steps": [],
+    "witness": "(3,)",
+    "observed": "40",
+    "incorrect": "48",
+    "claims": [
+      "每份 12 元，整单另收 4 元。",
+      "每份 12 元，每份另收 4 元。"
+    ]
+  },
+  {
+    "path": "magnitude.py",
+    "code": "def magnitude(delta):\n    return abs(delta)",
+    "line": 2,
+    "steps": [],
+    "witness": "(-8,)",
+    "observed": "8",
+    "incorrect": "-8",
+    "claims": [
+      "返回差值的绝对值。",
+      "负差值保留原有的负号。"
+    ]
+  },
+  {
+    "path": "pages.py",
+    "code": "def pages(size):\n    return (size + 9) // 10",
+    "line": 2,
+    "steps": [],
+    "witness": "(21,)",
+    "observed": "3",
+    "incorrect": "2",
+    "claims": [
+      "每页 10 条，不足一页的余项占一页。",
+      "每页 10 条，不足一页的余项会被忽略。"
+    ]
+  },
+  {
+    "path": "names.py",
+    "code": "def names(values):\n    return list(dict.fromkeys(values))",
+    "line": 2,
+    "steps": [],
+    "witness": "(['z', 'a', 'z'],)",
+    "observed": "['z', 'a']",
+    "incorrect": "['a', 'z']",
+    "claims": [
+      "去重后按首次出现的顺序返回名称。",
+      "去重后按字母顺序返回名称。"
+    ]
+  },
+  {
+    "path": "minutes.py",
+    "code": "def minutes(seconds):\n    return seconds // 60",
+    "line": 2,
+    "steps": [],
+    "witness": "(89,)",
+    "observed": "1",
+    "incorrect": "29",
+    "claims": [
+      "返回已经过去的完整分钟数。",
+      "返回不足一分钟的剩余秒数。"
+    ]
+  },
+  {
+    "path": "take.py",
+    "code": "def take(rows):\n    return rows[1:]",
+    "line": 2,
+    "steps": [],
+    "witness": "([2, 5, 8],)",
+    "observed": "[5, 8]",
+    "incorrect": "[2, 5]",
+    "claims": [
+      "仅去掉第一行。",
+      "仅去掉最后一行。"
+    ]
+  },
+  {
+    "path": "ready.py",
+    "code": "def ready(flags):\n    return all(flags)",
+    "line": 2,
+    "steps": [],
+    "witness": "([True, False],)",
+    "observed": "False",
+    "incorrect": "True",
+    "claims": [
+      "所有检查项均通过时返回真。",
+      "任一检查项通过时返回真。"
+    ]
+  }
+]

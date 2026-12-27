@@ -2,826 +2,1306 @@
   "version": 1,
   "nodes": [
     {
-      "id": "point",
-      "title": "选区提问",
-      "description": "提交前核对选区\n\n在编辑器中关联问题与源码。发送前重新核对文档，任务执行期间可追加要求。\n\n设计题  1、4、15",
-      "x": 0,
-      "y": 0,
-      "state": 5,
+      "id": "NoteLayer",
+      "title": "编辑器说明",
+      "description": "编辑器只展示当前文件能定位的说明。异步计算结束时，文件或版本已变化的结果会被丢弃。",
+      "state": 3,
       "note": false,
       "anchors": [
         {
-          "label": "在当前位置打开讨论",
-          "path": "src/MapWindow.java",
-          "first": 33,
-          "last": 59,
-          "digest": "ccb438affa4349f87ddbe2b09d0816815a282a65ea6804b15990b7170414bc2d"
-        },
-        {
-          "label": "发出前核对问题所在的代码",
-          "path": "src/Conversations.java",
-          "first": 324,
-          "last": 370,
-          "digest": "fbb82601019b4d95fd85349655e3c67b7c721e5dafdb33cf936692a4f29de166"
-        },
-        {
-          "label": "提示将随问题发送的选区",
-          "path": "src/Workbench.java",
-          "first": 875,
-          "last": 942,
-          "digest": "27dcce8e80a5e8797b2b048ae9445bf37debda663956cf307fd4000aa37b4f44"
-        },
-        {
-          "label": "发送前再次取得真实选区",
-          "path": "src/MapWindow.java",
-          "first": 573,
-          "last": 583,
-          "digest": "2febce74788bee3789b283ba07d4e736e21d742bac8370300ef51acf39590f27"
-        },
-        {
-          "label": "从工程图选择本轮范围",
-          "path": "src/FeatureDeck.java",
-          "first": 118,
-          "last": 129,
-          "digest": "9ddfcb541dcb5b9632dad7b99a788f70c780aceb0b4c221c7f542936e4897a9a"
-        }
-      ],
-      "workflow": "选择代码 → 提交问题 → 在关联位置查看答复"
-    },
-    {
-      "id": "scope",
-      "title": "选择提问范围",
-      "description": "只读提问按本轮附件核对\n\n工程文件在本机筛选，仅按本轮选择附加。删除文件须重新勾选并在 IDE 中确认。\n\n设计题  2、15、30",
-      "x": 248,
-      "y": 0,
-      "state": 5,
-      "note": false,
-      "anchors": [
-        {
-          "label": "检索候选文件",
-          "path": "src/ProjectFiles.java",
-          "first": 63,
-          "last": 94,
-          "digest": "c52e9aca68abea689f797ca1fcb8611eaeeb9eabf4ea6221a93d9199304ff1f4"
-        },
-        {
-          "label": "复查勾选范围",
-          "path": "src/FileReview.java",
-          "first": 240,
-          "last": 268,
-          "digest": "c83b69f9f383c0d5d8e2e7f40e4ab22aaf7e7451e516a0abf56778add8c8be3a"
-        },
-        {
-          "label": "为本轮准备文件快照",
-          "path": "src/MapWindow.java",
-          "first": 589,
-          "last": 621,
-          "digest": "75adcd19df735b1a91d862e9ecaa407d025b6805dfc09633fc2e3a28d0a35bda"
-        },
-        {
-          "label": "发送前核对每段代码",
-          "path": "src/FeatureScope.java",
-          "first": 57,
-          "last": 143,
-          "digest": "809b63f8bd6c30e973078c2200ea4f72af812eb8c55c4a60cc9cd25191529778"
-        }
-      ],
-      "workflow": "选择文件 → 核对本轮范围 → 发送一次"
-    },
-    {
-      "id": "thread",
-      "title": "工程会话",
-      "description": "同一工程复用会话标识\n\n会话被占用时保留绑定与草稿，等待手动重新连接。在 Codex 桌面端打开会话前，先释放本窗口的空闲连接。\n\n设计题  13、32",
-      "x": 496,
-      "y": 0,
-      "state": 5,
-      "note": false,
-      "anchors": [
-        {
-          "label": "点击登录与返回原草稿",
-          "path": "src/FirstRun.java",
-          "first": 96,
-          "last": 123,
-          "digest": "220c8bab4ce1f96d83e806aa320591773fba6eb9f11be38693e88c4ca278b150"
-        },
-        {
-          "label": "浏览器授权与身份复核",
-          "path": "src/CodexLogin.java",
-          "first": 39,
-          "last": 85,
-          "digest": "b0b204e04e28dedae615737244671389360d99c765c85f15972258715d192069"
-        },
-        {
-          "label": "取消重试与会话隔离",
-          "path": "tests/LoginTest.java",
-          "first": 19,
-          "last": 64,
-          "digest": "87795064702addcf9ed42a52389ac24f0f1bf205cc639a281045c85a4828c7c6"
-        },
-        {
-          "label": "只读模型目录",
-          "path": "src/Models.java",
-          "first": 88,
-          "last": 111,
-          "digest": "3951186438af524ebb4d6271b2aa3da4c43ebe87bf56d08bf479c8e37772cacb"
-        },
-        {
-          "label": "在工程中选择模型",
-          "path": "src/ModelPicker.java",
-          "first": 194,
-          "last": 199,
-          "digest": "8d1cf62af3ee0a4e55b8e2e20f836d8bce69462ffa42b2e9483404a2fdba40a7"
-        },
-        {
-          "label": "建立或恢复工程绑定",
-          "path": "src/Session.java",
-          "first": 334,
-          "last": 363,
-          "digest": "5874047a3932f520d2c5d70c58783ba38f3349b01ebeb723d70a732c088b6853"
-        },
-        {
-          "label": "在原会话中换话题",
-          "path": "src/Conversations.java",
-          "first": 152,
-          "last": 156,
-          "digest": "c75f75c3d81add1288b65ea1485ee372d49104800ebfa47d83e7e7a807856078"
-        },
-        {
-          "label": "按完整 ID 打开对话",
-          "path": "src/ThreadBar.java",
-          "first": 80,
-          "last": 84,
-          "digest": "5db36758e3e723623bc02f88c082dd3214b35f6b98aa4da2ac6d1e9bbae25503"
-        },
-        {
-          "label": "保存本机会话绑定",
-          "path": "src/MapWindow.java",
-          "first": 491,
-          "last": 493,
-          "digest": "0d1c74c43804ba40545b6491bdf57fc27eb3d2d2bea22c24c36efd8fb6c22aad"
-        },
-        {
-          "label": "在同一轮处理多个位置",
-          "path": "src/Session.java",
-          "first": 543,
-          "last": 545,
-          "digest": "addfc0dcad2ad03fef7f086e0ae4fdf4909f93915c76cfeb125974e614687e6f"
-        }
-      ],
-      "workflow": "读取工程绑定 → 恢复原会话\n若已被占用，保留草稿并提示重新连接"
-    },
-    {
-      "id": "read",
-      "title": "读取位置跟随",
-      "description": "按读取记录定位源码\n\n按行读取会产生可点击的来源。主动离开时停止跟随，文件已经改变时跳过旧坐标。\n\n设计题  2、8、9",
-      "x": 496,
-      "y": 144,
-      "state": 5,
-      "note": false,
-      "anchors": [
-        {
-          "label": "检查文件和行号",
-          "path": "src/Session.java",
-          "first": 447,
-          "last": 467,
-          "digest": "6735f4f8e67bf2c0f4adeed569e6e761a9fc0e3efccb347c1ef66e0c601d7c78"
-        },
-        {
-          "label": "跟随到有效的来源",
-          "path": "src/MapWindow.java",
-          "first": 515,
-          "last": 522,
-          "digest": "6524d00692e5d11a1f69c18a384cea7ae035f7ccd96e09235eff2a301b4ef9d6"
-        },
-        {
-          "label": "在编辑器标出读取范围",
-          "path": "src/Presence.java",
-          "first": 296,
-          "last": 298,
-          "digest": "f1b0676f7840b9e1244703c5d6cadd5b2c3c3b1039ceaa00908f5a1a6addbc6e"
-        },
-        {
-          "label": "取出核对过的原文",
-          "path": "src/FeatureTask.java",
-          "first": 46,
-          "last": 55,
-          "digest": "508bd46d376fbff41f54cd81a0d89ea4c672d0e1f0d2438f54ae6466c3b15f1e"
-        }
-      ],
-      "workflow": "收到读取位置 → 核对文件和行号 → 跟随或自行浏览"
-    },
-    {
-      "id": "clarify",
-      "title": "代码决策",
-      "description": "在相关实现处确认待定事项\n\n执行计划显示在编辑器的说明层。遇到待确认事项时暂停写入，并保留原文件中的阅读位置。\n\n设计题  5、7.2、16–21",
-      "x": 248,
-      "y": 144,
-      "state": 5,
-      "note": false,
-      "anchors": [
-        {
-          "label": "显示执行步骤与分支",
-          "path": "src/Presence.java",
-          "first": 330,
-          "last": 347,
-          "digest": "55fbffa5dbaf55a6c239fbb1c77874412494d0fa54ce921a2eca9abb7d61f265"
-        },
-        {
-          "label": "在实现位置提出问题",
-          "path": "src/MapWindow.java",
-          "first": 268,
-          "last": 289,
-          "digest": "d544fc1a5bbc51271eb6e714e9617a57cb34163844f257baf7138bc7d8c76924"
-        },
-        {
-          "label": "回到提问前的位置",
-          "path": "src/Presence.java",
-          "first": 277,
-          "last": 293,
-          "digest": "7303470f5947479e2ecf17f2c763dd3fe10fe465cfe2f15962b765ed020f310d"
-        },
-        {
-          "label": "校验分步计划和顺序",
-          "path": "src/FeatureTask.java",
-          "first": 98,
-          "last": 121,
-          "digest": "dc052f436f858164aebf60e5892e60ef7433b523facf78861dea4f667d8a09c7"
-        }
-      ],
-      "workflow": "提出分支问题 → 等待选择 → 从停下的位置继续"
-    },
-    {
-      "id": "write",
-      "title": "实时写入",
-      "description": "将增量写入编辑器文档\n\n选区改写只写选中的部分，工程结对由 Codex 通过 IDE 工具定位。收到可识别的代码片段就更新目标选区，同时检查用户是否改动了同一位置。\n\n设计题  1、10、17",
-      "x": 0,
-      "y": 144,
-      "state": 5,
-      "note": false,
-      "anchors": [
-        {
-          "label": "接收真实输出片段",
-          "path": "src/MapWindow.java",
-          "first": 724,
-          "last": 732,
-          "digest": "bd31c74589c8429b6c0cd9618455e742e54c520be41a64c2812d5f4307b06d14"
-        },
-        {
-          "label": "解码并追加有效代码",
-          "path": "src/LiveEdit.java",
-          "first": 74,
-          "last": 93,
-          "digest": "4df2b0b7530f68fcede1a5525fec6acb5083177d31c3e7b65dbd5d1e2847fef4"
-        },
-        {
-          "label": "执行 IDE 写入命令",
-          "path": "src/LiveEdit.java",
-          "first": 137,
-          "last": 173,
-          "digest": "c21bcef991b8dcb6717a13b5805df7ebd6eb4f4446a2fbbfd24fb7d40496e0a0"
-        },
-        {
-          "label": "逐段处理增量与边界",
-          "path": "src/FeatureTask.java",
-          "first": 122,
-          "last": 173,
-          "digest": "bd57c2d793a0741fd9afe431f951eb4254266b795baffd9d8fba9fe5eab54291"
-        }
-      ],
-      "workflow": "核对目标 → 逐段写入 → 检查文档版本"
-    },
-    {
-      "id": "stop",
-      "title": "停止与还原",
-      "description": "停止后仅可手动继续\n\n单击写入光标或停止按钮可中断任务。未完成且无冲突的代码段将还原。发生冲突时保留当前内容和候选修改。\n\n设计题  3、6、7.2、11、33",
-      "x": 0,
-      "y": 288,
-      "state": 5,
-      "note": false,
-      "anchors": [
-        {
-          "label": "在光标位置停止写入",
-          "path": "src/MapWindow.java",
-          "first": 371,
-          "last": 415,
-          "digest": "0c30371ee969075e81f537ea6883c800c3af5003404fc9342d753f46be8953a3"
-        },
-        {
-          "label": "同步停止文档写入",
-          "path": "src/MapWindow.java",
-          "first": 494,
-          "last": 514,
-          "digest": "fa84553281fc9d8971642e747d272461219a60b5c4594dbd1f068394f439ec3d"
-        },
-        {
-          "label": "核对是否可以还原",
-          "path": "src/LiveEdit.java",
-          "first": 107,
-          "last": 115,
-          "digest": "c92f9fb12281166f95e0ae512446da7275a80c4aa447553cd61f913b9e178be4"
-        },
-        {
-          "label": "按相反顺序回退整项任务",
-          "path": "src/FeatureFlow.java",
-          "first": 227,
-          "last": 246,
-          "digest": "d1f6de2c7266f7ef34c4417ed6e03e1780602da65b6f821b13a2b072726d8173"
-        },
-        {
-          "label": "识别自然语言停止指令",
-          "path": "src/IdeTool.java",
-          "first": 136,
-          "last": 141,
-          "digest": "5d2b582c6e1efe823616233c9e94c4926ee7b66a3daad1279ba9f2496d87fb64"
-        }
-      ],
-      "workflow": "打断当前写入 → 检查有无重叠\n发生冲突时保留双方内容，等待确认"
-    },
-    {
-      "id": "memory",
-      "title": "任务记录",
-      "description": "区分已完成、已停止和待核验\n\n目标、位置和进度保存在本机。重新打开工程时恢复记录，继续任务前需确认发送。\n\n设计题  13、29、32",
-      "x": 248,
-      "y": 288,
-      "state": 5,
-      "note": false,
-      "anchors": [
-        {
-          "label": "检索本机任务与问答",
-          "path": "src/ProjectBook.java",
-          "first": 206,
-          "last": 243,
-          "digest": "5bca6bd2a68b8eedc8eddb9f089deb75693152ea531bf04ad4af6e4e4d76aeca"
-        },
-        {
-          "label": "新建本机任务",
-          "path": "src/TaskMemory.java",
-          "first": 129,
-          "last": 137,
-          "digest": "fb9bbabd1df5417dbb1c2cbcc3909a6dcfa70af53e12be45c59a5839644c7868"
-        },
-        {
-          "label": "记录本轮任务和目标",
-          "path": "src/TaskMemory.java",
-          "first": 139,
-          "last": 153,
-          "digest": "8e704750a5c08627a04b296f0645f7de1452d49ceb93ffa79eead882af367432"
-        },
-        {
-          "label": "更新结果与代码位置",
-          "path": "src/MapWindow.java",
-          "first": 179,
-          "last": 186,
-          "digest": "20b8455b43d9d43d7ae650c5cc62bef3b4b8c08f75d9d2a6aacafaddd2e70811"
-        },
-        {
-          "label": "从上次位置继续",
-          "path": "src/Workbench.java",
-          "first": 340,
-          "last": 350,
-          "digest": "39d68e4e9c537facb8d06d5fd9f14952b2c3dc03cd176f001d71f064952f23ed"
-        },
-        {
-          "label": "显示任务和剩余位置",
-          "path": "src/FeatureFlow.java",
-          "first": 72,
-          "last": 89,
-          "digest": "4d7b828375c9013a61d9fc6a09b065313ee5a30b5d967c2576fd284d3d3701b7"
-        }
-      ],
-      "workflow": "记下目标 → 按本轮实际结果更新状态 → 从记录返回源码",
-      "decisions": [
-        "任务和代码问答只保存在本机，切换话题沿用同一个工程会话。"
-      ]
-    },
-    {
-      "id": "map",
-      "title": "工程图导航",
-      "description": "从功能到代码，再反查功能\n\n全图按功能组织。源码关联使用相对路径、行范围和摘要。原位置失效后只跟随同一文件里唯一匹配的整段内容。\n\n设计题  21–25、29、30",
-      "x": 496,
-      "y": 288,
-      "state": 5,
-      "note": false,
-      "anchors": [
-        {
-          "label": "按读者调整讲解",
-          "path": "src/Experience.java",
-          "first": 12,
-          "last": 31,
-          "digest": "4558d06ae747b202b5f5964fe723baad83a9ae0707e7316896920f24f6fbcfb3"
-        },
-        {
-          "label": "切换本机工作方式",
           "path": "src/NoteLayer.java",
-          "first": 92,
-          "last": 102,
-          "digest": "d8d5e4ff3e13ca5b541d583e8c6c9dca40127e46907c3af32e9776b8484ecd38"
+          "first": 1,
+          "last": 25,
+          "label": "编辑器说明",
+          "digest": "11856af53bf4821341ea32a0e0bc67f64edd29ff91a7d7909135ad61981f5922"
         },
         {
-          "label": "查看功能流程",
-          "path": "src/ProjectBook.java",
-          "first": 259,
-          "last": 276,
-          "digest": "6154c75e171b5a031b4e1794fcd2268d4d14adbbe52f54698d9d2851260d1c49"
+          "path": "tests/EditorLayoutTest.java",
+          "first": 1,
+          "last": 25,
+          "label": "编辑区布局与点击范围",
+          "digest": "1cb2ad135f33b161776a0da579791e9ab8d68fdf9c2dd9eb8646c2a301e75c3d"
         },
         {
-          "label": "记录设计决策",
-          "path": "src/AtlasData.java",
-          "first": 76,
-          "last": 92,
-          "digest": "e4cd421eca4dcb27333f5ae0a5932f57ae5d692773a19c82b16c4172fd874f1f"
+          "path": "tests/MapLinksTest.java",
+          "first": 1,
+          "last": 8,
+          "label": "原文定位与跨文件关联",
+          "digest": "dcbaa1c2ee9c9057a244b6aca95969af7b20fdf644924d882731e0d563fd51dc"
+        }
+      ],
+      "x": 0,
+      "y": 0
+    },
+    {
+      "id": "ProjectNotes",
+      "title": "说明存储",
+      "description": "每条说明关联到文件内的一段原文。同一段文字出现多次时，旧说明需要人工核对。",
+      "state": 3,
+      "note": false,
+      "anchors": [
+        {
+          "path": "src/ProjectNotes.java",
+          "first": 1,
+          "last": 13,
+          "label": "说明存储",
+          "digest": "f1bada509f2105735785a5cf17fe2ff66ef71c434f80604d326dd8d4cad27605"
         },
         {
-          "label": "追踪潜在影响",
-          "path": "src/AtlasData.java",
-          "first": 117,
-          "last": 139,
-          "digest": "4310773ae1346743167d53ca11abdb6184c9e7dd379ec8536aab86c2a25b1731"
+          "path": "tests/ReadingTest.java",
+          "first": 1,
+          "last": 7,
+          "label": "两种读法与人工说明",
+          "digest": "c68669529e0035da08a6ce10ec49f6f0c2a36dd98fe71fa7c8f4e9908a9ad799"
         },
         {
-          "label": "核对循环依赖和推测边界",
-          "path": "tests/AtlasTest.java",
-          "first": 58,
-          "last": 72,
-          "digest": "4e9ee158eeb82d785c6bef0ae289baa721c5d37f557865d86f838d7e1ebc22fe"
-        },
+          "path": "tests/GuidePacketTest.java",
+          "first": 1,
+          "last": 11,
+          "label": "说明生成、补写与改写",
+          "digest": "ac7288119f3373a9c57b1f54e9d50bfd14019972fda3167133011e91ed1ae086"
+        }
+      ],
+      "x": 300,
+      "y": 0
+    },
+    {
+      "id": "SourceIndex",
+      "title": "原文定位",
+      "description": "行号用于缩小查找范围。只有唯一匹配的原文可以恢复位置，重复片段不能依靠旧行号消除歧义。",
+      "state": 3,
+      "note": false,
+      "anchors": [
         {
-          "label": "用选区反查功能",
-          "path": "src/Atlas.java",
-          "first": 354,
-          "last": 410,
-          "digest": "c85cd5f65637483ba8f148e1ea61b30ec11be6c659641aacc9e01c3522131220"
-        },
-        {
-          "label": "核对移动后的代码块",
           "path": "src/SourceIndex.java",
-          "first": 27,
-          "last": 47,
-          "digest": "830e143f912bf24bee28e2cf4ed56e5727830f8641a91cdd10c3f10f2b13a99e"
+          "first": 1,
+          "last": 8,
+          "label": "原文定位",
+          "digest": "476f01fe3cb9d02ae31a319385cf3c6258ce9a7a34132496fdc2b73d769a3a16"
         },
         {
-          "label": "定位并选中源码",
-          "path": "src/Atlas.java",
-          "first": 495,
-          "last": 536,
-          "digest": "1f7be46652871889067d0bf70f17b42b19fae503b2d1165a95405c7f9a05c914"
-        },
-        {
-          "label": "从编辑器定位工程图节点",
-          "path": "src/MapWindow.java",
-          "first": 72,
-          "last": 88,
-          "digest": "58d2889bc528af0066175685157ec6ad0856abbca5b98297cff8e42a491ddae2"
+          "path": "tests/MapLinksTest.java",
+          "first": 1,
+          "last": 8,
+          "label": "原文定位与跨文件关联",
+          "digest": "dcbaa1c2ee9c9057a244b6aca95969af7b20fdf644924d882731e0d563fd51dc"
         }
       ],
-      "workflow": "选择功能 → 查看流程和影响 → 核对实现或测试",
-      "decisions": [
-        "推测的关系保留虚线，只有人确认的调用和数据流才用来追踪潜在影响。"
+      "x": 600,
+      "y": 0
+    },
+    {
+      "id": "NoteTrail",
+      "title": "复核线索",
+      "description": "保存少量代表行的摘要，供原文变化后查找候选范围。候选范围不能直接替换旧位置。",
+      "state": 3,
+      "note": false,
+      "anchors": [
+        {
+          "path": "src/NoteTrail.java",
+          "first": 1,
+          "last": 15,
+          "label": "复核线索",
+          "digest": "572844b03b77b2bbc2aa514cc2ba46f3bbbc195637f5a0577c7d3d4cb3b72cfd"
+        },
+        {
+          "path": "tests/GuidePacketTest.java",
+          "first": 1,
+          "last": 11,
+          "label": "说明生成、补写与改写",
+          "digest": "ac7288119f3373a9c57b1f54e9d50bfd14019972fda3167133011e91ed1ae086"
+        }
+      ],
+      "x": 900,
+      "y": 0
+    },
+    {
+      "id": "ReadingLens",
+      "title": "源码依据",
+      "description": "行号指向说明引用的源码。测试链接仅表示已有的关联，打开链接不会执行测试。",
+      "state": 3,
+      "note": false,
+      "anchors": [
+        {
+          "path": "src/ReadingLens.java",
+          "first": 1,
+          "last": 12,
+          "label": "源码依据",
+          "digest": "b48ccea8cc5f0f9a4d1bf63c4aa09a8201d2d98f723ab0f46d404a3ddf3fe84c"
+        },
+        {
+          "path": "tests/EditorLayoutTest.java",
+          "first": 1,
+          "last": 25,
+          "label": "编辑区布局与点击范围",
+          "digest": "1cb2ad135f33b161776a0da579791e9ab8d68fdf9c2dd9eb8646c2a301e75c3d"
+        },
+        {
+          "path": "tests/MapLinksTest.java",
+          "first": 1,
+          "last": 8,
+          "label": "原文定位与跨文件关联",
+          "digest": "dcbaa1c2ee9c9057a244b6aca95969af7b20fdf644924d882731e0d563fd51dc"
+        }
+      ],
+      "x": 0,
+      "y": 180
+    },
+    {
+      "id": "ReviewNotes",
+      "title": "重新关联",
+      "description": "核对说明时保留原文和原记录。提交新的关联范围前，再检查选区和文档版本。",
+      "state": 3,
+      "note": false,
+      "anchors": [
+        {
+          "path": "src/ReviewNotes.java",
+          "first": 1,
+          "last": 25,
+          "label": "重新关联",
+          "digest": "c4e81d180355f4cedddf4f6870a96997e57e4e8373a62e0f429c8d198ee347f4"
+        },
+        {
+          "path": "tests/GuidePacketTest.java",
+          "first": 1,
+          "last": 11,
+          "label": "说明生成、补写与改写",
+          "digest": "ac7288119f3373a9c57b1f54e9d50bfd14019972fda3167133011e91ed1ae086"
+        }
+      ],
+      "x": 300,
+      "y": 180
+    },
+    {
+      "id": "NoteConversion",
+      "title": "注释转换",
+      "description": "移动注释会同时改变源码和说明文件。撤销时只恢复本次操作涉及的记录。",
+      "state": 3,
+      "note": false,
+      "anchors": [
+        {
+          "path": "src/NoteConversion.java",
+          "first": 1,
+          "last": 25,
+          "label": "注释转换",
+          "digest": "29d7553f549a9ea62d8080f4b725673733c1d54c6dfdd133b74ddf2ad9791dea"
+        },
+        {
+          "path": "tests/NoteConversionTest.java",
+          "first": 1,
+          "last": 9,
+          "label": "注释与说明互转",
+          "digest": "cec968537c7e60e68056a4a9b72edcbf7728e83399d53614fbfffb7015e81a0b"
+        }
+      ],
+      "x": 600,
+      "y": 180
+    },
+    {
+      "id": "AtlasData",
+      "title": "跨文件索引",
+      "description": "读取旧版 atlas.json 中的显式关联。索引缺失时，当前文件的说明仍可单独读取。",
+      "state": 3,
+      "note": false,
+      "anchors": [
+        {
+          "path": "src/AtlasData.java",
+          "first": 1,
+          "last": 12,
+          "label": "跨文件索引",
+          "digest": "98be6bbd06066e4c19274dc8b399fc59a7276d71d18f184d68b8634ef24b1502"
+        },
+        {
+          "path": "tests/MapLinksTest.java",
+          "first": 1,
+          "last": 8,
+          "label": "原文定位与跨文件关联",
+          "digest": "dcbaa1c2ee9c9057a244b6aca95969af7b20fdf644924d882731e0d563fd51dc"
+        }
+      ],
+      "x": 900,
+      "y": 180
+    },
+    {
+      "id": "GuideText",
+      "title": "编辑器排版",
+      "description": "说明沿用代码字号和主题色。中英文与行内标识符一起测量，换行和点击位置来自同一次排版。",
+      "state": 3,
+      "note": false,
+      "anchors": [
+        {
+          "path": "src/GuideText.java",
+          "first": 1,
+          "last": 18,
+          "label": "编辑器排版",
+          "digest": "0572e0147ea04b3d3719c491c78342f719d505b78e86b83eb9c53c5ed7744cdb"
+        },
+        {
+          "path": "tests/EditorLayoutTest.java",
+          "first": 1,
+          "last": 25,
+          "label": "编辑区布局与点击范围",
+          "digest": "1cb2ad135f33b161776a0da579791e9ab8d68fdf9c2dd9eb8646c2a301e75c3d"
+        },
+        {
+          "path": "tests/TypographyTest.java",
+          "first": 1,
+          "last": 8,
+          "label": "混合文字与代码换行",
+          "digest": "acf9e7266a13efc81cb9fed9dfca9f535c6795ebe843a3731b0820bf86f39689"
+        }
+      ],
+      "x": 0,
+      "y": 360
+    },
+    {
+      "id": "Ink",
+      "title": "排版",
+      "description": "测量和绘制使用相同的字体与换行结果。改变字号时，需同时核对文字边界和点击范围。",
+      "state": 3,
+      "note": false,
+      "anchors": [
+        {
+          "path": "src/Ink.java",
+          "first": 1,
+          "last": 19,
+          "label": "排版",
+          "digest": "5de9b0abb4204c45d00a0bc5b50ee517dbe14aa62853500eba05522b3aebaf6c"
+        },
+        {
+          "path": "tests/TypographyTest.java",
+          "first": 1,
+          "last": 8,
+          "label": "混合文字与代码换行",
+          "digest": "acf9e7266a13efc81cb9fed9dfca9f535c6795ebe843a3731b0820bf86f39689"
+        },
+        {
+          "path": "tests/EditorLayoutTest.java",
+          "first": 1,
+          "last": 25,
+          "label": "编辑区布局与点击范围",
+          "digest": "1cb2ad135f33b161776a0da579791e9ab8d68fdf9c2dd9eb8646c2a301e75c3d"
+        }
+      ],
+      "x": 300,
+      "y": 360
+    },
+    {
+      "id": "Reply",
+      "title": "答复排版",
+      "description": "只显示文本及有限的行内样式。围栏内的代码保留缩进和标点，外部资源不会被加载。",
+      "state": 3,
+      "note": false,
+      "anchors": [
+        {
+          "path": "src/Reply.java",
+          "first": 1,
+          "last": 10,
+          "label": "答复排版",
+          "digest": "1a2439f255f5ca3906f864b74bacc50e1eb9d475688b8df3055401e5c53dccbd"
+        },
+        {
+          "path": "tests/TypographyTest.java",
+          "first": 1,
+          "last": 8,
+          "label": "混合文字与代码换行",
+          "digest": "acf9e7266a13efc81cb9fed9dfca9f535c6795ebe843a3731b0820bf86f39689"
+        }
+      ],
+      "x": 600,
+      "y": 360
+    },
+    {
+      "id": "EditorContext",
+      "title": "选区快照",
+      "description": "提问发送选中的文本，说明按整行原文定位。切换文件或修改文档会使快照失效。",
+      "state": 3,
+      "note": false,
+      "anchors": [
+        {
+          "path": "src/EditorContext.java",
+          "first": 1,
+          "last": 13,
+          "label": "选区快照",
+          "digest": "116738c09992a80f146b2033016d7c1d8ad23a683071da47474e0ae21b9df6a0"
+        },
+        {
+          "path": "tests/EditorSurfaceTest.java",
+          "first": 1,
+          "last": 16,
+          "label": "选区提问与弹窗",
+          "digest": "3fb0502d0cad617b471075eb55ab25a0451287129659dca29bd87250fcaa0483"
+        }
+      ],
+      "x": 900,
+      "y": 360
+    },
+    {
+      "id": "EditorQuestions",
+      "title": "原处提问",
+      "description": "提问只附带相对路径、起始行和所选文字。未选择代码时使用光标所在行，结果不自动保存为说明。",
+      "state": 3,
+      "note": false,
+      "anchors": [
+        {
+          "path": "src/EditorQuestions.java",
+          "first": 1,
+          "last": 14,
+          "label": "原处提问",
+          "digest": "c146b4d023801ee7194248bc0a7de04485b361f93079a917acd0092f91df5e5c"
+        },
+        {
+          "path": "tests/EditorSurfaceTest.java",
+          "first": 1,
+          "last": 16,
+          "label": "选区提问与弹窗",
+          "digest": "3fb0502d0cad617b471075eb55ab25a0451287129659dca29bd87250fcaa0483"
+        },
+        {
+          "path": "tests/IdentityTest.java",
+          "first": 1,
+          "last": 13,
+          "label": "会话复用与占用冲突",
+          "digest": "68ac598677bfc62338968fc49741f1b803ba2db3f17f05814f6fe30fb7ccf446"
+        }
+      ],
+      "x": 0,
+      "y": 540
+    },
+    {
+      "id": "EditorRequest",
+      "title": "请求生命周期",
+      "description": "每个工程一次只处理一个编辑器请求。选区失效或弹窗关闭时，停止当前请求并丢弃迟到的答复。",
+      "state": 3,
+      "note": false,
+      "anchors": [
+        {
+          "path": "src/EditorRequest.java",
+          "first": 1,
+          "last": 10,
+          "label": "请求生命周期",
+          "digest": "b39bf8d50d8f9cc59b20a827de010f7cc8d3fec664325b3515c02763336817d7"
+        },
+        {
+          "path": "tests/IdentityTest.java",
+          "first": 1,
+          "last": 13,
+          "label": "会话复用与占用冲突",
+          "digest": "68ac598677bfc62338968fc49741f1b803ba2db3f17f05814f6fe30fb7ccf446"
+        }
+      ],
+      "x": 300,
+      "y": 540
+    },
+    {
+      "id": "GuideDesk",
+      "title": "生成说明",
+      "description": "说明和代码翻译共用一次生成请求。保存前可以分别编辑，未保存的草稿不会覆盖现有记录。",
+      "state": 3,
+      "note": false,
+      "anchors": [
+        {
+          "path": "src/GuideDesk.java",
+          "first": 1,
+          "last": 15,
+          "label": "生成说明",
+          "digest": "7f49cee69c5478e868e227635127129d3e0015f7ca01d0aec8a640a4a68f6dde"
+        },
+        {
+          "path": "tests/ReadingTest.java",
+          "first": 1,
+          "last": 7,
+          "label": "两种读法与人工说明",
+          "digest": "c68669529e0035da08a6ce10ec49f6f0c2a36dd98fe71fa7c8f4e9908a9ad799"
+        },
+        {
+          "path": "tests/GuideQualityTest.java",
+          "first": 1,
+          "last": 9,
+          "label": "说明表述与局部事实",
+          "digest": "e1012f8162da7fdfe129ea7465047b9071accfcb3644b8a86992e91c7a3f6936"
+        }
+      ],
+      "x": 600,
+      "y": 540
+    },
+    {
+      "id": "GuideDraft",
+      "title": "草稿校验",
+      "description": "草稿引用的行号必须落在选区内。补写代码翻译时保留已有说明。",
+      "state": 3,
+      "note": false,
+      "anchors": [
+        {
+          "path": "src/GuideDraft.java",
+          "first": 1,
+          "last": 9,
+          "label": "草稿校验",
+          "digest": "6d6725d08bc1b81f6de2266079482204f27a6dc4f940b429d7bb7cb3409d8842"
+        },
+        {
+          "path": "tests/GuideQualityTest.java",
+          "first": 1,
+          "last": 9,
+          "label": "说明表述与局部事实",
+          "digest": "e1012f8162da7fdfe129ea7465047b9071accfcb3644b8a86992e91c7a3f6936"
+        },
+        {
+          "path": "tests/ReadingTest.java",
+          "first": 1,
+          "last": 7,
+          "label": "两种读法与人工说明",
+          "digest": "c68669529e0035da08a6ce10ec49f6f0c2a36dd98fe71fa7c8f4e9908a9ad799"
+        }
+      ],
+      "x": 900,
+      "y": 540
+    },
+    {
+      "id": "GuidePolicy",
+      "title": "表述规范",
+      "description": "检查可从源码直接核对的条件、返回值与异常类型。通过检查不能证明说明的全部结论成立。",
+      "state": 3,
+      "note": false,
+      "anchors": [
+        {
+          "path": "src/GuidePolicy.java",
+          "first": 1,
+          "last": 8,
+          "label": "表述规范",
+          "digest": "b17f73c831b0866dd567883dc9e086d812a33873bf83387394a0db8b66d76ddd"
+        },
+        {
+          "path": "tests/GuideQualityTest.java",
+          "first": 1,
+          "last": 9,
+          "label": "说明表述与局部事实",
+          "digest": "e1012f8162da7fdfe129ea7465047b9071accfcb3644b8a86992e91c7a3f6936"
+        }
+      ],
+      "x": 0,
+      "y": 720
+    },
+    {
+      "id": "GuideEvidence",
+      "title": "局部事实",
+      "description": "比较说明与引用位置附近能识别的条件和结果。无法判定的表达式仍需读者核对。",
+      "state": 3,
+      "note": false,
+      "anchors": [
+        {
+          "path": "src/GuideEvidence.java",
+          "first": 1,
+          "last": 12,
+          "label": "局部事实",
+          "digest": "d612fa84fe23d2c5d1b43e3a1f534c43c1d14f23325729405bf3f0f7c9b70171"
+        },
+        {
+          "path": "tests/GuidePacketTest.java",
+          "first": 1,
+          "last": 11,
+          "label": "说明生成、补写与改写",
+          "digest": "ac7288119f3373a9c57b1f54e9d50bfd14019972fda3167133011e91ed1ae086"
+        },
+        {
+          "path": "tests/GuideQualityTest.java",
+          "first": 1,
+          "last": 9,
+          "label": "说明表述与局部事实",
+          "digest": "e1012f8162da7fdfe129ea7465047b9071accfcb3644b8a86992e91c7a3f6936"
+        }
+      ],
+      "x": 300,
+      "y": 720
+    },
+    {
+      "id": "GuidePacket",
+      "title": "结构化答复",
+      "description": "补写与改写使用相同的说明格式。改写还必须给出替换后的源码，并以新代码的局部行号引用依据。",
+      "state": 3,
+      "note": false,
+      "anchors": [
+        {
+          "path": "src/GuidePacket.java",
+          "first": 1,
+          "last": 12,
+          "label": "结构化答复",
+          "digest": "af94ea6c9701ca40b813ef9b30140de8dfb69dfc0a35ac94d9d34beee11ad6c0"
+        },
+        {
+          "path": "tests/GuidePacketTest.java",
+          "first": 1,
+          "last": 11,
+          "label": "说明生成、补写与改写",
+          "digest": "ac7288119f3373a9c57b1f54e9d50bfd14019972fda3167133011e91ed1ae086"
+        }
+      ],
+      "x": 600,
+      "y": 720
+    },
+    {
+      "id": "GuidePass",
+      "title": "批量补写",
+      "description": "先列出符合条件的已保存源码，确认范围后串行补写。每批写回前重新检查源码，变更过的内容不使用旧答复。",
+      "state": 3,
+      "note": false,
+      "anchors": [
+        {
+          "path": "src/GuidePass.java",
+          "first": 1,
+          "last": 16,
+          "label": "批量补写",
+          "digest": "8fc00daa25b412247b206717423f996a0331986e770ef72e983ba1dccce69028"
+        },
+        {
+          "path": "tests/GuidePacketTest.java",
+          "first": 1,
+          "last": 11,
+          "label": "说明生成、补写与改写",
+          "digest": "ac7288119f3373a9c57b1f54e9d50bfd14019972fda3167133011e91ed1ae086"
+        },
+        {
+          "path": "tests/ProjectFilesTest.java",
+          "first": 1,
+          "last": 8,
+          "label": "路径边界与文件变化",
+          "digest": "a76aecd7093af0169747f4bf1329aac074c3ef57a83627736ee2248c7586b5bd"
+        }
+      ],
+      "x": 900,
+      "y": 720
+    },
+    {
+      "id": "GuideActions",
+      "title": "补写范围",
+      "description": "选择文件、目录或工程后，先核对待发送范围和请求数。取消确认不会发起生成请求。",
+      "state": 3,
+      "note": false,
+      "anchors": [
+        {
+          "path": "src/GuideActions.java",
+          "first": 1,
+          "last": 28,
+          "label": "补写范围",
+          "digest": "d65c0947e9594fcaa0aaf286118aa7c8c7c1de69d36d9d903937a52547a8d7e0"
+        },
+        {
+          "path": "tests/GuidePacketTest.java",
+          "first": 1,
+          "last": 11,
+          "label": "说明生成、补写与改写",
+          "digest": "ac7288119f3373a9c57b1f54e9d50bfd14019972fda3167133011e91ed1ae086"
+        }
+      ],
+      "x": 0,
+      "y": 900
+    },
+    {
+      "id": "GuideRevision",
+      "title": "选区改写",
+      "description": "只允许改写完整选区或空文件。应用前再次检查原文，源码与说明使用同一撤销操作。",
+      "state": 3,
+      "note": false,
+      "anchors": [
+        {
+          "path": "src/GuideRevision.java",
+          "first": 1,
+          "last": 23,
+          "label": "选区改写",
+          "digest": "4c7210f6c4a1fd26ab734bc948182073d62a6d031b7a1fcf6845e21e985349ce"
+        },
+        {
+          "path": "tests/GuidePacketTest.java",
+          "first": 1,
+          "last": 11,
+          "label": "说明生成、补写与改写",
+          "digest": "ac7288119f3373a9c57b1f54e9d50bfd14019972fda3167133011e91ed1ae086"
+        }
+      ],
+      "x": 300,
+      "y": 900
+    },
+    {
+      "id": "ProjectFiles",
+      "title": "文件范围",
+      "description": "按工程相对路径筛选源码，跳过隐藏目录、构建产物、敏感文件名和链接。读取时再次检查文件身份。",
+      "state": 3,
+      "note": false,
+      "anchors": [
+        {
+          "path": "src/ProjectFiles.java",
+          "first": 1,
+          "last": 12,
+          "label": "文件范围",
+          "digest": "1cbfb5382e052c494be710e1aa71e60b413ccd6e5655496d1575657c1cb6ab36"
+        },
+        {
+          "path": "tests/ProjectFilesTest.java",
+          "first": 1,
+          "last": 8,
+          "label": "路径边界与文件变化",
+          "digest": "a76aecd7093af0169747f4bf1329aac074c3ef57a83627736ee2248c7586b5bd"
+        }
+      ],
+      "x": 600,
+      "y": 900
+    },
+    {
+      "id": "Session",
+      "title": "工程会话",
+      "description": "同一工程复用已绑定的会话。恢复失败会结束本次请求，不会自动新建对话或重发。",
+      "state": 3,
+      "note": false,
+      "anchors": [
+        {
+          "path": "src/Session.java",
+          "first": 1,
+          "last": 13,
+          "label": "工程会话",
+          "digest": "2bb6159dd229cc89c3d862fdf66826a154f250353a76ae590b6733f03b90fc0c"
+        },
+        {
+          "path": "tests/IdentityTest.java",
+          "first": 1,
+          "last": 13,
+          "label": "会话复用与占用冲突",
+          "digest": "68ac598677bfc62338968fc49741f1b803ba2db3f17f05814f6fe30fb7ccf446"
+        },
+        {
+          "path": "tests/ModelsTest.java",
+          "first": 1,
+          "last": 7,
+          "label": "模型路由与偏好",
+          "digest": "47eae99ed2ba50e25a8fce96edd008ca1407722593875c8e83db48019e49371b"
+        },
+        {
+          "path": "tests/LoginTest.java",
+          "first": 1,
+          "last": 9,
+          "label": "浏览器登录与取消",
+          "digest": "7c0325d618e2a367feefabc4297cbde56a29c959229f2b86c145374f19157705"
+        }
+      ],
+      "x": 900,
+      "y": 900
+    },
+    {
+      "id": "Models",
+      "title": "模型选择",
+      "description": "模型目录来自本机 Codex。工程偏好只保存服务、模型和推理强度的标识。",
+      "state": 3,
+      "note": false,
+      "anchors": [
+        {
+          "path": "src/Models.java",
+          "first": 1,
+          "last": 9,
+          "label": "模型选择",
+          "digest": "6fb73f827be86b2a94b95530f247bfb5eb0c2e9fd550a912933e404b8fb15ae5"
+        },
+        {
+          "path": "tests/ModelsTest.java",
+          "first": 1,
+          "last": 7,
+          "label": "模型路由与偏好",
+          "digest": "47eae99ed2ba50e25a8fce96edd008ca1407722593875c8e83db48019e49371b"
+        }
+      ],
+      "x": 0,
+      "y": 1080
+    },
+    {
+      "id": "CodexLogin",
+      "title": "登录",
+      "description": "登录通过本机 Codex 和浏览器完成。只接受允许的官方授权地址，不会为登录新建会话。",
+      "state": 3,
+      "note": false,
+      "anchors": [
+        {
+          "path": "src/CodexLogin.java",
+          "first": 1,
+          "last": 12,
+          "label": "登录",
+          "digest": "12aa801f2b4cab9ca9e830624828be9f47262d1506e2efda7bcc3c800f87bfa6"
+        },
+        {
+          "path": "tests/LoginTest.java",
+          "first": 1,
+          "last": 9,
+          "label": "浏览器登录与取消",
+          "digest": "7c0325d618e2a367feefabc4297cbde56a29c959229f2b86c145374f19157705"
+        }
+      ],
+      "x": 300,
+      "y": 1080
+    },
+    {
+      "id": "HabitatSettings",
+      "title": "工程设置",
+      "description": "阅读方式和模型按工程保存。界面语言在重启后生效，打开设置本身不会发起模型请求。",
+      "state": 3,
+      "note": false,
+      "anchors": [
+        {
+          "path": "src/HabitatSettings.java",
+          "first": 1,
+          "last": 19,
+          "label": "工程设置",
+          "digest": "5e5c5dccd87fb47bfae916aaa18888b0e9e4a06fc1eb442f56c38ad95ced06d8"
+        },
+        {
+          "path": "tests/EnglishTest.java",
+          "first": 1,
+          "last": 6,
+          "label": "英文文案与答复格式",
+          "digest": "9baa1ab7dd4ebd417bca4fd1b11abfcb7cd278c44e6975eb06f2ed4a568131a6"
+        },
+        {
+          "path": "tests/EditorSurfaceTest.java",
+          "first": 1,
+          "last": 16,
+          "label": "选区提问与弹窗",
+          "digest": "3fb0502d0cad617b471075eb55ab25a0451287129659dca29bd87250fcaa0483"
+        }
+      ],
+      "x": 600,
+      "y": 1080
+    },
+    {
+      "id": "Lang",
+      "title": "界面语言",
+      "description": "插件启动时确定界面语言。翻译仅用于预设文字，源码、手写说明和模型答复保持原文。",
+      "state": 3,
+      "note": false,
+      "anchors": [
+        {
+          "path": "src/Lang.java",
+          "first": 1,
+          "last": 7,
+          "label": "界面语言",
+          "digest": "673e5043794f5202c8cad9c45531dff8aba3186e84591d02712cd9c62389bef3"
+        },
+        {
+          "path": "tests/EnglishTest.java",
+          "first": 1,
+          "last": 6,
+          "label": "英文文案与答复格式",
+          "digest": "9baa1ab7dd4ebd417bca4fd1b11abfcb7cd278c44e6975eb06f2ed4a568131a6"
+        }
+      ],
+      "x": 900,
+      "y": 1080
+    },
+    {
+      "id": "English",
+      "title": "英文文案",
+      "description": "未收录的界面文字保留原文。新增菜单项时需同时核对英文界面和按钮宽度。",
+      "state": 3,
+      "note": false,
+      "anchors": [
+        {
+          "path": "src/English.java",
+          "first": 1,
+          "last": 4,
+          "label": "英文文案",
+          "digest": "fb1cbe668379fa9807489ae1925b8b253993124c871f04b830ed1ba9ff8176b0"
+        },
+        {
+          "path": "tests/EnglishTest.java",
+          "first": 1,
+          "last": 6,
+          "label": "英文文案与答复格式",
+          "digest": "9baa1ab7dd4ebd417bca4fd1b11abfcb7cd278c44e6975eb06f2ed4a568131a6"
+        },
+        {
+          "path": "tests/EditorSurfaceTest.java",
+          "first": 1,
+          "last": 16,
+          "label": "选区提问与弹窗",
+          "digest": "3fb0502d0cad617b471075eb55ab25a0451287129659dca29bd87250fcaa0483"
+        }
+      ],
+      "x": 0,
+      "y": 1260
+    },
+    {
+      "id": "album",
+      "title": "相册界面",
+      "description": "接收图片地址和可选的刷新要求，把加载结果交给界面。",
+      "x": 1670,
+      "y": 0,
+      "state": 3,
+      "note": false,
+      "anchors": [
+        {
+          "path": "example-luma/app.py",
+          "first": 6,
+          "last": 9,
+          "digest": "35b7f34003a8fb60ea79cfe21ebf98452e03c21fa1bfd94ab53b92e0568c95c5",
+          "label": "相册界面"
+        }
       ]
     },
     {
-      "id": "pair",
-      "title": "工程结对",
-      "description": "按任务目标检索工程源码\n\n会话按本轮模式启用工程工具。先查看功能关系，再从目标或指定文件出发查找相关代码。修改前核对已读范围和文档版本。\n\n设计题  2、15、22、27、35",
-      "x": 496,
-      "y": 432,
-      "state": 5,
+      "id": "load",
+      "title": "图片加载",
+      "description": "普通请求先查询缓存，强制刷新跳过查询。下载抛出异常时，本次更新跳过写入并向上抛出异常。",
+      "x": 1670,
+      "y": 145,
+      "state": 3,
       "note": false,
       "anchors": [
         {
-          "label": "从一个目标开始",
-          "path": "src/ProjectBridge.java",
-          "first": 99,
-          "last": 143,
-          "digest": "5b41546d96d0b47d9cb262ad0175bbd9576f562722b5db6f31ea2be1c9ed1445"
-        },
-        {
-          "label": "按模式选择工程工具入口",
-          "path": "src/Session.java",
-          "first": 292,
-          "last": 327,
-          "digest": "a93c8a3283187f0cddb6def794123935adb313a548eca6b719ca74326fb0f3a0"
-        },
-        {
-          "label": "查看功能关系",
-          "path": "src/ProjectBridge.java",
-          "first": 291,
-          "last": 309,
-          "digest": "b389e42d504db8ffa48f59ce4ca2a9c3faf8f41c295a5c02fad2dd402dd48636"
-        },
-        {
-          "label": "核对文档和行范围",
-          "path": "src/ProjectBridge.java",
-          "first": 383,
-          "last": 390,
-          "digest": "09ae2771c8a351efabeec875626a999f099c8e2f4fb23d9dc6385bbcf9c4f05f"
-        }
-      ],
-      "workflow": "授权工程范围 → 查找实现 → 按需要修改并汇报结果"
-    },
-    {
-      "id": "trace",
-      "title": "跨文件追踪",
-      "description": "从引用找到定义和调用方\n\n在当前工程内按文件名或原文搜索，沿引用逐段读取源码，优先使用编辑器中的未保存内容。结果有下一页时按文件和行位置继续。扫描不完整时保留提示。\n\n设计题  2、15、22",
-      "x": 248,
-      "y": 432,
-      "state": 5,
-      "note": false,
-      "anchors": [
-        {
-          "label": "过滤敏感路径和不支持的文件",
-          "path": "src/ProjectFiles.java",
-          "first": 28,
-          "last": 36,
-          "digest": "e7ddbf464a5faa5acad56088213e066cc6d480dedfda734136d59c6368037fb1"
-        },
-        {
-          "label": "检索工程并返回续查位置",
-          "path": "src/ProjectBridge.java",
-          "first": 240,
-          "last": 290,
-          "digest": "2caa3d6bf0340ed1e35069999b023070ee20635af9e6f660de86a41931d59924"
-        },
-        {
-          "label": "拒绝链接和越界路径",
-          "path": "src/ProjectBridge.java",
-          "first": 215,
-          "last": 231,
-          "digest": "a7c7e276642edda8852791c614b53e5e3e90197c3c233ce50e365c7c21ac9ced"
-        },
-        {
-          "label": "按行读取并记录文档版本",
-          "path": "src/ProjectBridge.java",
-          "first": 354,
-          "last": 376,
-          "digest": "0a940277e3416c4cc0061dd468d367f1601aea05b9a8635fff9aca9cfa63bb54"
-        }
-      ],
-      "workflow": "查找引用 → 定位定义 → 检查调用方"
-    },
-    {
-      "id": "tools",
-      "title": "工具和中途干预",
-      "description": "在同一会话内操作与追问\n\n按工具实际传入的片段写入。收到停止指令后取消操作，保留已完成的修改和冲突候选。\n\n设计题  1、3、6、10、34",
-      "x": 0,
-      "y": 432,
-      "state": 5,
-      "note": false,
-      "anchors": [
-        {
-          "label": "分发工程操作",
-          "path": "src/ProjectBridge.java",
-          "first": 310,
-          "last": 347,
-          "digest": "1a10b066355df28ebabd1499093b7faf8aa8f5d2279106f00cb809c779859d0e"
-        },
-        {
-          "label": "写入片段与提交",
-          "path": "src/ProjectBridge.java",
-          "first": 558,
-          "last": 605,
-          "digest": "b34f7524826c1e03d1392c6d61b2880ffaed01523f61eed56fb9820030a9491f"
-        },
-        {
-          "label": "语法检查",
-          "path": "src/ProjectBridge.java",
-          "first": 445,
-          "last": 469,
-          "digest": "47999c4b3434c733e431215a042bb623b83499167b5f9c3b34aebec2cd22999f"
-        },
-        {
-          "label": "补充到本轮",
-          "path": "src/Session.java",
-          "first": 642,
-          "last": 657,
-          "digest": "8838145c9016cddc44b1b6f2d53920237d7fc78cde2faaa525b0b26e4b9547af"
-        }
-      ],
-      "workflow": "核对操作权限 → 交给 IDE 执行 → 将结果送回原会话"
-    },
-    {
-      "id": "notes",
-      "title": "代码说明",
-      "description": "说明与源码分开存储\n\n保存注释、逻辑与位置摘要。重新打开文件时核对原文，无法唯一匹配时隐藏旧说明。\n\n设计题  16、17、18、29、32",
-      "x": 0,
-      "y": 576,
-      "state": 5,
-      "note": false,
-      "anchors": [
-        {
-          "label": "添加或修改说明",
-          "path": "src/NoteLayer.java",
-          "first": 677,
-          "last": 680,
-          "digest": "e7e975840124b80b2692072253cbc9e6449ed0e962855faa1119c4bb69e66cd8"
-        },
-        {
-          "label": "预览之后再保存",
-          "path": "src/GuideDesk.java",
-          "first": 246,
-          "last": 256,
-          "digest": "f1bf3e5cc1ec1b7d2f9f05d04ec0c17933c7a98b9cad9db0ba82121c7d7ddad2"
-        },
-        {
-          "label": "核对依据行",
-          "path": "src/GuideDraft.java",
-          "first": 75,
-          "last": 104,
-          "digest": "007383e95304e5cd7215bc6136e3e44acc74ac783845e62293a477685f7c717d"
-        },
-        {
-          "label": "检查草稿中的条件",
-          "path": "src/GuidePolicy.java",
-          "first": 97,
-          "last": 123,
-          "digest": "3224fcd11af8c35902917dac14c750454bfca77f545d88b611b7dd6710393a67"
-        },
-        {
-          "label": "从说明详情定位源码",
-          "path": "src/ReadingLens.java",
-          "first": 123,
-          "last": 134,
-          "digest": "6e5bc5da17d019a37863cadae341a2c83aab2d99091b7b455c07fec767b01710"
-        },
-        {
-          "label": "分析条件表达式",
-          "path": "src/Lesson.java",
-          "first": 21,
-          "last": 94,
-          "digest": "4d6e28818a70baed8750dd57f4d8e4c4dcf39a23156560299a9b99d8a7c60041"
-        },
-        {
-          "label": "重新关联时核对位置",
-          "path": "src/GuideDraft.java",
-          "first": 143,
-          "last": 155,
-          "digest": "2ed1a33af20e4e5430e925717264768d831bd54e5510df02e98b36efce63f4a0"
-        },
-        {
-          "label": "过滤套话与重复分支",
-          "path": "src/GuidePolicy.java",
-          "first": 53,
-          "last": 71,
-          "digest": "4360ab1b30eab4642c8563632abed8b263fd7209784c1a6137015768fd62f502"
-        },
-        {
-          "label": "保护人工修改",
-          "path": "src/ProjectNotes.java",
-          "first": 319,
-          "last": 325,
-          "digest": "85b52fa78784818757d2b99c1851d34bbd3d6980f6bf5121cb6316c1e469d9a7"
-        },
-        {
-          "label": "写入独立文件",
-          "path": "src/ProjectNotes.java",
-          "first": 327,
-          "last": 341,
-          "digest": "814c2482c5c5412da5f64e6d582bba72890147e1e091a00efb82f339949f33bd"
-        },
-        {
-          "label": "查找唯一位置",
-          "path": "src/ProjectNotes.java",
-          "first": 393,
-          "last": 404,
-          "digest": "6057e2b2a2b060da33b47440aaed72f74c3e8a7dd6df96bde55993cee6e3d246"
-        },
-        {
-          "label": "切换文件时恢复说明",
-          "path": "src/NoteLayer.java",
-          "first": 533,
-          "last": 606,
-          "digest": "217c7569c6b162bc5034c84738a6cd445c1281342d91d7ee5f786b654204af1a"
-        }
-      ],
-      "workflow": "定位同一段代码 → 加载已有讲解 → 按需要展开细节"
-    },
-    {
-      "id": "verification",
-      "title": "工程验证",
-      "description": "按行为核对测试结果\n\n写入前约定用户能观察到的变化。按本轮授权运行配置，逐项核对测试，在工程簿保留未覆盖的目标。\n\n设计题  3、34–36",
-      "x": 248,
-      "y": 576,
-      "state": 5,
-      "note": false,
-      "anchors": [
-        {
-          "label": "授权本轮测试",
-          "path": "src/Workbench.java",
-          "first": 631,
-          "last": 647,
-          "digest": "f5f2a9f210c3646e92c907da1fb165d93d37d26d8e3b52835cf321c076505f8e"
-        },
-        {
-          "label": "确认配置未被替换",
-          "path": "src/Verification.java",
-          "first": 52,
-          "last": 56,
-          "digest": "fb3a5032be5e6d499d23c310c6e227d11a89124566a08bcb218a4f22d489ff47"
-        },
-        {
-          "label": "执行并返回结果",
-          "path": "src/Verification.java",
-          "first": 143,
-          "last": 201,
-          "digest": "761239c115ea4d07453c0b13952cad9fee6ab982b8970fd016ef30fec2fc57b2"
-        },
-        {
-          "label": "监听当前运行",
-          "path": "src/Verification.java",
-          "first": 279,
-          "last": 291,
-          "digest": "9cc3238b30ebd4eb0b285b5b40779bfa1ee769b526b4be75d5083bd6382f8d32"
-        },
-        {
-          "label": "逐项核对验收目标",
-          "path": "src/Acceptance.java",
-          "first": 81,
-          "last": 110,
-          "digest": "ecde918b30c1090e611bea2083adb074a5a4b980532e5489b50da6e77ebccc0f"
-        },
-        {
-          "label": "查看成果与验收",
-          "path": "src/ProjectBook.java",
-          "first": 407,
-          "last": 482,
-          "digest": "4b1d7682f91e423cb791f93ae1937a80ebd0955e75f029cd9a28e7eb6e3e0038"
-        },
-        {
-          "label": "验证验收边界",
-          "path": "tests/AtlasTest.java",
+          "path": "example-luma/images/loader.py",
           "first": 10,
-          "last": 57,
-          "digest": "9d106f1ce287aefbdc2db6063feafa688a958ce20251e2805352f8b46a3d98ab"
+          "last": 19,
+          "digest": "cc9a8983a34afbc0833a1f3457c51435c6fda2505ce48254408e7fb88e89d048",
+          "label": "优先读取缓存，必要时刷新"
+        },
+        {
+          "path": "example-luma/test_loader.py",
+          "first": 12,
+          "last": 20,
+          "digest": "702b66e5a1aafda9510596932dee40a9506eec4ed348f6bac6af52a7417a1102",
+          "label": "重复读取命中缓存"
+        },
+        {
+          "path": "example-luma/test_loader.py",
+          "first": 22,
+          "last": 30,
+          "digest": "258abdb82a71abaf32b23ec325b9d545806e8ce794217f61966b23e2cdc827e9",
+          "label": "不同图片的缓存互不覆盖"
+        },
+        {
+          "path": "example-luma/test_loader.py",
+          "first": 32,
+          "last": 43,
+          "digest": "63ac1cad17b3c4835f356735f868ea7d147caf322ef49f77b50697d038cf5ec0",
+          "label": "刷新后读到新图"
+        },
+        {
+          "path": "example-luma/test_loader.py",
+          "first": 45,
+          "last": 59,
+          "digest": "0646ef3c0371066400cc09f0e645916d5302fb84367565e2b2546ff90981188b",
+          "label": "下载异常后仍能读取旧缓存"
+        },
+        {
+          "path": "example-luma/test_loader.py",
+          "first": 61,
+          "last": 67,
+          "digest": "b7d696bee6651a62947ca79c2d0e4cbae7fa3d87911e4d836a3f15e2e23a5d89",
+          "label": "空字节串仍命中缓存"
+        },
+        {
+          "path": "example-luma/test_loader.py",
+          "first": 69,
+          "last": 87,
+          "digest": "bf80f1d431238c0c3b04026a5afd5f4c38215855d2ab29b77290d1dfc08c5fb0",
+          "label": "写入中断后不回滚已写入的内容"
         }
       ],
-      "workflow": "约定目标 → 运行授权配置 → 对照测试结果 → 查看未覆盖项"
+      "decisions": [
+        "刷新失败时保留旧图，让下次普通请求仍能打开。"
+      ]
+    },
+    {
+      "id": "local",
+      "title": "本地缓存",
+      "description": "复用 DiskStore 管理键名与读写，保持不同地址的内容独立。",
+      "x": 1500,
+      "y": 290,
+      "state": 3,
+      "note": false,
+      "anchors": [
+        {
+          "path": "example-luma/storage.py",
+          "first": 5,
+          "last": 19,
+          "digest": "cd466c8066efd7a7b4685bdd18e06d6786d1e45a7e9fbadda0a919d755d0e449",
+          "label": "本地缓存"
+        }
+      ]
+    },
+    {
+      "id": "request",
+      "title": "网络请求",
+      "description": "按地址获取原始图片，超时交由调用者处理。",
+      "x": 1840,
+      "y": 290,
+      "state": 3,
+      "note": false,
+      "anchors": [
+        {
+          "path": "example-luma/images/network.py",
+          "first": 6,
+          "last": 9,
+          "digest": "ee39c17595c526e7e6608c25ee4322aca5e963b3e61979ea33ba59970cd4750a",
+          "label": "网络请求"
+        }
+      ]
     }
   ],
   "edges": [
     {
-      "from": "point",
-      "to": "scope",
-      "inferred": false
+      "from": "NoteLayer",
+      "to": "ProjectNotes",
+      "inferred": false,
+      "relation": "related"
     },
     {
-      "from": "scope",
-      "to": "thread",
-      "inferred": false
+      "from": "NoteLayer",
+      "to": "ReadingLens",
+      "inferred": false,
+      "relation": "related"
     },
     {
-      "from": "thread",
-      "to": "read",
-      "inferred": false
+      "from": "NoteLayer",
+      "to": "GuideText",
+      "inferred": false,
+      "relation": "related"
     },
     {
-      "from": "read",
-      "to": "clarify",
-      "inferred": false
+      "from": "ProjectNotes",
+      "to": "SourceIndex",
+      "inferred": false,
+      "relation": "related"
     },
     {
-      "from": "clarify",
-      "to": "write",
-      "inferred": false
+      "from": "ProjectNotes",
+      "to": "NoteTrail",
+      "inferred": false,
+      "relation": "related"
     },
     {
-      "from": "write",
-      "to": "stop",
-      "inferred": false
+      "from": "ProjectNotes",
+      "to": "ReviewNotes",
+      "inferred": false,
+      "relation": "related"
     },
     {
-      "from": "stop",
-      "to": "memory",
-      "inferred": false
+      "from": "SourceIndex",
+      "to": "ProjectNotes",
+      "inferred": false,
+      "relation": "related"
     },
     {
-      "from": "memory",
-      "to": "map",
-      "inferred": false
+      "from": "NoteTrail",
+      "to": "ReviewNotes",
+      "inferred": false,
+      "relation": "related"
     },
     {
-      "from": "map",
-      "to": "pair",
-      "inferred": false
+      "from": "NoteTrail",
+      "to": "SourceIndex",
+      "inferred": false,
+      "relation": "related"
     },
     {
-      "from": "pair",
-      "to": "trace",
-      "inferred": false
+      "from": "ReadingLens",
+      "to": "NoteLayer",
+      "inferred": false,
+      "relation": "related"
     },
     {
-      "from": "trace",
-      "to": "tools",
-      "inferred": false
+      "from": "ReadingLens",
+      "to": "AtlasData",
+      "inferred": false,
+      "relation": "related"
     },
     {
-      "from": "tools",
-      "to": "notes",
-      "inferred": false
+      "from": "ReviewNotes",
+      "to": "NoteConversion",
+      "inferred": false,
+      "relation": "related"
     },
     {
-      "from": "notes",
-      "to": "verification",
-      "inferred": false
+      "from": "ReviewNotes",
+      "to": "NoteTrail",
+      "inferred": false,
+      "relation": "related"
+    },
+    {
+      "from": "NoteConversion",
+      "to": "ProjectNotes",
+      "inferred": false,
+      "relation": "related"
+    },
+    {
+      "from": "NoteConversion",
+      "to": "GuideDraft",
+      "inferred": false,
+      "relation": "related"
+    },
+    {
+      "from": "AtlasData",
+      "to": "SourceIndex",
+      "inferred": false,
+      "relation": "related"
+    },
+    {
+      "from": "AtlasData",
+      "to": "NoteLayer",
+      "inferred": false,
+      "relation": "related"
+    },
+    {
+      "from": "GuideText",
+      "to": "NoteLayer",
+      "inferred": false,
+      "relation": "related"
+    },
+    {
+      "from": "GuideText",
+      "to": "Ink",
+      "inferred": false,
+      "relation": "related"
+    },
+    {
+      "from": "Ink",
+      "to": "NoteLayer",
+      "inferred": false,
+      "relation": "related"
+    },
+    {
+      "from": "Reply",
+      "to": "Ink",
+      "inferred": false,
+      "relation": "related"
+    },
+    {
+      "from": "Reply",
+      "to": "EditorQuestions",
+      "inferred": false,
+      "relation": "related"
+    },
+    {
+      "from": "EditorContext",
+      "to": "ProjectFiles",
+      "inferred": false,
+      "relation": "related"
+    },
+    {
+      "from": "EditorQuestions",
+      "to": "EditorContext",
+      "inferred": false,
+      "relation": "related"
+    },
+    {
+      "from": "EditorQuestions",
+      "to": "EditorRequest",
+      "inferred": false,
+      "relation": "related"
+    },
+    {
+      "from": "EditorQuestions",
+      "to": "Reply",
+      "inferred": false,
+      "relation": "related"
+    },
+    {
+      "from": "EditorRequest",
+      "to": "Session",
+      "inferred": false,
+      "relation": "related"
+    },
+    {
+      "from": "EditorRequest",
+      "to": "GuideActions",
+      "inferred": false,
+      "relation": "related"
+    },
+    {
+      "from": "GuideDesk",
+      "to": "GuideDraft",
+      "inferred": false,
+      "relation": "related"
+    },
+    {
+      "from": "GuideDesk",
+      "to": "EditorRequest",
+      "inferred": false,
+      "relation": "related"
+    },
+    {
+      "from": "GuideDesk",
+      "to": "NoteConversion",
+      "inferred": false,
+      "relation": "related"
+    },
+    {
+      "from": "GuideDraft",
+      "to": "GuidePolicy",
+      "inferred": false,
+      "relation": "related"
+    },
+    {
+      "from": "GuideDraft",
+      "to": "GuideEvidence",
+      "inferred": false,
+      "relation": "related"
+    },
+    {
+      "from": "GuidePolicy",
+      "to": "GuideEvidence",
+      "inferred": false,
+      "relation": "related"
+    },
+    {
+      "from": "GuidePolicy",
+      "to": "GuidePacket",
+      "inferred": false,
+      "relation": "related"
+    },
+    {
+      "from": "GuideEvidence",
+      "to": "GuidePolicy",
+      "inferred": false,
+      "relation": "related"
+    },
+    {
+      "from": "GuidePacket",
+      "to": "GuidePolicy",
+      "inferred": false,
+      "relation": "related"
+    },
+    {
+      "from": "GuidePacket",
+      "to": "GuideEvidence",
+      "inferred": false,
+      "relation": "related"
+    },
+    {
+      "from": "GuidePass",
+      "to": "GuidePacket",
+      "inferred": false,
+      "relation": "related"
+    },
+    {
+      "from": "GuidePass",
+      "to": "ProjectFiles",
+      "inferred": false,
+      "relation": "related"
+    },
+    {
+      "from": "GuidePass",
+      "to": "ProjectNotes",
+      "inferred": false,
+      "relation": "related"
+    },
+    {
+      "from": "GuideActions",
+      "to": "GuidePass",
+      "inferred": false,
+      "relation": "related"
+    },
+    {
+      "from": "GuideActions",
+      "to": "Session",
+      "inferred": false,
+      "relation": "related"
+    },
+    {
+      "from": "GuideRevision",
+      "to": "GuidePacket",
+      "inferred": false,
+      "relation": "related"
+    },
+    {
+      "from": "GuideRevision",
+      "to": "NoteConversion",
+      "inferred": false,
+      "relation": "related"
+    },
+    {
+      "from": "ProjectFiles",
+      "to": "GuidePass",
+      "inferred": false,
+      "relation": "related"
+    },
+    {
+      "from": "Session",
+      "to": "Models",
+      "inferred": false,
+      "relation": "related"
+    },
+    {
+      "from": "Session",
+      "to": "CodexLogin",
+      "inferred": false,
+      "relation": "related"
+    },
+    {
+      "from": "Models",
+      "to": "Session",
+      "inferred": false,
+      "relation": "related"
+    },
+    {
+      "from": "Models",
+      "to": "HabitatSettings",
+      "inferred": false,
+      "relation": "related"
+    },
+    {
+      "from": "CodexLogin",
+      "to": "HabitatSettings",
+      "inferred": false,
+      "relation": "related"
+    },
+    {
+      "from": "CodexLogin",
+      "to": "Session",
+      "inferred": false,
+      "relation": "related"
+    },
+    {
+      "from": "HabitatSettings",
+      "to": "Lang",
+      "inferred": false,
+      "relation": "related"
+    },
+    {
+      "from": "HabitatSettings",
+      "to": "Models",
+      "inferred": false,
+      "relation": "related"
+    },
+    {
+      "from": "HabitatSettings",
+      "to": "CodexLogin",
+      "inferred": false,
+      "relation": "related"
+    },
+    {
+      "from": "Lang",
+      "to": "English",
+      "inferred": false,
+      "relation": "related"
+    },
+    {
+      "from": "English",
+      "to": "Lang",
+      "inferred": false,
+      "relation": "related"
+    },
+    {
+      "from": "album",
+      "to": "load",
+      "inferred": false,
+      "relation": "call"
+    },
+    {
+      "from": "load",
+      "to": "local",
+      "inferred": false,
+      "relation": "call"
+    },
+    {
+      "from": "load",
+      "to": "request",
+      "inferred": false,
+      "relation": "call"
     }
   ]
 }

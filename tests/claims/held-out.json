@@ -1,0 +1,210 @@
+[
+  {
+    "path": "rank.py",
+    "code": "def rank(xs):\n    return sorted(xs, reverse=True)",
+    "line": 2,
+    "steps": [],
+    "witness": "([4, 9, 2],)",
+    "observed": "[9, 4, 2]",
+    "incorrect": "[2, 4, 9]",
+    "claims": [
+      "按降序返回排序结果。",
+      "按升序返回排序结果。"
+    ]
+  },
+  {
+    "path": "leading.py",
+    "code": "def leading(rows):\n    return rows[0]",
+    "line": 2,
+    "steps": [],
+    "witness": "(['A', 'B'],)",
+    "observed": "'A'",
+    "incorrect": "'B'",
+    "claims": [
+      "返回第一行的内容。",
+      "返回最后一行的内容。"
+    ]
+  },
+  {
+    "path": "bounded.py",
+    "code": "def bounded(value):\n    return max(-4, min(13, value))",
+    "line": 2,
+    "steps": [],
+    "witness": "(-7,)",
+    "observed": "-4",
+    "incorrect": "-5",
+    "claims": [
+      "结果的下限为 -4。",
+      "结果的下限为 -5。"
+    ]
+  },
+  {
+    "path": "edge.py",
+    "code": "def edge(v):\n    return 3 <= v < 15",
+    "line": 2,
+    "steps": [],
+    "witness": "(15,)",
+    "observed": "False",
+    "incorrect": "True",
+    "claims": [
+      "范围为 [3, 15)。",
+      "范围为 [3, 15]。"
+    ]
+  },
+  {
+    "path": "accept.py",
+    "code": "def accept(items):\n    return any(items)",
+    "line": 2,
+    "steps": [],
+    "witness": "([False, True],)",
+    "observed": "True",
+    "incorrect": "False",
+    "claims": [
+      "有一项为真即可通过。",
+      "只有所有项均为真才会通过。"
+    ]
+  },
+  {
+    "path": "shorter.py",
+    "code": "def shorter(items):\n    return items[:-1]",
+    "line": 2,
+    "steps": [],
+    "witness": "([2, 4, 8],)",
+    "observed": "[2, 4]",
+    "incorrect": "[4, 8]",
+    "claims": [
+      "排除末尾的样本。",
+      "排除第一条样本。"
+    ]
+  },
+  {
+    "path": "convert.py",
+    "code": "def convert(n):\n    return n % 24",
+    "line": 2,
+    "steps": [],
+    "witness": "(51,)",
+    "observed": "3",
+    "incorrect": "2",
+    "claims": [
+      "返回不足一天的小时数。",
+      "返回完整天数。"
+    ]
+  },
+  {
+    "path": "small.py",
+    "code": "def small(xs):\n    return min(xs)",
+    "line": 2,
+    "steps": [],
+    "witness": "([1, 5, 9],)",
+    "observed": "1",
+    "incorrect": "9",
+    "claims": [
+      "选择最小的值。",
+      "选择最大的值。"
+    ]
+  },
+  {
+    "path": "middle.py",
+    "code": "def middle(numbers):\n    return numbers[len(numbers) // 2]",
+    "line": 2,
+    "steps": [],
+    "witness": "([1, 4, 9, 11],)",
+    "observed": "9",
+    "incorrect": "4",
+    "claims": [
+      "偶数项时选择居中的两个数中靠右的一个。",
+      "偶数项时选择居中的两个数中靠左的一个。"
+    ]
+  },
+  {
+    "path": "range_sum.py",
+    "code": "def range_sum(n):\n    return sum(range(n))",
+    "line": 2,
+    "steps": [],
+    "witness": "(3,)",
+    "observed": "3",
+    "incorrect": "6",
+    "claims": [
+      "求从 0 到 n 之前的整数和。",
+      "求从 0 到 n 的整数和，包含 n。"
+    ]
+  },
+  {
+    "path": "display.py",
+    "code": "def display(title):\n    return title or 'untitled'",
+    "line": 2,
+    "steps": [],
+    "witness": "('',)",
+    "observed": "'untitled'",
+    "incorrect": "''",
+    "claims": [
+      "空标题使用占位标题。",
+      "空标题保留为空字符串。"
+    ]
+  },
+  {
+    "path": "catalog.py",
+    "code": "def catalog(items):\n    return sorted(set(items))",
+    "line": 2,
+    "steps": [],
+    "witness": "([3, 7, 3, 2],)",
+    "observed": "[2, 3, 7]",
+    "incorrect": "[3, 7, 2]",
+    "claims": [
+      "去重后按数值排序。",
+      "去重后按输入次序排列。"
+    ]
+  },
+  {
+    "path": "total.py",
+    "code": "def total(amount):\n    return amount * 8 - 2",
+    "line": 2,
+    "steps": [],
+    "witness": "(2,)",
+    "observed": "14",
+    "incorrect": "12",
+    "claims": [
+      "每件 8 元，合计扣除 2 元。",
+      "每件先减 2 元再合计。"
+    ]
+  },
+  {
+    "path": "parse_number.py",
+    "code": "def parse_number(s):\n    return int(s)",
+    "line": 2,
+    "steps": [],
+    "witness": "('015',)",
+    "observed": "15",
+    "incorrect": "'015'",
+    "claims": [
+      "返回整数。",
+      "返回字符串。"
+    ]
+  },
+  {
+    "path": "take_two.py",
+    "code": "def take_two(items):\n    return items[:2]",
+    "line": 2,
+    "steps": [],
+    "witness": "([1, 5, 9],)",
+    "observed": "[1, 5]",
+    "incorrect": "[5, 9]",
+    "claims": [
+      "按原顺序取前两项。",
+      "按原顺序取最后两项。"
+    ]
+  },
+  {
+    "path": "enabled.py",
+    "code": "def enabled(flags):\n    return bool(flags)",
+    "line": 2,
+    "steps": [],
+    "witness": "([False],)",
+    "observed": "True",
+    "incorrect": "False",
+    "claims": [
+      "非空列表返回真。",
+      "列表中至少一项为真时才返回真。"
+    ]
+  }
+]

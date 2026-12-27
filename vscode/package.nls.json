@@ -1,0 +1,13 @@
+{
+  "description": "Cited explanations of code behavior in the native editor.",
+  "rewrite": "Rewrite selection with Codex and explain…",
+  "documentScope": "Document file or folder…",
+  "documentProject": "Document project…",
+  "toggle": "Toggle code explanations",
+  "style": "Switch between reference and walkthrough",
+  "review": "Review notes…",
+  "inspect": "Show explanation and evidence",
+  "tool": "Save Habitat explanations",
+  "language": "Language of newly written explanations. Existing notes stay unchanged.",
+  "cli": "Optional absolute path to the Codex executable. The default uses the local installation."
+}

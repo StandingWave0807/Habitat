@@ -15,7 +15,6 @@ public final class IdentityTest {
     static void check(boolean condition,String detail){if(!condition)throw new AssertionError(detail);}
     static final Session.Events EVENTS=new Session.Events(){
         public void text(String s){}
-        public void focus(String file,int start,int end){}
     };
 
     static final class Script extends Session.Channel {
@@ -46,6 +45,8 @@ public final class IdentityTest {
             switch(m){
                 case "initialize" -> enqueue(of("id",serial,"result",of()));
                 case "thread/start","thread/resume" -> {
+                    check(!p.has("dynamicTools")&&p.get("sandbox").getAsString().equals("read-only"),
+                        "editor requests must not re-enable workspace tools");
                     if(m.equals("thread/resume"))check(ID.equals(p.get("threadId").getAsString()),"wrong resume target");
                     if(occupied)enqueue(of("id",serial,"error",of("message","thread "+ID+" already has an active writer")));
                     else if(denyResume)enqueue(of("id",serial,"error",of("message","unavailable")));
@@ -97,7 +98,7 @@ public final class IdentityTest {
         }
     }
     static void ask(Session s)throws Exception{
-        check("completed".equals(s.run(Map.of(),"offline",false,EVENTS)),"completion");
+        check("completed".equals(s.run("offline",EVENTS)),"completion");
     }
     static void protocol()throws Exception{
         try(var s=new Session(()->{throw new AssertionError("unbound connection");},null,"unbound")){
@@ -115,28 +116,17 @@ public final class IdentityTest {
                 "reconnect must not send");
             ask(s);
             check(ok.count("turn/start")==1&&ok.count("thread/start")==0,"unexpected turn or new thread");
-            s.releaseToDesktop();
+            check(s.ownsWriter(),"missing active connection");
+            s.releaseToDesktop();check(!s.ownsWriter(),"writer not released");
             check(!ok.live&&s.needsResume()&&channels.size()==1&&ID.equals(s.id()),"handoff kept writer or changed ID");
             ask(s);
             check(back.count("thread/resume")==1&&back.count("thread/start")==0&&back.count("turn/start")==1,"handoff return");
         }
         var single=new Script();single.probe=true;
         try(var s=new Session(()->single,ID,"Habitat · Test")){
-            check(s.run(Map.of("Example.java","class Example {}"),"MODE: PAIR. "+IdeTool.INDEX_CALL,false,EVENTS).equals("completed"),"scope completion");
-            check(single.accepted.equals(List.of(false,false,false,true,false,false,false,false)),"text widened the allowed scope");
+            check(s.run("MODE: PAIR. @habitat:files",EVENTS).equals("completed"),"scope completion");
+            check(single.accepted.size()==8&&!single.accepted.contains(true),"a retired IDE tool was executed");
             check(single.count("thread/start")==0&&single.count("turn/start")==1,"scope retry");
-        }
-        var paired=new Script();paired.probe=true;
-        var operations=new ArrayList<String>();
-        try(var s=new Session(()->paired,ID,"Habitat · Test")){
-            var partner=new IdeTool.Partner(){
-                public String apply(JsonObject a){operations.add(a.get("action").getAsString());return "ok";}
-                public void text(String s){}
-                public void focus(String f,int start,int end){}
-            };
-            check(s.run(Map.of(),"offline",false,partner).equals("completed"),"pair completion");
-            check(operations.equals(List.of("files","search","edit","read","files"))&&!paired.accepted.getLast(),"stale request accepted");
-            check(paired.count("thread/start")==0&&paired.count("turn/start")==1,"pair retry");
         }
         for(boolean deny:new boolean[]{false,true}){
             var w=new Script();w.denyName=deny;
@@ -165,37 +155,9 @@ public final class IdentityTest {
         }
     }
 
-    static void ui(){
-        var opened=new ArrayList<URI>();var copied=new ArrayList<String>();
-        var bar=new ThreadBar(opened::add,copied::add);
-        bar.sync(null,"");bar.open.doClick(0);bar.copy.doClick(0);
-        check(!bar.actions.isVisible()&&opened.isEmpty()&&copied.isEmpty()&&bar.caption.getText().contains("首次发送"),"unbound state");
-        bar.sync(ID,"Habitat · Test · 1234abcd");
-        check(bar.caption.getText().equals("Habitat · Test")&&bar.open.getText().endsWith("1234abcd")&&bar.actions.isVisible(),"distinct suffix");
-        bar.sync(ID,"我的工程".repeat(16));
-        for(int width:new int[]{206,252,360}){
-            bar.setSize(Ink.s(width),bar.getPreferredSize().height);
-            bar.doLayout();
-            var img=new BufferedImage(bar.getWidth(),bar.getHeight(),BufferedImage.TYPE_INT_RGB);
-            var g=img.createGraphics();bar.paint(g);g.dispose();
-            check(bar.actions.getWidth()==bar.actions.getPreferredSize().width&&bar.caption.getWidth()>0&&
-                bar.actions.getX()+bar.actions.getWidth()<=bar.getWidth()&&bar.menu.getComponentCount()==2&&bar.menu.getComponent(0)==bar.open&&bar.menu.getComponent(1)==bar.copy,"clipped actions "+width);
-        }
-        check(opened.isEmpty()&&copied.isEmpty(),"render has side effects");
-        bar.open.doClick(0);bar.copy.doClick(0);
-        check(opened.equals(List.of(URI.create("codex://threads/"+ID)))&&copied.equals(List.of(ID)),"link/clipboard");
-        bar.sync(ID+"/extra","");bar.open.doClick(0);
-        check(opened.size()==1&&!bar.actions.isVisible()&&!bar.open.isEnabled(),"unsafe URI");
-        var unavailable=new ThreadBar(uri->{throw new IOException();},copied::add);
-        unavailable.sync(ID,"");unavailable.open.doClick(0);
-        check(unavailable.caption.getText().contains("可复制"),"missing fallback");
-        unavailable.sync(null,"");
-    }
-
     public static void main(String[] args)throws Exception{
         check(Boolean.getBoolean("habitatOffline"),"offline transport lock missing");
         protocol();
-        SwingUtilities.invokeAndWait(IdentityTest::ui);
-        System.out.println("IDENTITY OK (memory transport and offline sidebar)");
+        System.out.println("IDENTITY OK (one project thread, release and denied legacy tools)");
     }
 }

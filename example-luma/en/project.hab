@@ -1,0 +1,281 @@
+{
+  "format": "habitat.notes",
+  "version": 1,
+  "notes": [
+    {
+      "anchor": {
+        "path": "app.py",
+        "first": 6,
+        "last": 9,
+        "digest": "35b7f34003a8fb60ea79cfe21ebf98452e03c21fa1bfd94ab53b92e0568c95c5"
+      },
+      "text": "The gallery updates only after the loader returns.",
+      "logic": [
+        "Pass the URL and refresh flag to the loader",
+        "Skip display if loading raises an exception"
+      ],
+      "translation": {
+        "text": "show_photo passes url and force_refresh to load_image, then calls display(image).",
+        "logic": [],
+        "evidence": [
+          3
+        ]
+      },
+      "evidence": [
+        4,
+        3,
+        4
+      ]
+    },
+    {
+      "anchor": {
+        "path": "images/loader.py",
+        "first": 10,
+        "last": 19,
+        "digest": "cc9a8983a34afbc0833a1f3457c51435c6fda2505ce48254408e7fb88e89d048"
+      },
+      "text": "load_image returns image bytes. A forced refresh bypasses the cache lookup.",
+      "logic": [
+        "Only normal requests read the cache with cache.get(url).",
+        "A non-None entry is returned without a download.",
+        "A miss or forced refresh triggers download(url).",
+        "The cache write precedes the return of image data."
+      ],
+      "translation": {
+        "text": "force_refresh controls whether the loader checks the cache.",
+        "logic": [
+          "If false, assign cache.get(url) to cached.",
+          "Return cached if cached is not None.",
+          "Otherwise assign download(url) to data.",
+          "Call cache.put(url, data), then return data."
+        ],
+        "evidence": [
+          3,
+          4,
+          5,
+          8,
+          9
+        ]
+      },
+      "evidence": [
+        3,
+        3,
+        5,
+        8,
+        9
+      ]
+    },
+    {
+      "anchor": {
+        "path": "images/loader.py",
+        "first": 12,
+        "last": 15,
+        "digest": "e965f31ac8633f5eb1a21ffdbe84ddb748a8a72f8f1dfc9ba2f8df44d75e3485",
+        "label": "Check the cache on a normal request"
+      },
+      "text": "Empty bytes count as a hit. A truth check would trigger an extra download.",
+      "logic": [],
+      "translation": {
+        "text": "Call cache.get(url) unless force_refresh is true. Return cached if it is not None.",
+        "logic": [],
+        "evidence": [
+          3
+        ]
+      },
+      "evidence": [
+        3
+      ]
+    },
+    {
+      "anchor": {
+        "path": "images/loader.py",
+        "first": 17,
+        "last": 19,
+        "digest": "2adb802370cf211f4dc95a2046bbc05027627f09e4fb10bf11f2bdf605b5c54b",
+        "label": "Miss or forced refresh → download"
+      },
+      "text": "A download error skips the write. A failed write has no rollback in this function.",
+      "logic": [],
+      "translation": {
+        "text": "Assign download(url) to data, call cache.put(url, data), then return data.",
+        "logic": [],
+        "evidence": [
+          2
+        ]
+      },
+      "evidence": [
+        1
+      ]
+    },
+    {
+      "anchor": {
+        "path": "storage.py",
+        "first": 5,
+        "last": 19,
+        "digest": "cd466c8066efd7a7b4685bdd18e06d6786d1e45a7e9fbadda0a919d755d0e449"
+      },
+      "text": "Reads and writes use the same path, derived from the full URL.",
+      "logic": [
+        "Hash the encoded URL with SHA-256",
+        "Read and write the file under that hash"
+      ],
+      "translation": {
+        "text": "DiskStore keeps self.root. Both get and put resolve the file with _path(url).",
+        "logic": [],
+        "evidence": [
+          3
+        ]
+      },
+      "evidence": [
+        6,
+        6,
+        7
+      ]
+    },
+    {
+      "anchor": {
+        "path": "storage.py",
+        "first": 9,
+        "last": 11,
+        "digest": "9d82775b26281e035b0ba3284e3b676dc2e0195c43e585a48e85aa72829d0859"
+      },
+      "text": "Different URL strings can produce separate entries even for the same resource.",
+      "logic": [],
+      "translation": {
+        "text": "Hash url.encode() with SHA-256 and append its hex digest to self.root.",
+        "logic": [],
+        "evidence": [
+          2
+        ]
+      },
+      "evidence": [
+        2
+      ]
+    },
+    {
+      "anchor": {
+        "path": "storage.py",
+        "first": 13,
+        "last": 15,
+        "digest": "a48e0eb3b8f495670f5b9af89175acbd9fb0b07365894740ee787de6f6d31967"
+      },
+      "text": "Only regular files are read. Read errors propagate to the caller.",
+      "logic": [],
+      "translation": {
+        "text": "Return path.read_bytes() if path.is_file() is true, or None otherwise.",
+        "logic": [],
+        "evidence": [
+          3
+        ]
+      },
+      "evidence": [
+        3
+      ]
+    },
+    {
+      "anchor": {
+        "path": "storage.py",
+        "first": 17,
+        "last": 19,
+        "digest": "98ca4b7fb67b4f46ca5193024f9acb54ba2f70a423726f4d2fc1c605308bd520"
+      },
+      "text": "Writes go straight to the target file. A failure does not restore its old contents.",
+      "logic": [],
+      "translation": {
+        "text": "Create missing directories with self.root.mkdir, then call write_bytes(data).",
+        "logic": [],
+        "evidence": [
+          3
+        ]
+      },
+      "evidence": [
+        3
+      ]
+    },
+    {
+      "anchor": {
+        "path": "images/network.py",
+        "first": 6,
+        "last": 9,
+        "digest": "ee39c17595c526e7e6608c25ee4322aca5e963b3e61979ea33ba59970cd4750a"
+      },
+      "text": "The network request has a timeout. Read errors propagate to the loader.",
+      "logic": [
+        "Open the remote resource",
+        "Read all bytes before closing the response"
+      ],
+      "translation": {
+        "text": "Pass TIMEOUT to urlopen as timeout and return the result of response.read().",
+        "logic": [],
+        "evidence": [
+          3
+        ]
+      },
+      "evidence": [
+        4,
+        3,
+        4
+      ]
+    },
+    {
+      "anchor": {
+        "path": "test_loader.py",
+        "first": 12,
+        "last": 20,
+        "digest": "702b66e5a1aafda9510596932dee40a9506eec4ed348f6bac6af52a7417a1102"
+      },
+      "text": "Two normal requests for the same URL should download the image only once.",
+      "logic": [],
+      "translation": {
+        "text": "Call show_photo twice and check download with assert_called_once_with.",
+        "logic": [],
+        "evidence": [
+          9
+        ]
+      },
+      "evidence": [
+        9
+      ]
+    },
+    {
+      "anchor": {
+        "path": "test_loader.py",
+        "first": 32,
+        "last": 43,
+        "digest": "63ac1cad17b3c4835f356735f868ea7d147caf322ef49f77b50697d038cf5ec0"
+      },
+      "text": "After a refresh, the next ordinary request should reuse the new bytes.",
+      "logic": [],
+      "translation": {
+        "text": "Call show_photo with force_refresh=True, then with defaults. Check both results.",
+        "logic": [],
+        "evidence": [
+          11
+        ]
+      },
+      "evidence": [
+        11
+      ]
+    },
+    {
+      "anchor": {
+        "path": "test_loader.py",
+        "first": 45,
+        "last": 59,
+        "digest": "0646ef3c0371066400cc09f0e645916d5302fb84367565e2b2546ff90981188b"
+      },
+      "text": "A download error should propagate without replacing the previously cached image.",
+      "logic": [],
+      "translation": {
+        "text": "Set side_effect to raise OSError in download and verify the next show_photo reads the old bytes.",
+        "logic": [],
+        "evidence": [
+          11
+        ]
+      },
+      "evidence": [
+        11
+      ]
+    }
+  ]
+}

@@ -11,14 +11,14 @@ final class Models {
     record Choice(String provider,String model,String effort){
         Choice{
             if(!token(provider)||!token(model)||!token(effort)||
-                    model.isEmpty()&&(!provider.isEmpty()||!effort.isEmpty()))throw new IllegalArgumentException("模型选项无效");
+                    model.isEmpty()&&(!provider.isEmpty()||!effort.isEmpty()))throw new IllegalArgumentException(Lang.t("模型选项无效"));
         }
         boolean inherit(){return model.isEmpty();}
         String save(){return new Gson().toJson(this);}
         static Choice load(String stored){
             if(stored==null||stored.isBlank())return INHERIT;
             try{return Objects.requireNonNull(new Gson().fromJson(stored,Choice.class));}
-            catch(RuntimeException ex){throw new IllegalArgumentException("请重新选择模型");}
+            catch(RuntimeException ex){throw new IllegalArgumentException(Lang.t("请重新选择模型"));}
         }
         void turn(Map<String,Object> params){
             if(!inherit())params.put("model",model);
@@ -38,7 +38,7 @@ final class Models {
             var m=find(id);
             if(id.isBlank()||m==null&&!selected.custom()||
                     !effort.isEmpty()&&(m==null||!m.efforts.contains(effort)))
-                throw new IllegalArgumentException("请核对模型和推理强度");
+                throw new IllegalArgumentException(Lang.t("请核对模型和推理强度"));
             return new Choice(selected.id,id,effort);
         }
     }
@@ -55,12 +55,12 @@ final class Models {
                 s.codePoints().anyMatch(Character::isISOControl)?fallback:s;
     }
     private static JsonArray items(JsonObject obj,String name)throws IOException{
-        if(obj==null||!obj.has(name)||!obj.get(name).isJsonArray())throw new IOException("无法读取模型目录");
+        if(obj==null||!obj.has(name)||!obj.get(name).isJsonArray())throw new IOException(Lang.t("无法读取模型目录"));
         return obj.getAsJsonArray(name);
     }
     enum Account {
-        CHATGPT("ChatGPT 已登录"), KEY("API Key"), SIGNED_OUT("未登录"),
-        MANAGED("由 Codex 管理"), UNKNOWN("登录状态未知");
+        CHATGPT(Lang.t("ChatGPT 已登录")), KEY("API Key"), SIGNED_OUT(Lang.t("未登录")),
+        MANAGED(Lang.t("由 Codex 管理")), UNKNOWN(Lang.t("登录状态未知"));
         final String label;
         Account(String label){this.label=label;}
     }
@@ -86,7 +86,7 @@ final class Models {
     }
 
     static Catalog read(Session.Channel w,String requested)throws IOException{
-        if(!token(requested))throw new IOException("服务标识无效");
+        if(!token(requested))throw new IOException(Lang.t("服务标识无效"));
         String account=status(w).label;
         var providers=new LinkedHashMap<String,Provider>();
         String fallback="";
@@ -103,10 +103,10 @@ final class Models {
             // Earlier CLI releases have model/list only. Never silently switch a pinned provider.
         }
         if(providers.isEmpty()&&requested.isEmpty()){
-            providers.put("",new Provider("","Codex 默认连接"));fallback="";
+            providers.put("",new Provider("",Lang.t("Codex 默认连接")));fallback="";
         }
         var selected=providers.get(requested.isEmpty()?fallback:requested);
-        if(selected==null)throw new IOException("当前服务不可用，请重新选择");
+        if(selected==null)throw new IOException(Lang.t("当前服务不可用，请重新选择"));
         return new Catalog(account,List.copyOf(providers.values()),selected,list(w,selected));
     }
     private static List<Model> list(Session.Channel w,Provider provider)throws IOException{
@@ -139,17 +139,17 @@ final class Models {
             if(!seen.add(cursor)||cursor.length()>4096)break;
             params.put("cursor",cursor);
         }
-        throw new IOException("模型列表分页异常");
+        throw new IOException(Lang.t("模型列表分页异常"));
     }
     static String level(String value){
         return switch(value){
-            case ""->"沿用会话";
-            case "none"->"关闭";
-            case "minimal"->"极低";
-            case "low"->"低";
-            case "medium"->"中";
-            case "high"->"高";
-            case "xhigh"->"极高";
+            case ""->Lang.t("沿用会话");
+            case "none"->Lang.t("关闭");
+            case "minimal"->Lang.t("极低");
+            case "low"->Lang.t("低");
+            case "medium"->Lang.t("中");
+            case "high"->Lang.t("高");
+            case "xhigh"->Lang.t("极高");
             default->value;
         };
     }

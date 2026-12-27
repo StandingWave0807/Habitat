@@ -1,0 +1,44 @@
+[
+  {
+    "path":"fee.py", "line":1, "check":"unit",
+    "code":"return amount * 12 - 3",
+    "zh":["每件减 3 元。","整单减 3 元。","将 amount 乘以 12 后减 3。"],
+    "en":["Deduct 3 per unit.","Deduct 3 per order.","Multiply amount by 12 and subtract 3."]
+  },
+  {
+    "path":"read.py", "line":2, "check":"origin",
+    "code":"if record is not None:\n    return record\nreturn second",
+    "zh":["值为空字符串时返回本地结果。","值为空字符串时返回远端结果。","空字符串也会返回 record。"],
+    "en":["For an empty string, return the local value.","For an empty string, return the remote value.","An empty string returns record."]
+  },
+  {
+    "path": "Gate.java", "line": 1, "check": "caller",
+    "code": "if (tries >= 4) return false;\nreturn check(pin);",
+    "zh": ["尝试次数达到 4 时放行。", "尝试次数达到 4 时直接拒绝。", "尝试次数达到 4 时返回 false，跳过 check(pin)。"],
+    "en": ["The branch grants access.", "The branch denies access.", "This branch returns false without calling check(pin)."]
+  },
+  {
+    "path": "total.py", "line": 2, "check": "lock",
+    "code": "with mutex:\n    total += value",
+    "zh": ["更新发生在释放锁之后。", "更新发生在持锁期间。", "在 mutex 的上下文中累加 value。"],
+    "en": ["The update runs after unlocking.", "The update runs while the lock is held.", "The update runs inside the mutex context."]
+  },
+  {
+    "path": "read.py", "line": 4, "check": "callee",
+    "code": "try:\n    return fetch(key)\nexcept TimeoutError:\n    return backup(key)",
+    "zh": ["捕获超时后不再查询。", "捕获超时后改用备用查询。", "捕获 TimeoutError 后返回 backup(key) 的结果。"],
+    "en": ["The fallback makes no network request.", "The fallback makes a network request.", "A timeout returns the result of backup(key)."]
+  },
+  {"path":"values.py","line":2,"check":"requiresAll","code":"def read(x):\n    return all(x)","zh":["任一结果为真即通过。","所有结果均为真时通过。"],"en":["Any positive result is sufficient.","All checks must pass."]},
+  {"path":"values.py","line":2,"check":"requiresAny","code":"def read(x):\n    return any(x)","zh":["所有条件须同时满足。","至少一个条件成立时返回真。"],"en":["Requires every condition to hold.","One true flag suffices."]},
+  {"path":"values.py","line":2,"check":"magnitude","code":"def read(x):\n    return abs(x)","zh":["保留原始符号。","返回输入值的绝对值。"],"en":["The original sign remains unchanged.","Returns the absolute value."]},
+  {"path":"values.py","line":2,"check":"firstSeen","code":"def read(x):\n    return list(dict.fromkeys(x))","zh":["按字母排序后去重。","依照首次出现顺序去重。"],"en":["Duplicates are removed in alphabetical order.","Keeps the first instance of each key."]},
+  {"path":"values.py","line":2,"check":"removeFirst","code":"def read(x):\n    return x[1:]","zh":["去掉最后一个元素。","去掉第一个元素。"],"en":["Discards the last element.","Discards the first element."]},
+  {"path":"values.py","line":2,"check":"removeLast","code":"def read(x):\n    return x[:-1]","zh":["丢弃首项。","丢弃末项。"],"en":["Omits the first row.","Omits the last row."]},
+  {"path":"values.py","line":2,"check":"quotient","code":"def read(x):\n    return x // 12","zh":["返回除法的余数。","按 12 整除并向下取整。"],"en":["Returns the remainder.","Returns the integer quotient."]},
+  {"path":"values.py","line":2,"check":"remainder","code":"def read(x):\n    return x % 12","zh":["返回除法的商。","返回除以 12 的余数。"],"en":["Returns the integer quotient.","Returns the remainder."]},
+  {"path":"values.py","line":2,"check":"rounding","code":"def read(x):\n    return (x + 3) // 4","zh":["不足一组的项将被丢弃。","加 3 后按 4 整除。"],"en":["Discards incomplete groups.","Divides the adjusted count by four."]},
+  {"path":"values.py","line":2,"check":"ascendingResult","code":"def read(x):\n    return min(x)","zh":["选取最大的元素。","取最小的元素。"],"en":["Selects the highest value.","Selects the lowest value."]},
+  {"path":"values.py","line":2,"check":"descendingResult","code":"def read(x):\n    return max(x)","zh":["输出最小值。","输出最大值。"],"en":["Selects the smallest value.","Selects the greatest value."]},
+  {"path":"values.py","line":2,"check":"additions","code":"def read(x):\n    return x * 9 + 2","zh":["每项额外收取 2 元。","输入乘以 9，乘积加 2。"],"en":["Charges two per item.","Multiplies by nine and adds two."]}
+]

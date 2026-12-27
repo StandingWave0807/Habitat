@@ -13,7 +13,7 @@ final class CodexLogin {
     enum Result { CONNECTED, API_KEY, MANAGED, CANCELLED, FAILED, TIMEOUT, BROWSER, UNSUPPORTED, OTHER_WINDOW, MISSING }
     interface Browser { void open(URI url) throws Exception; }
     static final class MissingCli extends IOException {
-        MissingCli(){super("无法启动本机 Codex");}
+        MissingCli(){super(Lang.t("无法启动本机 Codex"));}
     }
     private static final AtomicBoolean active=new AtomicBoolean();
     private static final Set<String> HOSTS=Set.of("auth.openai.com","chatgpt.com","auth.chatgpt.com");

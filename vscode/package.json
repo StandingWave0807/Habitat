@@ -1,0 +1,209 @@
+{
+  "name": "habitat-notes",
+  "publisher": "StandingWave0807",
+  "displayName": "Habitat",
+  "version": "2.13.1",
+  "description": "%description%",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/StandingWave0807/Habitat"
+  },
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./extension.js",
+  "extensionKind": [
+    "workspace"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    },
+    "virtualWorkspaces": {
+      "supported": false
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "habitat.rewrite",
+        "title": "%rewrite%",
+        "category": "Habitat",
+        "enablement": "isWorkspaceTrusted"
+      },
+      {
+        "command": "habitat.documentScope",
+        "title": "%documentScope%",
+        "category": "Habitat",
+        "enablement": "isWorkspaceTrusted"
+      },
+      {
+        "command": "habitat.documentProject",
+        "title": "%documentProject%",
+        "category": "Habitat",
+        "enablement": "isWorkspaceTrusted"
+      },
+      {
+        "command": "habitat.toggle",
+        "title": "%toggle%",
+        "category": "Habitat",
+        "enablement": "isWorkspaceTrusted"
+      },
+      {
+        "command": "habitat.style",
+        "title": "%style%",
+        "category": "Habitat",
+        "enablement": "isWorkspaceTrusted"
+      },
+      {
+        "command": "habitat.review",
+        "title": "%review%",
+        "category": "Habitat",
+        "enablement": "isWorkspaceTrusted"
+      },
+      {
+        "command": "habitat.inspect",
+        "title": "%inspect%",
+        "category": "Habitat",
+        "enablement": "isWorkspaceTrusted"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "habitat.rewrite",
+          "when": "resourceScheme == file && editorHasSelection && isWorkspaceTrusted",
+          "group": "habitat@1"
+        },
+        {
+          "command": "habitat.documentScope",
+          "when": "resourceScheme == file && isWorkspaceTrusted",
+          "group": "habitat@2"
+        },
+        {
+          "command": "habitat.review",
+          "when": "resourceScheme == file && isWorkspaceTrusted",
+          "group": "habitat@3"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "habitat.documentScope",
+          "when": "resourceScheme == file && isWorkspaceTrusted",
+          "group": "habitat@1"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Habitat",
+      "properties": {
+        "habitat.language": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "zh",
+            "en"
+          ],
+          "default": "auto",
+          "description": "%language%",
+          "scope": "window"
+        },
+        "habitat.codexPath": {
+          "type": "string",
+          "default": "",
+          "description": "%cli%",
+          "scope": "application"
+        }
+      }
+    },
+    "languageModelTools": [
+      {
+        "name": "habitat_documentCode",
+        "displayName": "%tool%",
+        "canBeReferencedInPrompt": true,
+        "toolReferenceName": "habitatNotes",
+        "modelDescription": "After editing code in this workspace, attach verified Habitat maintenance notes to the saved or open code without changing its source. Use this in the same task. Provide the exact edited lines from one open file as expected, and its 1-based start as first. Each note and step refers to local 1-based lines in expected, source=1. Use concise professional reference prose in the editor language. Identify actual conditions, effects and failure scope without narrating syntax or addressing the reader. Use 2-5 cited steps for substantial branches. No invented references. Never repeat an edit to fix a note.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "file": {
+              "type": "string",
+              "description": "Workspace-relative path of an open, trusted local source file"
+            },
+            "first": {
+              "type": "integer"
+            },
+            "expected": {
+              "type": "string",
+              "description": "Exact consecutive whole lines including indentation, no final newline"
+            },
+            "notes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "source": {
+                    "type": "integer"
+                  },
+                  "first": {
+                    "type": "integer"
+                  },
+                  "last": {
+                    "type": "integer"
+                  },
+                  "line": {
+                    "type": "integer"
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "steps": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "line": {
+                          "type": "integer"
+                        },
+                        "text": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "line",
+                        "text"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "source",
+                  "first",
+                  "last",
+                  "line",
+                  "text",
+                  "steps"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "file",
+            "first",
+            "expected",
+            "notes"
+          ],
+          "additionalProperties": false
+        }
+      }
+    ]
+  }
+}

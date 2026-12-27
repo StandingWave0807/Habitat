@@ -1,0 +1,89 @@
+{
+  "before": "def load_record(key, store, fetch):\n    value = store.get(key)\n    if value is not None:\n        return value\n    value = fetch(key)\n    store.put(key, value)\n    return value\n",
+  "responses": [
+    {
+      "notes": [
+        {
+          "source": 1,
+          "first": 1,
+          "last": 12,
+          "line": 1,
+          "text": "load_record 新增仅限关键字的参数 force_refresh，默认值为 False。强制刷新时，读取缓存后仍调用 fetch。",
+          "steps": [
+            {
+              "line": 2,
+              "text": "store.get(key) 抛出的异常直接向外传播，本次调用不执行 fetch。"
+            },
+            {
+              "line": 3,
+              "text": "未强制刷新时直接返回所有非 None 的缓存值，包括 False、0 和空字符串。"
+            },
+            {
+              "line": 6,
+              "text": "强制刷新或缓存值为 None 时调用 fetch(key)，非 TimeoutError 异常向外传播。"
+            },
+            {
+              "line": 8,
+              "text": "fetch 抛出 TimeoutError 时，仅强制刷新且旧值非 None 才返回旧值，否则重新抛出异常。"
+            },
+            {
+              "line": 11,
+              "text": "fetch 正常返回的值即使为 None 也会传给 store.put，写入完成后返回该值。"
+            }
+          ]
+        },
+        {
+          "source": 1,
+          "first": 11,
+          "last": 12,
+          "line": 11,
+          "text": "store.put 位于 try 块外，写入异常向外传播，即使是 TimeoutError 也不会触发旧值回退。",
+          "steps": []
+        }
+      ],
+      "replacement": "def load_record(key, store, fetch, *, force_refresh=False):\n    cached = store.get(key)\n    if not force_refresh and cached is not None:\n        return cached\n    try:\n        value = fetch(key)\n    except TimeoutError:\n        if force_refresh and cached is not None:\n            return cached\n        raise\n    store.put(key, value)\n    return value"
+    },
+    {
+      "notes": [
+        {
+          "source": 1,
+          "first": 1,
+          "last": 8,
+          "line": 2,
+          "text": "load_record 的仅限关键字参数 force_refresh 默认为 False。强制刷新时完全跳过缓存读取，直接调用 fetch。",
+          "steps": [
+            {
+              "line": 3,
+              "text": "未强制刷新时调用 store.get(key)，读取异常向外传播。"
+            },
+            {
+              "line": 4,
+              "text": "缓存值不为 None 时直接返回，包括 False、0 和空字符串。"
+            },
+            {
+              "line": 6,
+              "text": "强制刷新或缓存值为 None 时调用 fetch(key)。"
+            },
+            {
+              "line": 7,
+              "text": "fetch 正常返回后尝试写入缓存，即使新值为 None 也执行写入。"
+            },
+            {
+              "line": 8,
+              "text": "store.put 正常完成后返回新值，写入异常向外传播。"
+            }
+          ]
+        },
+        {
+          "source": 1,
+          "first": 6,
+          "last": 8,
+          "line": 6,
+          "text": "fetch 抛出的任何异常均向外传播，包括 TimeoutError。本次调用不执行缓存写入，也不回退到旧值。",
+          "steps": []
+        }
+      ],
+      "replacement": "def load_record(key, store, fetch, *, force_refresh=False):\n    if not force_refresh:\n        cached = store.get(key)\n        if cached is not None:\n            return cached\n    value = fetch(key)\n    store.put(key, value)\n    return value"
+    }
+  ]
+}

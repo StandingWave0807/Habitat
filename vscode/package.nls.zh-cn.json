@@ -1,0 +1,13 @@
+{
+  "description": "在编辑器原位显示代码说明、分支条件和依据行。",
+  "rewrite": "使用 Codex 改写选区并生成说明…",
+  "documentScope": "补写文件或目录说明…",
+  "documentProject": "补写工程说明…",
+  "toggle": "显示或隐藏代码说明",
+  "style": "切换 Habitat 风格与代码翻译",
+  "review": "核对说明…",
+  "inspect": "查看说明与依据",
+  "tool": "保存 Habitat 说明",
+  "language": "新说明使用的语言。切换语言不改写已有说明。",
+  "cli": "可选。指定本机 Codex 可执行文件的绝对路径。"
+}
